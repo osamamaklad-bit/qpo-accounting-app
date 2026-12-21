@@ -6,8 +6,8 @@
 
 // ===== SETTINGS =====
 const QBO_BASE = 'https://quickbooks.api.intuit.com';
-const SHOPIFY_API_VERSION = '2026-07';
-const PO_API_VERSION = '2026-10';
+const PO_RECENT = 50;       // آخر تحويلات بتتراجع زي الأول
+const PO_LOOKBACK = 150;    // الأقدم منها (51 لـ 150) بيتعالج بس لو اتستلم من تاريخ البدء أو بعده
 const TIMEZONE = 'Africa/Cairo';
 
 // ===== DAILY JOB =====
@@ -35,6 +35,7 @@ function dailyRun() {
   const suppliers = getSuppliersByTransfer_(props, token);
 
   const received = getReceivedTransfers_(props, token)
+    .concat(getOlderReceivedTransfers_(props, token))
     .filter(t => processed.indexOf(t.id) === -1)
     .reverse();
 
@@ -156,7 +157,7 @@ function getShopifyToken_(props) {
 function shopifyGql_(props, token, query, variables) {
   const res = UrlFetchApp.fetch(
     'https://' + props.getProperty('SHOP') +
-      '/admin/api/' + SHOPIFY_API_VERSION + '/graphql.json',
+      '/admin/api/' + APP.SHOPIFY_VERSION + '/graphql.json',
     {
       method: 'post',
       contentType: 'application/json',
@@ -185,7 +186,7 @@ function shopifyGql_(props, token, query, variables) {
 function shopifyPoGql_(props, token, query, variables) {
   const res = UrlFetchApp.fetch(
     'https://' + props.getProperty('SHOP') +
-      '/admin/api/' + PO_API_VERSION + '/graphql.json',
+      '/admin/api/' + APP.SHOPIFY_VERSION + '/graphql.json',
     {
       method: 'post',
       contentType: 'application/json',
@@ -327,7 +328,7 @@ function getReceivedTransfers_(props, token) {
     props,
     token,
     `{
-      inventoryTransfers(first: 50, reverse: true) {
+      inventoryTransfers(first: ${PO_RECENT}, reverse: true) {
         nodes {
           id
           name
@@ -342,74 +343,127 @@ function getReceivedTransfers_(props, token) {
   );
 }
 
+// تحويل اتعمل من زمان واتستلم قريب ممكن يكون أقدم من آخر 50، فكان بيتنسي.
+// الأقدم بيرجع بس لو تاريخ استلامه من GO_LIVE_DATE أو بعده: من غير الشرط ده تحويلات قديمة
+// اتقفلت قبل التطبيق (ومش متعلّمة في PROCESSED) كان هيتعمل لها Bill.
+function getOlderReceivedTransfers_(props, token) {
+  const from = goLive_();
+  if (!from) return [];
+  const all = [];
+  let after = null, more = true;
+  while (more && all.length < PO_LOOKBACK) {
+    const c = shopifyGql_(props, token, `
+      query($after: String) {
+        inventoryTransfers(first: 25, after: $after, reverse: true) {
+          pageInfo { hasNextPage endCursor }
+          nodes { id name status shipments(first: 10) { nodes { dateReceived } } }
+        }
+      }`, { after: after }).inventoryTransfers;
+    c.nodes.forEach(t => all.push(t));
+    more = c.pageInfo.hasNextPage;
+    after = c.pageInfo.endCursor;
+  }
+  return all.slice(PO_RECENT, PO_LOOKBACK).filter(t => {
+    if (t.status !== 'TRANSFERRED') return false;
+    return t.shipments.nodes.some(s => s.dateReceived &&
+      Utilities.formatDate(new Date(s.dateReceived), TIMEZONE, 'yyyy-MM-dd') >= from);
+  }).map(t => ({ id: t.id, name: t.name, status: t.status }));
+}
+
 // ===== GET TRANSFER ITEMS =====
-function getTransferItems_(props, token, id) {
-  const query = `
-    query($id: ID!) {
-      inventoryTransfer(id: $id) {
-        shipments(first: 20) {
-          nodes {
-            lineItems(first: 100) {
-              nodes {
-                acceptedQuantity
-                inventoryItem {
-                  sku
-                  unitCost {
-                    amount
-                  }
-                  variant {
-                    title
-                    product {
-                      title
-                    }
-                  }
-                }
-              }
+const PO_LINE_FIELDS = `
+  pageInfo { hasNextPage endCursor }
+  nodes {
+    acceptedQuantity
+    inventoryItem {
+      sku
+      unitCost { amount }
+      variants(first: 1) { nodes { title product { title } } }
+    }
+  }`;
+
+// كل شحنات التحويل بكل أصنافها (كل الصفحات). لو العدد اللي اتقرا مش مساوي لإجمالي شوبيفاي بيوقف بخطأ.
+function getTransferLines_(props, token, id) {
+  const lines = [];
+  let after = null, more = true;
+
+  while (more) {
+    const data = shopifyGql_(props, token, `
+      query($id: ID!, $after: String) {
+        inventoryTransfer(id: $id) {
+          shipments(first: 10, after: $after) {
+            pageInfo { hasNextPage endCursor }
+            nodes {
+              id
+              name
+              totalAcceptedQuantity
+              lineItems(first: 100) { ${PO_LINE_FIELDS} }
             }
           }
         }
+      }`, { id: id, after: after });
+
+    if (!data.inventoryTransfer) throw new Error('Transfer not found: ' + id);
+    const shipments = data.inventoryTransfer.shipments;
+
+    shipments.nodes.forEach(s => {
+      let page = s.lineItems, got = page.nodes.slice();
+      while (page.pageInfo.hasNextPage) {
+        const d = shopifyGql_(props, token, `
+          query($id: ID!, $after: String) {
+            inventoryShipment(id: $id) {
+              lineItems(first: 100, after: $after) { ${PO_LINE_FIELDS} }
+            }
+          }`, { id: s.id, after: page.pageInfo.endCursor });
+        if (!d.inventoryShipment) throw new Error('Shipment not found: ' + s.name);
+        page = d.inventoryShipment.lineItems;
+        got = got.concat(page.nodes);
       }
-    }
-  `;
+      const sum = got.reduce((n, l) => n + (l.acceptedQuantity || 0), 0);
+      if (sum !== s.totalAcceptedQuantity) {
+        throw new Error('Shipment ' + s.name + ': read ' + sum + ' of ' + s.totalAcceptedQuantity +
+          ' accepted units / الأصناف اللي اتقرت مش كاملة، ومفيش Bill اتعمل');
+      }
+      got.forEach(l => lines.push(l));
+    });
 
-  const data = shopifyGql_(props, token, query, { id: id });
-
-  if (!data.inventoryTransfer) {
-    throw new Error('Transfer not found: ' + id);
+    more = shipments.pageInfo.hasNextPage;
+    after = shipments.pageInfo.endCursor;
   }
+  return lines;
+}
 
+function getTransferItems_(props, token, id) {
   const map = {};
 
-  data.inventoryTransfer.shipments.nodes.forEach(shipment => {
-    shipment.lineItems.nodes.forEach(item => {
-      const inventoryItem = item.inventoryItem;
-      const variant = inventoryItem.variant;
+  getTransferLines_(props, token, id).forEach(item => {
+    const inventoryItem = item.inventoryItem;
+    const variant = ((inventoryItem.variants && inventoryItem.variants.nodes) || [])[0];
 
-      const variantTitle =
-        variant && variant.title !== 'Default Title'
-          ? ' - ' + variant.title
-          : '';
+    const variantTitle =
+      variant && variant.title !== 'Default Title'
+        ? ' - ' + variant.title
+        : '';
 
-      const sku = inventoryItem.sku || '';
+    const sku = inventoryItem.sku || '';
 
-      const key = sku ||
-        (variant ? variant.product.title + variantTitle : '');
+    const key = sku ||
+      (variant ? variant.product.title + variantTitle : '');
 
-      if (!map[key]) {
-        map[key] = {
-          title: (variant ? variant.product.title : '') + variantTitle,
-          qty: 0,
-          sku: sku,
-          cost: parseFloat(
-            inventoryItem.unitCost
-              ? inventoryItem.unitCost.amount
-              : 0
-          ) || 0
-        };
-      }
+    if (!map[key]) {
+      map[key] = {
+        title: (variant ? variant.product.title : '') + variantTitle,
+        qty: 0,
+        sku: sku,
+        cost: parseFloat(
+          inventoryItem.unitCost
+            ? inventoryItem.unitCost.amount
+            : 0
+        ) || 0
+      };
+    }
 
-      map[key].qty += item.acceptedQuantity || 0;
-    });
+    map[key].qty += item.acceptedQuantity || 0;
   });
 
   return Object.values(map).filter(item => item.qty > 0);
@@ -609,13 +663,14 @@ function ensureReclassJournal_(props, token, billDocNumber, txnDate, total) {
 }
 
 // ===== ONE-TIME: fix bills already posted to Inventory Offset =====
+// بس الفواتير من GO_LIVE_DATE وبعده
 function reclassExistingBills() {
   const props = PropertiesService.getScriptProperties();
   const token = getQboToken_(props);
 
   const r = qboQuery_(
     props, token,
-    "select * from Bill where TxnDate >= '" + OFFSET_START_DATE +
+    "select * from Bill where TxnDate >= '" + laterDate_(OFFSET_START_DATE, goLive_()) +
     "' and DocNumber like '#T%' maxresults 1000"
   );
 
@@ -664,6 +719,7 @@ function debugShopifyToken() {
 
 // ===== TEST ONE TRANSFER =====
 function testOne() {
+  if (beforeGoLive_(todayCairo_())) throw new Error('قبل تاريخ البدء ' + goLive_() + ': مفيش ترحيل / before GO_LIVE_DATE');
   const props = PropertiesService.getScriptProperties();
   const token = getShopifyToken_(props);
 

@@ -303,12 +303,14 @@ function qboGuardDup_(entity, payload) {
   const found = qboFindByDoc_(entity, doc);
   if (!found.length) return null;
   const tot = qboPayloadTotal_(entity, payload);
-  const same = found.filter(function (x) { return Math.abs((Number(x.TotalAmt) || 0) - tot) < 0.01; })[0];
+  // لو TotalAmt مش راجع مع القيد بنحسبه من سطوره
+  const totalOf = function (x) { return Number(x.TotalAmt) || qboPayloadTotal_(entity, x); };
+  const same = found.filter(function (x) { return Math.abs(totalOf(x) - tot) < 0.01; })[0];
   if (same) {
     out_('WARN', 'WARN: ' + doc + ' موجود بالفعل في QBO (Id ' + same.Id + ', ' + same.TxnDate + ') بنفس المبلغ ' + tot + ': مش هيترحّل تاني، واتسجّل إنه اترحّل.');
     return same;
   }
-  throw new Error('رقم المستند ' + doc + ' موجود في QBO بمبلغ مختلف (Id ' + found.map(function (x) { return x.Id + ' = ' + x.TotalAmt; }).join('، ') +
+  throw new Error('رقم المستند ' + doc + ' موجود في QBO بمبلغ مختلف (Id ' + found.map(function (x) { return x.Id + ' = ' + totalOf(x); }).join('، ') +
     '، والجديد ' + tot + '). مش هيترحّل لحد ما تراجعه. / DocNumber already in QBO with a different amount.');
 }
 

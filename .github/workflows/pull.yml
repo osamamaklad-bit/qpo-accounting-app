@@ -62,12 +62,30 @@ jobs:
           done
           echo "changed=${changed}" >> "$GITHUB_OUTPUT"
 
+      # الريبو عام: لو فيه توكن أو كلمة سر في التعديل، بنقف قبل الـ commit. --redact عشان القيمة متظهرش في اللوج (العام برضه).
+      - name: Stop if the edits contain a secret
+        if: steps.copy.outputs.changed != ''
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar xzf gitleaks.tar.gz gitleaks
+          if ! ./gitleaks dir "$GITHUB_WORKSPACE/src" --redact --no-banner --verbose; then
+            echo "::error::A secret was found in the Apps Script editor code, so nothing was committed. Move it to Script Properties, then run this workflow again."
+            exit 1
+          fi
+
       - name: Commit to main
         if: steps.copy.outputs.changed != ''
+        env:
+          CHANGED: ${{ steps.copy.outputs.changed }}
         run: |
           cp src/Index.html index.html
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src index.html
-          git commit -m "Sync from the Apps Script editor:${{ steps.copy.outputs.changed }}"
+          git commit -m "Sync from the Apps Script editor:$CHANGED"
           git push

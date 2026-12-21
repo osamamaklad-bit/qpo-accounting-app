@@ -1,7 +1,7 @@
 function metaChargesLast50(dryRun) {
   const p = PropertiesService.getScriptProperties();
   const done = JSON.parse(p.getProperty('META_CHARGES_PROCESSED') || '[]');
-  const url = 'https://graph.facebook.com/v21.0/act_' + p.getProperty('META_AD_ACCOUNT_ID') +
+  const url = 'https://graph.facebook.com/' + APP.META_VERSION + '/act_' + p.getProperty('META_AD_ACCOUNT_ID') +
     '/transactions?limit=50&fields=id,time,status,charge_type,provider_amount,payment_option' +
     '&access_token=' + p.getProperty('META_TOKEN');
   const r = UrlFetchApp.fetch(url, {muteHttpExceptions: true});
@@ -38,7 +38,7 @@ function metaInvoicesDryRun() {
   const p = PropertiesService.getScriptProperties();
   const end = new Date(), start = new Date(Date.now() - 90 * 864e5);
   const f = function (d) { return Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM-dd'); };
-  const url = 'https://graph.facebook.com/v21.0/' + p.getProperty('META_BUSINESS_ID') +
+  const url = 'https://graph.facebook.com/' + APP.META_VERSION + '/' + p.getProperty('META_BUSINESS_ID') +
     '/business_invoices?start_date=' + f(start) + '&end_date=' + f(end) +
     '&limit=50&access_token=' + p.getProperty('META_TOKEN');
   const r = UrlFetchApp.fetch(url, {muteHttpExceptions: true});
@@ -46,7 +46,7 @@ function metaInvoicesDryRun() {
 }
 function metaFindBusiness() {
   const p = PropertiesService.getScriptProperties();
-  const url = 'https://graph.facebook.com/v21.0/act_' + p.getProperty('META_AD_ACCOUNT_ID') +
+  const url = 'https://graph.facebook.com/' + APP.META_VERSION + '/act_' + p.getProperty('META_AD_ACCOUNT_ID') +
     '?fields=name,business&access_token=' + p.getProperty('META_TOKEN');
   const r = UrlFetchApp.fetch(url, {muteHttpExceptions: true});
   Logger.log(r.getContentText());
@@ -55,7 +55,7 @@ function metaInvoices(dryRun) {
   const p = PropertiesService.getScriptProperties();
   const done = JSON.parse(p.getProperty('META_INVOICES_PROCESSED') || '[]');
   const f = function (d) { return Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM-dd'); };
-  const url = 'https://graph.facebook.com/v21.0/' + p.getProperty('META_BUSINESS_ID') +
+  const url = 'https://graph.facebook.com/' + APP.META_VERSION + '/' + p.getProperty('META_BUSINESS_ID') +
     '/business_invoices?start_date=' + f(new Date(Date.now() - 180 * 864e5)) +
     '&end_date=' + f(new Date()) + '&limit=50' +
     '&fields=id,invoice_id,invoice_date,payment_status,type,amount_due,billed_amount_details' +
@@ -110,7 +110,7 @@ function metaSpendSync(dryRun) {
   if (dryRun && !exp) out_('WARN', 'WARN: QBO_META_EXPENSE_ACCOUNT_ID لسه مش متحدد (حساب مصروف إعلانات ميتا). لازم قبل الترحيل.');
 
   // كل الأيام من Insights (مع الصفحات)
-  let url = 'https://graph.facebook.com/v21.0/act_' + acc + '/insights?level=account&time_increment=1&limit=100' +
+  let url = 'https://graph.facebook.com/' + APP.META_VERSION + '/act_' + acc + '/insights?level=account&time_increment=1&limit=100' +
     '&fields=' + encodeURIComponent('spend,account_currency,date_start') +
     '&time_range=' + encodeURIComponent(JSON.stringify({ since: since, until: until })) +
     '&access_token=' + encodeURIComponent(tok);
