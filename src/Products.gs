@@ -12,12 +12,7 @@
  *   (quantity is NOT synced; new QBO items are created with quantity 0)
  *
  * HOW IT RUNS
- *   1. Shopify webhooks (products/create, products/update) call the web app
- *      (doPost in Core.gs routes ?src=pq here).
- *   2. The web app only queues the product id and answers immediately.
- *   3. cron_pqQueue (every minute, from the dashboard) runs pqProcessQueue().
- *   4. cron_pqDaily (from the dashboard) runs pqSyncAll() as the safety net,
- *      because changing a COST in Shopify does not fire a product webhook.
+ *   Once a day (cron_pqDaily) or from the dashboard button: pqSyncAll() compares every variant.
  *
  * QBO token: uses the shared getQboToken_() in Bosta.gs.
  */
@@ -27,199 +22,8 @@ const PQ = {
   QBO_API_BASE: 'https://quickbooks.api.intuit.com/v3/company',
   MAX_RUN_MS: 4 * 60 * 1000,           // stop well before Apps Script's 6-minute limit (run again to continue)
   ISSUES_SHEET: 'QBO Sync Issues',     // full sync (rewritten each run)
-  WEBHOOK_SHEET: 'QBO Webhook Issues', // webhook syncs (appended)
-  QUEUE_PREFIX: 'PQ_Q_',
-  MAX_ATTEMPTS: 3,
   DEFAULT_INV_START_DATE: '2026-10-01'
 };
-
-
-/* ============================================================
-   WEBHOOK
-   ============================================================ */
-
-function pqHandleWebhook_(e) {
-  try {
-    const provided = e.parameter && e.parameter.key;
-
-    if (!provided || !pqSafeCompare_(provided, pqProp_('WEBHOOK_KEY', true))) {
-      Logger.log('Webhook REJECTED: missing or wrong key');
-      return pqJson_({ ok: false, error: 'Invalid webhook key' });
-    }
-
-    const body = e.postData && e.postData.contents;
-    const payload = body ? JSON.parse(body) : {};
-    const productId = pqProductId_(payload);
-
-    if (!productId) {
-      Logger.log('Webhook REJECTED: no product id. Body starts: ' +
-        String(body || '').substring(0, 200));
-      return pqJson_({ ok: false, error: 'No product id in payload' });
-    }
-
-    Logger.log('Webhook received for product ' + productId);
-
-    PropertiesService.getScriptProperties().setProperty(
-      PQ.QUEUE_PREFIX + productId,
-      JSON.stringify({ t: Date.now(), a: 0 })
-    );
-
-    return pqJson_({ ok: true, queued: productId });
-  } catch (err) {
-    Logger.log('Webhook ERROR: ' + String(err));
-    return pqJson_({ ok: false, error: String(err) });
-  }
-}
-
-function pqProductId_(payload) {
-  const gid = pqText_(payload.admin_graphql_api_id);
-  const match = gid.match(/Product\/(\d+)$/);
-
-  if (match) return match[1];
-
-  const id = pqText_(payload.id);
-  return /^\d+$/.test(id) ? id : '';
-}
-
-/**
- * Processes every queued product in one pass (one QBO item load for all of them).
- */
-function pqProcessQueue() {
-  if (!pqQueueKeys_().length) return;
-
-  const lock = LockService.getScriptLock();
-
-  if (!lock.tryLock(10000)) {
-    return;                            // another sync is running; next minute retries
-  }
-
-  try {
-    const keys = pqQueueKeys_();
-    Logger.log('Queue size: ' + keys.length);
-    if (!keys.length) return;
-
-    const startedAt = Date.now();
-    const props = PropertiesService.getScriptProperties();
-    const qbo = pqLoadQboItems_();
-    const issues = [];
-
-    for (let i = 0; i < keys.length; i++) {
-      if (Date.now() - startedAt > PQ.MAX_RUN_MS) break;
-
-      const key = keys[i];
-      const productId = key.substring(PQ.QUEUE_PREFIX.length);
-      const entry = pqParseEntry_(props.getProperty(key));
-
-      try {
-        const results = pqSyncProduct_('gid://shopify/Product/' + productId, qbo);
-
-        results.forEach(function (r) {
-          if (!r.ok) issues.push(r);
-        });
-
-        Logger.log(
-          'Product ' + productId + ': ' + results.length + ' variant(s) - ' +
-          results.map(function (r) { return r.action; }).join(', ')
-        );
-
-        props.deleteProperty(key);
-      } catch (err) {
-        Logger.log('Product ' + productId + ' FAILED: ' + String(err));
-        entry.a = (entry.a || 0) + 1;
-
-        if (entry.a >= PQ.MAX_ATTEMPTS) {
-          issues.push({
-            shopifyVariantId: 'Product/' + productId,
-            error: 'Gave up after ' + PQ.MAX_ATTEMPTS + ' attempts: ' + String(err)
-          });
-          props.deleteProperty(key);
-        } else {
-          props.setProperty(key, JSON.stringify(entry));
-        }
-      }
-    }
-
-    pqAppendIssues_(issues);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function pqSyncProduct_(productGid, qbo) {
-  const product = pqGetShopifyProduct_(productGid);
-
-  if (!product || product.status === 'ARCHIVED') return [];
-
-  const seenSkus = {};
-
-  return product.variants.map(function (variant) {
-    variant.product = { id: product.id, title: product.title, status: product.status };
-    return pqSyncVariant_(variant, qbo, seenSkus, { dryRun: false });
-  });
-}
-
-function pqGetShopifyProduct_(productGid) {
-  const query = `
-    query PqProduct($id: ID!, $cursor: String) {
-      product(id: $id) {
-        id
-        title
-        status
-        variants(first: 100, after: $cursor) {
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
-          nodes {
-            id
-            sku
-            title
-            price
-            inventoryItem {
-              id
-              unitCost {
-                amount
-              }
-            }
-          }
-        }
-      }
-    }
-  `;
-
-  let product = null;
-  const variants = [];
-  let cursor = null;
-  let hasNextPage = true;
-
-  while (hasNextPage) {
-    const body = pqShopify_(query, { id: productGid, cursor: cursor });
-    const node = body.data.product;
-
-    if (!node) return null;            // product was deleted
-
-    product = node;
-    node.variants.nodes.forEach(function (v) { variants.push(v); });
-
-    hasNextPage = node.variants.pageInfo.hasNextPage;
-    cursor = node.variants.pageInfo.endCursor;
-  }
-
-  return { id: product.id, title: product.title, status: product.status, variants: variants };
-}
-
-function pqQueueKeys_() {
-  return Object.keys(PropertiesService.getScriptProperties().getProperties())
-    .filter(function (k) { return k.indexOf(PQ.QUEUE_PREFIX) === 0; });
-}
-
-function pqParseEntry_(text) {
-  try {
-    return JSON.parse(text) || { a: 0 };
-  } catch (err) {
-    return { a: 0 };
-  }
-}
 
 
 /* ============================================================
@@ -709,73 +513,12 @@ function pqWriteIssues_(issues) {
   sheet.setFrozenRows(1);
 }
 
-function pqAppendIssues_(issues) {
-  if (!issues.length) return;
-
-  const ss = pqSpreadsheet_();
-  if (!ss) return;
-
-  const sheet =
-    ss.getSheetByName(PQ.WEBHOOK_SHEET) || ss.insertSheet(PQ.WEBHOOK_SHEET);
-
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      'Time', 'Product', 'Variant', 'SKU', 'Issue',
-      'QBO name', 'QBO SKU', 'Shopify variant ID'
-    ]);
-    sheet.setFrozenRows(1);
-  }
-
-  const now = new Date().toISOString();
-  const rows = issues.map(function (r) { return [now].concat(pqIssueRow_(r)); });
-
-  const range = sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, rows[0].length);
-  range.setNumberFormat('@');
-  range.setValues(rows);
-}
 
 function pqIssueRow_(r) {
   return [
     r.productTitle || '', r.variantTitle || '', r.sku || '', r.error || '',
     r.qboName || '', r.qboSku || '', r.shopifyVariantId || ''
   ];
-}
-
-
-/* ============================================================
-   SETUP / TEST HELPERS
-   ============================================================ */
-
-function pqWebhookUrl() {
-  const base = pqProp_('WEBAPP_URL', true);
-
-  if (!/\/exec$/.test(base)) {
-    throw new Error('WEBAPP_URL must be the Web app URL ending in /exec');
-  }
-
-  const url =
-    base +
-    '?key=' + encodeURIComponent(pqProp_('WEBHOOK_KEY', true)) +
-    '&src=pq';
-
-  Logger.log(url);
-  return url;
-}
-
-function pqTestOneProduct() {
-  const PRODUCT_ID = '8828723462421';
-
-  if (!/^\d+$/.test(PRODUCT_ID)) {
-    throw new Error('Edit PRODUCT_ID inside pqTestOneProduct first');
-  }
-
-  const results = pqSyncProduct_(
-    'gid://shopify/Product/' + PRODUCT_ID,
-    pqLoadQboItems_()
-  );
-
-  Logger.log(JSON.stringify(results, null, 2));
-  return results;
 }
 
 
@@ -797,24 +540,6 @@ function pqText_(value) {
   return value === undefined || value === null ? '' : String(value).trim();
 }
 
-function pqJson_(object) {
-  return ContentService
-    .createTextOutput(JSON.stringify(object))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function pqSafeCompare_(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  if (a.length !== b.length) return false;
-
-  let diff = 0;
-
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-
-  return diff === 0;
-}
 
 /**
  * UrlFetchApp with retries on 429 / 5xx.

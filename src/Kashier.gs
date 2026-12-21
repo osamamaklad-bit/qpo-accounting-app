@@ -106,18 +106,6 @@ function kashierGet_(url) {
   return r;
 }
 
-// Shows when the current token expires (prints no secret)
-function kashierTokenExpiry() {
-  const t = req_('KASHIER_API_KEY').replace(/^Bearer\s+/i, '');
-  if (t.split('.').length !== 3) {
-    out_('WARN', 'KASHIER_API_KEY مش توكن JWT، فمفيش تاريخ انتهاء جواه. لو الروابط بترجع 401 أو 404، هات توكن جديد من لوحة كاشير.');
-    return;
-  }
-  const payload = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(t.split('.')[1])).getDataAsString());
-  out_('', 'issued:  ' + (payload.iat ? new Date(payload.iat * 1000).toISOString() : '?'));
-  out_('', 'expires: ' + (payload.exp ? new Date(payload.exp * 1000).toISOString() : '?'));
-}
-
 // ---------- Kashier API: lists ----------
 
 // Pages through a list (newest first). Stops once items are older than stopBefore (YYYY-MM-DD).
@@ -333,17 +321,6 @@ function kashierClearBooked() {
   out_('', 'cleared ' + ids.length);
 }
 
-// Reads one journal back from QBO (posts nothing)
-function kashierCheckJournal() {
-  const id = '9003';
-  const r = UrlFetchApp.fetch('https://quickbooks.api.intuit.com/v3/company/' + req_('QBO_REALM_ID') +
-    '/journalentry/' + id + '?minorversion=70', {
-    headers: { Authorization: 'Bearer ' + getQboToken_(), Accept: 'application/json' },
-    muteHttpExceptions: true
-  });
-  out_('', r.getResponseCode() + ' ' + r.getContentText().substring(0, 800));
-}
-
 // STEP 1: run with DELETE = false. It only shows what it would delete.
 // STEP 2: set DELETE = true and run again.
 function kashierDeleteBookedJournals() {
@@ -386,35 +363,6 @@ function kashierDeleteBookedJournals() {
   });
 }
 
-function kashierTestPublicApi() {
-  const key = kashierProp_('KASHIER_TEST_KEY');
-  if (!key) throw new Error('Add script property KASHIER_TEST_KEY first');
-  const host = 'https://api.kashier.io';
-  const get = u => UrlFetchApp.fetch(host + u, { headers: { Authorization: key }, muteHttpExceptions: true });
-  const rows = b => Array.isArray(b.data) ? b.data : Array.isArray(b.body) ? b.body : [];
-
-  const tests = {
-    ledger:       '/v2/balance/records/ACC-32674-427-01?page=1&limit=20',
-    transactions: '/v2/aggregator/transactions?page=1&limit=5',
-    settled:      '/v2/aggregator/settlement-transactions?page=1&limit=5'
-  };
-  let ledgerBody = null;
-  Object.keys(tests).forEach(k => {
-    const r = get(tests[k]);
-    out_('', k + ' -> ' + r.getResponseCode() + ' ' + r.getContentText().substring(0, 140));
-    if (k === 'ledger' && r.getResponseCode() === 200) ledgerBody = JSON.parse(r.getContentText());
-  });
-
-  // does payout-details give the payments of a payout directly?
-  if (ledgerBody) {
-    const po = rows(ledgerBody).find(x => x.operation === 'payout');
-    if (po) {
-      const r = get('/v2/balance/payout-details/' + po._id + '?page=1&limit=20');
-      out_('', 'payout-details (' + po.originReference + ') -> ' + r.getResponseCode() + ' ' + r.getContentText().substring(0, 400));
-    }
-  }
-}
-
 function kashierCheckUrls() {
   ['KASHIER_API_URL', 'KASHIER_SETTLEMENTS_URL', 'KASHIER_PAYMENTS_URL'].forEach(name => {
     const url = kashierProp_(name);
@@ -422,42 +370,6 @@ function kashierCheckUrls() {
     const r = kashierGet_(url);
     out_('', name + ' -> ' + r.getResponseCode() + ' | ' + url.split('?')[0]);
   });
-}
-
-function kashierCheckShapes() {
-  const rows = b => Array.isArray(b.data) ? b.data : Array.isArray(b.body) ? b.body : [];
-  const load = name => {
-    const r = kashierGet_(kashierProp_(name));
-    if (r.getResponseCode() !== 200) throw new Error(name + ' -> ' + r.getResponseCode());
-    return rows(JSON.parse(r.getContentText()));
-  };
-  const count = (list, f) => list.reduce((m, x) => { const k = f(x); m[k] = (m[k] || 0) + 1; return m; }, {});
-
-  const po = load('KASHIER_API_URL'), st = load('KASHIER_SETTLEMENTS_URL'), pay = load('KASHIER_PAYMENTS_URL');
-  out_('', 'payouts url rows: ' + po.length + ' | by operation: ' + JSON.stringify(count(po, x => x.operation)));
-  out_('', 'settlements url rows: ' + st.length + ' | by operation: ' + JSON.stringify(count(st, x => x.operation)));
-  out_('', 'payments rows: ' + pay.length);
-
-  const need = ['transactionId', 'type', 'status', 'lastStatus', 'amount', 'orderReference', 'settlementBatchId', 'date'];
-  out_('', 'payment fields missing on first row: ' +
-    (pay[0] ? (need.filter(k => pay[0][k] === undefined).join(',') || 'none') : 'no rows'));
-  out_('', 'payments approved+captured: ' + pay.filter(t => t.type === 'PAYMENT' && t.status === 'Approved' && t.lastStatus === 'CAPTURED').length +
-    ' | with settlementBatchId: ' + pay.filter(t => t.settlementBatchId).length);
-}
-
-function kashierCheckPaging() {
-  ['KASHIER_API_URL', 'KASHIER_SETTLEMENTS_URL', 'KASHIER_PAYMENTS_URL'].forEach(name => {
-    const url = kashierProp_(name).replace(/([?&])page=\d+/i, '$1page=1');
-    const r = kashierGet_(url);
-    const b = JSON.parse(r.getContentText());
-    out_('', name + ' -> pagination: ' + JSON.stringify(b.pagination) + ' | top keys: ' + Object.keys(b).join(','));
-  });
-}
-
-function kashierShowPaymentsQuery() {
-  const url = kashierProp_('KASHIER_PAYMENTS_URL');
-  out_('', 'path: ' + url.split('?')[0]);
-  (url.split('?')[1] || '').split('&').forEach(p => out_('', '  ' + p));
 }
 
 // Rebuilds the payments URL with a rolling date range, ignoring the dates saved in the property

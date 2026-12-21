@@ -264,64 +264,6 @@ function getSuppliersByTransfer_(props, token) {
   return suppliers;
 }
 
-function debugSupplierLookup() {
-  const props = PropertiesService.getScriptProperties();
-  const token = getShopifyToken_(props);
-
-  const data = shopifyPoGql_(props, token, `
-    query {
-      inventoryPurchaseOrders(first: 50) {
-        nodes {
-          name
-          status
-          origin {
-            supplierName
-          }
-          transfers(first: 50) {
-            nodes {
-              id
-              name
-              status
-            }
-          }
-        }
-      }
-    }
-  `);
-
-  const nodes = data.inventoryPurchaseOrders.nodes;
-
-  Logger.log('Purchase orders found: ' + nodes.length);
-
-  nodes.forEach(po => {
-    Logger.log(
-      'PO: ' + po.name +
-      ' | status: ' + po.status +
-      ' | supplier: ' + (po.origin && po.origin.supplierName) +
-      ' | transfers: ' + (po.transfers.nodes || []).length
-    );
-
-    (po.transfers.nodes || []).forEach(t => {
-      Logger.log(
-        '   linked transfer: ' + t.name +
-        ' | id: ' + t.id +
-        ' | status: ' + t.status
-      );
-    });
-  });
-
-  const transfers = getReceivedTransfers_(props, token);
-
-  Logger.log('Received transfers: ' + transfers.length);
-
-  transfers.forEach(t => {
-    Logger.log(
-      'Received transfer: ' + t.name +
-      ' | id: ' + t.id
-    );
-  });
-}
-
 // ===== GET RECEIVED TRANSFERS =====
 function getReceivedTransfers_(props, token) {
   const data = shopifyGql_(
@@ -747,42 +689,4 @@ function testOne() {
   processTransfer_(
     props, token, t.id, t.name, supplierName
   );
-}
-
-function debugQboItems() {
-  const props = PropertiesService.getScriptProperties();
-  const token = getQboToken_(props);
-
-  const r = qboQuery_(props, token,
-    "select * from Item where Sku = '36020604'");
-
-  const it = (r.Item || [])[0];
-  if (!it) {
-    Logger.log('Item not found');
-    return;
-  }
-
-  Logger.log(JSON.stringify({
-    Name: it.Name,
-    Sku: it.Sku,
-    Type: it.Type,
-    TrackQtyOnHand: it.TrackQtyOnHand,
-    InvStartDate: it.InvStartDate,
-    AssetAccountRef: it.AssetAccountRef,
-    ExpenseAccountRef: it.ExpenseAccountRef,
-    IncomeAccountRef: it.IncomeAccountRef
-  }, null, 2));
-}
-
-function debugInventoryOffset() {
-  const props = PropertiesService.getScriptProperties();
-  const token = getQboToken_(props);
-
-  const acc = qboQuery_(props, token,
-    "select * from Account where Name like '%offset%'");
-  Logger.log(JSON.stringify(acc.Account, null, 2));
-
-  const bills = qboQuery_(props, token,
-    "select * from Bill orderby MetaData.CreateTime desc maxresults 1");
-  Logger.log(JSON.stringify(bills.Bill, null, 2));
 }
