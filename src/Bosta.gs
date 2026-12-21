@@ -126,37 +126,6 @@ function fetchPaged_(baseUrl, maxPages) {
   return all;
 }
 
-// Test ONE payout. LIVE=false only logs the journal; LIVE=true posts it to QBO.
-function testOnePayout() {
-  const ID = 'THUCOD15OCT26';   // <-- payout to test
-  const LIVE = false;          // <-- change to true to post
-
-  const P = PropertiesService.getScriptProperties();
-  const key = 'BOSTA_PAYOUT_' + ID;
-  if (LIVE && P.getProperty(key)) throw new Error(ID + ' is already booked (QBO journal ' + P.getProperty(key) + ')');
-
-  const tx = fetchBostaTransactions_(3);
-  const payouts = tx.filter(t => t.category === 2)
-    .sort((a, b) => a.transaction_date < b.transaction_date ? -1 : 1);
-  const i = payouts.findIndex(p => p.transaction_id === ID);
-  if (i === -1) throw new Error(ID + ' not found in the latest transactions');
-  if (i === 0) throw new Error(ID + ' is the oldest payout fetched, so its window is unknown');
-
-  const po = payouts[i], prev = payouts[i - 1];
-  const extras = tx.filter(t => [0, 1, 2].indexOf(t.category) === -1 &&
-    t.transaction_date > prev.transaction_date && t.transaction_date < po.transaction_date);
-  const orders = fetchBostaPayoutOrders_(ID);
-  const je = buildBostaPayoutJournal_(po, extras, orders);
-
-  out_('', JSON.stringify(je, null, 2));
-  out_('', 'Lines: ' + je.Line.length + ' | orders: ' + orders.length + ' | extras: ' + extras.length);
-
-  if (!LIVE) { out_('', 'DRY: nothing posted. Set LIVE = true to post.'); return; }
-  const res = qboPost_('journalentry', je);
-  P.setProperty(key, String(res.JournalEntry.Id));
-  out_('', 'POSTED to QBO, journal id ' + res.JournalEntry.Id + ', DocNumber ' + je.DocNumber);
-}
-
 function fetchBostaTransactions_(maxPages) {
   return fetchPaged_(req_('BOSTA_FEES_URL'), maxPages);
 }
@@ -332,26 +301,4 @@ function qboPost_(entity, payload) {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-}
-
-function testCycles() {
-  const b = 'https://app.bosta.co/api/v2/wallet/cycles';
-  const variants = {
-    'A payout id, cat 2':      b + '?page=1&pageSize=50&transaction_id=THUCOD15OCT26&category=2',
-    'B payout id, no cat':     b + '?page=1&pageSize=50&transaction_id=THUCOD15OCT26',
-    'C cash cycle id, cat 0':  b + '?page=1&pageSize=50&transaction_id=3243107216&category=0',
-    'D fees cycle id, cat 1':  b + '?page=1&pageSize=50&transaction_id=3247063402&category=1',
-    'E cashout_id param':      b + '?page=1&pageSize=50&cashout_id=THUCOD15OCT26'
-  };
-  Object.keys(variants).forEach(k => {
-    const r = UrlFetchApp.fetch(variants[k], { headers: bostaHeaders_(), muteHttpExceptions: true });
-    const t = r.getContentText();
-    let info = t.substring(0, 150);
-    try {
-      const d = JSON.parse(t).data;
-      if (d && d.list) info = 'OK rows=' + d.list.length + ' total=' + d.total +
-        ' first=' + (d.list[0] ? Object.keys(d.list[0]).slice(0, 8).join(',') : '-');
-    } catch (e) {}
-    out_('', k + ' -> ' + r.getResponseCode() + ' ' + info);
-  });
 }

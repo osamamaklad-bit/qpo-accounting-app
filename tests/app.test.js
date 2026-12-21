@@ -158,3 +158,24 @@ test('the dashboard script parses', () => {
   const h = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8');
   [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m => new vm.Script(m[1]));
 });
+
+/* ---------- تنظيف الواجهة ---------- */
+test('every dashboard button and schedule points at a function that exists', () => {
+  const a = app();
+  a.run('JOBS').forEach(j => {
+    j.actions.forEach(x => assert.equal(typeof a.g[x.fn], 'function', x.fn));
+    j.triggers.forEach(x => {
+      assert.equal(typeof a.g[x.fn], 'function', x.fn);
+      const target = String(a.g[x.fn]).match(/cronRun_\('\w+', '(\w+)'\)/)[1];
+      assert.equal(typeof a.g[target], 'function', target);
+    });
+  });
+});
+test('the Bosta webhook URL comes with the settings, not the overview', () => {
+  const a = app({ props: { BOSTA_WEBHOOK_TOKEN: 'tok en' } });
+  a.g.ScriptApp = { getProjectTriggers: () => [] };
+  const s = a.g.api_settings('tok').sections;
+  assert.match(s.find(x => x.id === 'bosta').webhook, /\/exec\?token=tok%20en$/);
+  assert.equal(s.find(x => x.id === 'kashier').webhook, null);
+  assert.ok(!JSON.stringify(a.g.api_state('tok')).includes('tok%20en'));
+});

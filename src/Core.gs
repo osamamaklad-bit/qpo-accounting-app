@@ -57,8 +57,7 @@ const JOBS = [
     desc_en: 'Reads the GADS_TX tab: daily spend (once the day is over), payments and credits.',
     actions: [
       { fn: 'gadsSync50Dry', label: 'تجربة (بدون ترحيل)', label_en: 'Dry run (no posting)' },
-      { fn: 'gadsSync50Post', label: 'ترحيل آخر 50 حركة', label_en: 'Post latest 50 items', post: true },
-      { fn: 'googleAdsDailyRun', label: 'ترحيل من تاب GADS (القديم)', label_en: 'Post from old GADS tab', post: true }
+      { fn: 'gadsSync50Post', label: 'ترحيل آخر 50 حركة', label_en: 'Post latest 50 items', post: true }
     ],
     triggers: [{ fn: 'cron_gads', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 10 }],
     props: ['SPREAD_SHEET_ID2', 'QBO_GADS_EXPENSE_ACCOUNT_ID', 'QBO_GADS_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID']
@@ -69,11 +68,10 @@ const JOBS = [
     desc_en: 'Daily spend from Meta (after the day ends): debit Meta ads expense / credit Meta clearing. Debit-card payments come in through the QBO bank feed and are matched to Meta clearing.',
     actions: [
       { fn: 'metaSpendDry', label: 'تجربة مصروف آخر 35 يوم', label_en: 'Preview last 35 days of spend' },
-      { fn: 'metaSpendPost', label: 'رحّل المصروف', label_en: 'Post spend', post: true },
-      { fn: 'metaFindBusiness', label: 'بيانات الحساب الإعلاني', label_en: 'Ad account details' }
+      { fn: 'metaSpendPost', label: 'رحّل المصروف', label_en: 'Post spend', post: true }
     ],
     triggers: [{ fn: 'cron_meta', label: 'يومياً (مصروف امبارح)', label_en: 'Daily (yesterday’s spend)', type: 'daily', hour: 11 }],
-    props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID', 'META_BUSINESS_ID']
+    props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID']
   },
   {
     id: 'bosta', group: 'B', name: 'تحويلات بوسطة ← قيد QBO', name_en: 'Bosta payouts → QBO journal',
@@ -99,8 +97,7 @@ const JOBS = [
       { fn: 'checkKashierProps', label: 'فحص الإعدادات', label_en: 'Check settings' },
       { fn: 'kashierWhyEmpty', label: 'ليه مفيش قيود؟', label_en: 'Why no journals?' },
       { fn: 'kashierListBooked', label: 'التحويلات المسجلة', label_en: 'Booked payouts' },
-      { fn: 'kashierCheckUrls', label: 'فحص الروابط', label_en: 'Check URLs' },
-      { fn: 'kashierTokenExpiry', label: 'انتهاء التوكن', label_en: 'Token expiry' }
+      { fn: 'kashierCheckUrls', label: 'فحص الروابط', label_en: 'Check URLs' }
     ],
     triggers: [{ fn: 'cron_kashier', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 13 }],
     props: ['KASHIER_API_KEY', 'KASHIER_AUTH_HEADER', 'KASHIER_API_URL', 'KASHIER_SETTLEMENTS_URL', 'KASHIER_PAYMENTS_URL',
@@ -114,8 +111,7 @@ const JOBS = [
     actions: [
       { fn: 'pqSyncAll', label: 'زامن المنتجات الآن (شوبيفاي ← QBO)', label_en: 'Sync products now (Shopify → QBO)', confirm: true },
       { fn: 'pqDryRun', label: 'تجربة (بدون تعديل)', label_en: 'Dry run (no changes)' },
-      { fn: 'debugShopifyToken', label: 'فحص اتصال شوبيفاي', label_en: 'Check Shopify connection' },
-      { fn: 'pqClearQueue', label: 'مسح الطابور القديم', label_en: 'Clear old queue', confirm: true }
+      { fn: 'debugShopifyToken', label: 'فحص اتصال شوبيفاي', label_en: 'Check Shopify connection' }
     ],
     triggers: [
       { fn: 'cron_pqDaily', label: 'مزامنة كاملة يومية', label_en: 'Daily full sync', type: 'daily', hour: 3 }
@@ -176,33 +172,10 @@ function cron_bosta()   { cronRun_('bosta', 'dailySync'); }
 function cron_kashier() { cronRun_('kashier', 'kashierPayoutDaily'); }
 function cron_pqDaily() { cronRun_('products', 'pqSyncAll'); }
 function cron_payroll() { cronRun_('payroll', 'payrollRunDue'); }
-// اتلغى: المنتجات بقت بتتزامن مرة في اليوم أو يدوي.
-// لو الموعد القديم (كل دقيقة) لسه موجود، أول ما يشتغل بيمسح نفسه.
-function cron_pqQueue() {
-  ScriptApp.getProjectTriggers().forEach(function (x) {
-    if (x.getHandlerFunction() === 'cron_pqQueue') ScriptApp.deleteTrigger(x);
-  });
-}
 
 // الخطأ بيتسجل في السجل بس. مش بنرمي exception عشان جوجل ما يبعتش إيميل فشل.
 function cronRun_(jobId, fn) {
   runLogged_(jobId, 'schedule', fn, function () { return globalThis[fn](); });
-}
-
-// ---------- Wrappers ----------
-function metaChargesPost()  { return metaChargesLast50(false); }
-// فواتير ميتا وCharges بيمثلوا نفس الفلوس: ممنوع ترحيل الفواتير وموعد الـ Charges شغال
-function metaInvoicesPost() {
-  if (ScriptApp.getProjectTriggers().some(function (x) { return x.getHandlerFunction() === 'cron_meta'; })) {
-    throw new Error('موعد Charges ميتا شغال، فترحيل الفواتير هيكرر نفس المبالغ. اقفل الموعد الأول لو عايز ترحّل بالفواتير.');
-  }
-  return metaInvoices(false);
-}
-function pqClearQueue() {
-  const P = PropertiesService.getScriptProperties();
-  const keys = pqQueueKeys_();
-  keys.forEach(function (k) { P.deleteProperty(k); });
-  out_('', 'Cleared ' + keys.length + ' queued products');
 }
 
 /* ============================================================
@@ -584,8 +557,6 @@ function api_state(t) {
       last: lastRun_(all['APP_LAST_' + j.id]),
       dryKey: j.dryKey || '',
       dry: j.dryKey ? String(all[j.dryKey] || '').trim().toLowerCase() !== 'false' : null,   // أي حاجة غير false = تجربة
-      webhook: j.webhook ? webhookUrl_(j.webhook) : null,
-      queue: j.id === 'products' ? Object.keys(all).filter(function (k) { return k.indexOf('PQ_Q_') === 0; }).length : null,
       triggers: j.triggers.map(function (tr) {
         known[tr.fn] = 1;
         return {
@@ -728,7 +699,7 @@ function api_settings(t) {
   };
 
   const sections = [{ id: 'shared', name: 'إعدادات مشتركة (QBO + شوبيفاي)', name_en: 'Shared settings (QBO + Shopify)', items: SHARED_PROPS.map(mk) }]
-    .concat(JOBS.map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk) }; }));
+    .concat(JOBS.map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk), webhook: j.webhook ? webhookUrl_(j.webhook) : null }; }));
 
   const others = Object.keys(all).filter(function (k) { return !used[k] && !isStateKey_(k); }).sort().map(mk);
   const stateCount = Object.keys(all).filter(isStateKey_).length;
