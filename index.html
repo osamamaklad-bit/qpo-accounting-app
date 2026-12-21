@@ -333,6 +333,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
         <button onclick="$('payQuick').classList.toggle('hidden')" data-i="payQuickBtn"></button>
         <button onclick="payPreview()" data-i="payPreview"></button>
         <button class="ghost sm" onclick="loadPayroll()" data-i="refresh"></button>
+        <select id="payMonth" onchange="setPayMonth()" style="width:auto"></select>
         <span id="payInfo" class="badge"></span>
       </div>
       <div id="payWarn"></div>
@@ -447,11 +448,12 @@ const I18N = {
     advHint:'رصيد السلفة. تقدر تكتب الرصيد الافتتاحي هنا. السلف الجديدة من زرار "سلفة" عشان يتعمل لها قيد.', payAdd:'إضافة بند', payQuickBtn:'إضافة كذا بند مرة واحدة', payQuickAdd:'أضف البنود',
     payQuickDesc:'سطر لكل بند: "ايجار" أو "راتب" وبعده الاسم وبعده المبلغ. مثلاً: راتب أحمد علي 3000. هتتضاف بالدفع من الصندوق وشهري يوم 1، وتقدر تعدّلها بعد كده. متنساش تحفظ.',
     paySave:'حفظ البنود', pType:'النوع', pName:'الاسم', pAmount:'المبلغ', pFrom:'الدفع من', pRec:'التكرار', pDay:'يوم', pDed:'خصم المرة الجاية (رواتب)',
-    pAdv:'رصيد السلفة', pMonth:'الشهر ده', rent:'إيجار', salary:'راتب', cash:'صندوق', bank:'بنك', monthly:'شهري', manualRec:'يدوي',
+    pAdv:'رصيد السلفة', pMonth:'حالة الدفع', payFor:p => `الدفع عن شهر ${p}`, payUnpaidPrev:(p,n) => `شهر ${p}: ${n} بند شهري مش متسجل إنه اتدفع. اختار الشهر ده من فوق لو عايز تدفعه.`,
+    skipN:n => `${n} محتاج SKU صح`, rent:'إيجار', salary:'راتب', cash:'صندوق', bank:'بنك', monthly:'شهري', manualRec:'يدوي',
     dedNone:'بدون', dedPenalty:'جزاء', dedAdvance:'من السلفة', dedNote:'سبب', paid:'اتدفع', dueOn:d => `مستحق يوم ${d}`, manualOnly:'يدوي',
     payNow:'ادفع', newAdv:'سلفة', stmt:'كشف', stmtTitle:n => `كشف سلف ${n}`, stmtBal:'المتبقي عليه', stmtOpen:'رصيد افتتاحي', stmtNone:'مفيش حركات مسجلة لسه. أي سلفة أو خصم أو تعديل في الرصيد هيظهر هنا.', stmtDate:'التاريخ', stmtKind:'الحركة', stmtAmt:'المبلغ', stmtAfter:'الرصيد بعدها', stmtAdv:'سلفة جديدة', stmtDed:'خصم من المرتب', stmtEdit:'تعديل يدوي', stmtGiven:'إجمالي السلف', stmtPaid:'إجمالي المخصوم', stmtMax:n => `بيظهر آخر ${n} حركة.`, total:'الإجمالي', net:'الصافي', payInfo:(p,n) => `شهر ${p} · ${n} بند`,
     payMissing:k => `ناقص حسابات في الإعدادات ← الرواتب والإيجارات: ${k}`, payDirty:'عندك تعديلات في البنود مش محفوظة. احفظ الأول.',
-    payConfirm:(n,a) => `${n}: هيتعمل قيد بـ ${a} في QuickBooks. متأكد؟`, payConfirmDry:n => `تجربة (من غير ترحيل) لـ ${n}؟`,
+    payConfirm:(n,p,g,d,a) => `${n} عن شهر ${p}\nالإجمالي ${g}${d ? ` · الخصم ${d}` : ''} · الصافي ${a}\n\nهيتعمل قيد في QuickBooks. متأكد؟`, payConfirmDry:n => `تجربة (من غير ترحيل) لـ ${n}؟`,
     advPrompt:n => `مبلغ السلفة الجديدة لـ ${n} (هيتعمل قيد وهيزود رصيد السلفة):`, delRow:n => `حذف بند ${n}؟ (لازم تحفظ بعدها)`,
     quickAdded:n => `اتضاف ${n} بند. راجعهم واحفظ.`, quickNone:'مفيش سطور مفهومة. اكتب: ايجار/راتب + الاسم + المبلغ.',
     unsavedPay:'عندك تعديلات في الرواتب مش محفوظة. تسيبها؟', savedOk:'اتحفظ',
@@ -509,11 +511,12 @@ const I18N = {
     advHint:'Advance balance. You can enter the opening balance here. Record new advances with the Advance button so a journal is posted.', payAdd:'Add line', payQuickBtn:'Add several lines', payQuickAdd:'Add lines',
     payQuickDesc:'One line each: "rent" or "salary" (or ايجار / راتب), then the name, then the amount. Example: salary Ahmed Ali 3000. They’re added as cash, monthly on day 1; edit them after. Remember to save.',
     paySave:'Save lines', pType:'Type', pName:'Name', pAmount:'Amount', pFrom:'Paid from', pRec:'Repeat', pDay:'Day', pDed:'Next-payment deduction (salaries)',
-    pAdv:'Advance balance', pMonth:'This month', rent:'Rent', salary:'Salary', cash:'Cash box', bank:'Bank', monthly:'Monthly', manualRec:'Manual',
+    pAdv:'Advance balance', pMonth:'Payment', payFor:p => `Pay for ${p}`, payUnpaidPrev:(p,n) => `${p}: ${n} monthly line${n===1?' isn’t':'s aren’t'} recorded as paid. Pick that month above to pay ${n===1?'it':'them'}.`,
+    skipN:n => `${n} need a valid SKU`, rent:'Rent', salary:'Salary', cash:'Cash box', bank:'Bank', monthly:'Monthly', manualRec:'Manual',
     dedNone:'None', dedPenalty:'Penalty', dedAdvance:'From advance', dedNote:'Reason', paid:'Paid', dueOn:d => `Due on day ${d}`, manualOnly:'Manual',
     payNow:'Pay', newAdv:'Advance', stmt:'Statement', stmtTitle:n => `Advances statement — ${n}`, stmtBal:'Outstanding', stmtOpen:'Opening balance', stmtNone:'No movements recorded yet. Advances, deductions and balance edits will show here.', stmtDate:'Date', stmtKind:'Movement', stmtAmt:'Amount', stmtAfter:'Balance after', stmtAdv:'New advance', stmtDed:'Salary deduction', stmtEdit:'Manual edit', stmtGiven:'Total advanced', stmtPaid:'Total deducted', stmtMax:n => `Shows the last ${n} movements.`, total:'Total', net:'Net', payInfo:(p,n) => `Month ${p} · ${n} lines`,
     payMissing:k => `Missing accounts in Settings → Payroll & rent: ${k}`, payDirty:'You have unsaved line edits. Save first.',
-    payConfirm:(n,a) => `${n}: a journal of ${a} will be posted to QuickBooks. Continue?`, payConfirmDry:n => `Dry run (no posting) for ${n}?`,
+    payConfirm:(n,p,g,d,a) => `${n} for ${p}\nGross ${g}${d ? ` · deduction ${d}` : ''} · net ${a}\n\nThis posts a journal to QuickBooks. Continue?`, payConfirmDry:n => `Dry run (no posting) for ${n}?`,
     advPrompt:n => `New advance amount for ${n} (posts a journal and raises the advance balance):`, delRow:n => `Delete the line for ${n}? (save afterwards)`,
     quickAdded:n => `Added ${n} line${n===1?'':'s'}. Review and save.`, quickNone:'No lines understood. Write: rent/salary + name + amount.',
     unsavedPay:'You have unsaved payroll edits. Leave anyway?', savedOk:'Saved',
@@ -634,8 +637,8 @@ function human(s){
   }
   if ('totalProcessed' in o){
     return (o.dryRun ? (en ? 'Dry run: ' : 'تجربة: ') : '') + (en
-      ? `${o.created} new · ${o.updated} updated · ${o.noChanges} unchanged · ${o.failed} problems` + (o.timedOut ? ' · stopped early, press again' : '')
-      : `${o.created} جديد · ${o.updated} اتحدّث · ${o.noChanges} من غير تغيير · ${o.failed} مشكلة` + (o.timedOut ? ' · وقف قبل ما يخلص، دوس تاني' : ''));
+      ? `${o.created} new · ${o.updated} updated · ${o.noChanges} unchanged · ${o.failed} problems` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · stopped early, press again' : '')
+      : `${o.created} جديد · ${o.updated} اتحدّث · ${o.noChanges} من غير تغيير · ${o.failed} مشكلة` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · وقف قبل ما يخلص، دوس تاني' : ''));
   }
   if (Array.isArray(o.processed)){
     return en ? `${o.processed.length} transfers billed` + (o.failed && o.failed.length ? ` · ${o.failed.length} failed` : '')
@@ -681,9 +684,12 @@ function call(fn, ...args){
 }
 
 function showLogin(msg){ TOKEN=null; lsSet('qboTok', null); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('loginErr').textContent = msg||''; $('pw').focus(); }
+// رقم عشوائي للجهاز: محاولات دخول غلط من حد تاني مش بتقفل الدخول على جهاز دخل قبل كده. مش بيغني عن كلمة السر.
+function randHex(bytes){ return [...crypto.getRandomValues(new Uint8Array(bytes))].map(b => b.toString(16).padStart(2,'0')).join(''); }
+function deviceKey(){ let k = lsGet('qboDev'); if (!/^[0-9a-f]{32}$/.test(k || '')){ k = randHex(16); lsSet('qboDev', k); } return k; }
 async function doLogin(){
   $('loginErr').textContent=''; $('loginBtn').disabled = true;
-  try{ TOKEN = await call('api_login', $('pw').value); lsSet('qboTok', TOKEN); IDLE_T = 0; touchActive(); $('pw').value=''; start(); }
+  try{ TOKEN = await call('api_login', $('pw').value, deviceKey()); lsSet('qboTok', TOKEN); IDLE_T = 0; touchActive(); $('pw').value=''; start(); }
   catch(e){ $('loginErr').textContent = errMsg(e); }
   finally{ $('loginBtn').disabled = false; }
 }
@@ -1086,7 +1092,14 @@ async function importProps(){
 }
 
 /* ---------- الرواتب والإيجارات / Payroll ---------- */
-let PAYROLL = null, PAY_DIRTY = false;
+let PAYROLL = null, PAY_DIRTY = false, PAY_MONTH = '';
+const payPeriodSel = () => PAY_MONTH && PAY_MONTH === PAYROLL.prevPeriod ? PAY_MONTH : PAYROLL.period;
+const payPaid = () => (payPeriodSel() === PAYROLL.period ? PAYROLL.paid : PAYROLL.prevPaid) || {};
+function setPayMonth(){ if (!PAYROLL) return; PAY_MONTH = $('payMonth').value; PAYROLL.items = collectPayroll(); renderPayroll(); }
+function payDed(it){
+  const d = it.deduction || {}; if (it.type !== 'salary' || !d.kind || d.kind === 'none') return 0;
+  const x = Math.min(d.amount || 0, it.amount || 0); return d.kind === 'advance' ? Math.min(x, it.advanceBalance || 0) : x;
+}
 const fmt = n => Number(n||0).toLocaleString(LANG === 'en' ? 'en-US' : 'ar-EG', {maximumFractionDigits:2});
 async function loadPayroll(){
   $('payBody').innerHTML = `<div class="badge">${t('loading')}</div>`;
@@ -1095,18 +1108,20 @@ async function loadPayroll(){
 }
 function opt(v, cur, label){ return `<option value="${v}" ${v===cur?'selected':''}>${esc(label)}</option>`; }
 function renderPayroll(){
-  const P = PAYROLL, items = P.items;
+  const P = PAYROLL, items = P.items, paidMap = payPaid(), sel = payPeriodSel();
+  $('payMonth').innerHTML = [P.period, P.prevPeriod].filter(Boolean).map(p => opt(p, sel, t('payFor', p))).join('');
   $('payInfo').innerHTML = esc(t('payInfo', P.period, items.length)) + (P.dry ? ` <span class="drytag">${t('dry')}</span>` : '');
   $('payWarn').innerHTML = P.missing.length ? `<div class="warnbox row">${esc(t('payMissingN', P.missing.length))}<span class="spacer"></span><button class="sm" onclick="goSettings('payroll')">${t('openPaySettings')}</button></div>` : '';
+  const late = P.prevPeriod && !P.dry && P.goLive && P.goLive.slice(0,7) <= P.prevPeriod ? items.filter(it => it.id && it.recurrence === 'monthly' && it.amount > 0 && !P.prevPaid[it.id]).length : 0;
+  if (late) $('payWarn').innerHTML += `<div class="warnbox">${esc(t('payUnpaidPrev', P.prevPeriod, late))}</div>`;
   renderPayAccounts();
   let tot = {rent:0, salary:0, net:0};
   let h = `<div class="tablewrap"><table class="paytable"><thead><tr><th>${t('pType')}</th><th>${t('pName')}</th><th>${t('pAmount')}</th><th>${t('pMonth')}</th><th></th><th>${t('pFrom')}</th><th>${t('pRec')}</th><th>${t('pDay')}</th><th>${t('pDed')}</th><th>${t('pAdv')}</th></tr></thead><tbody>`;
   items.forEach((it, i) => {
     const sal = it.type === 'salary', d = it.deduction || {kind:'none', amount:0, note:''};
-    let ded = sal && d.kind !== 'none' ? Math.min(d.amount, it.amount) : 0;
-    if (sal && d.kind === 'advance') ded = Math.min(ded, it.advanceBalance || 0);
+    const ded = payDed(it);
     tot[it.type] += Number(it.amount||0); tot.net += Number(it.amount||0) - ded;
-    const paid = P.paid[it.id];
+    const paid = paidMap[it.id];
     h += `<tr data-i="${i}">
       <td><select data-f="type">${opt('rent',it.type,t('rent'))}${opt('salary',it.type,t('salary'))}</select></td>
       <td><input data-f="name" value="${esc(it.name)}" style="min-width:150px"></td>
@@ -1220,9 +1235,10 @@ async function payNow(id){
   if (PAY_DIRTY){ toast(t('payDirty'), 6000); return; }
   if (RUNNING){ toast(t('busy')); return; }
   const it = PAYROLL.items.find(x => x.id === id); if (!it) return;
-  if (!await ask(PAYROLL.dry ? t('payConfirmDry', it.name) : t('payConfirm', it.name, fmt(it.amount)), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return;
+  const period = payPeriodSel();
+  if (!await ask(PAYROLL.dry ? t('payConfirmDry', it.name) : t('payConfirm', it.name, period, fmt(it.amount), payDed(it) ? fmt(payDed(it)) : '', fmt(it.amount - payDed(it))), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return;
   RUNNING = true; toast(t('runningToast', it.name), 0);
-  try{ const r = await call('api_payrollPay', TOKEN, id); PAYROLL = r.state; renderPayroll();
+  try{ const r = await call('api_payrollPay', TOKEN, id, period); PAYROLL = r.state; renderPayroll();
        toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs')); openModal(it.name, `${pill(r.status)} ${esc(r.summary)}`, r.log); }
   catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ RUNNING = false; }
@@ -1308,14 +1324,24 @@ async function advStatement(id){
     openModal(t('stmtTitle', s.name), '', '', body);
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
 }
+// نفس السلفة لو اتعادت بعد ما الرد ضاع بتاخد نفس الرقم، فمتتسجلش مرتين. الرقم بيتمسح لما السيرفر يأكد.
+function advReq(id, amount){
+  let p = {}; try{ p = JSON.parse(sessionStorage.getItem('qboAdv') || '{}'); }catch(e){}
+  const k = id + ':' + amount; if (!p[k]){ p[k] = randHex(8); try{ sessionStorage.setItem('qboAdv', JSON.stringify(p)); }catch(e){} }
+  return p[k];
+}
+function advReqDone(id, amount){
+  try{ const p = JSON.parse(sessionStorage.getItem('qboAdv') || '{}'); delete p[id + ':' + amount]; sessionStorage.setItem('qboAdv', JSON.stringify(p)); }catch(e){}
+}
 async function newAdvance(id){
+  if (RUNNING){ toast(t('busy')); return; }
   if (PAY_DIRTY){ toast(t('payDirty'), 6000); return; }
   const it = PAYROLL.items.find(x => x.id === id); if (!it) return;
   const v = await ask(t('advPrompt', it.name), {kind:'money', title:t('newAdv') + ' — ' + it.name, ok:t('dlgOk'), input:true, placeholder:'0'}); if (v === null) return;
   const amount = Number(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, ''));
   if (!(amount > 0)) return;
   RUNNING = true; toast(t('runningToast', t('newAdv') + ' ' + it.name), 0);
-  try{ const r = await call('api_payrollAdvance', TOKEN, id, amount); PAYROLL = r.state; renderPayroll();
+  try{ const r = await call('api_payrollAdvance', TOKEN, id, amount, advReq(id, amount)); if (r.recorded) advReqDone(id, amount); PAYROLL = r.state; renderPayroll();
        toast(st(r.status)); openModal(t('newAdv') + ' — ' + it.name, `${pill(r.status)} ${esc(r.summary)}`, r.log); }
   catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ RUNNING = false; }
