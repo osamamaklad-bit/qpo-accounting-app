@@ -77,9 +77,6 @@ button.qbpost{border-color:rgba(44,160,28,.45);color:var(--qb-dark)}
 button.qbpost:hover{background:var(--qb-soft);border-color:var(--qb)}
 button.pri.qbpost{background:var(--qb);border-color:var(--qb);color:#fff;box-shadow:0 2px 6px rgba(44,160,28,.2)}
 button.pri.qbpost:hover{background:var(--qb-dark);border-color:var(--qb-dark)}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
 footer{max-width:1240px;margin:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px));color:var(--mute);font-size:11.5px}
 .tag{color:var(--mute);font-size:13px}
 .err{color:var(--red);font-size:13px;font-weight:600;word-break:break-word}
@@ -108,7 +105,7 @@ main{max-width:1240px;margin:auto;padding:22px max(16px,env(safe-area-inset-righ
 .tile .n{font-family:var(--f-display);font-weight:800;font-size:28px;color:var(--navy);line-height:1.1;font-variant-numeric:tabular-nums}
 .tile .l{color:var(--mute);font-size:12.5px;font-weight:500}
 .tile.bad .n{color:var(--red)}
-.tile.date .n{font-size:22px;padding-top:4px}
+.tile.date .n{font-size:20px;padding-top:4px;white-space:nowrap}
 
 /* health */
 .health{display:grid;gap:10px}
@@ -137,21 +134,24 @@ details.more .acts{border-top:none;padding-top:6px}
 /* alert */
 .alert{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);border-inline-start:4px solid var(--red);padding:14px 18px;display:grid;gap:6px}
 .alert h3{font-size:16px;color:var(--red)}
-.alert .item{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;cursor:pointer}
-.alert .item:hover{background:var(--soft)}
-.alert .s{flex-basis:100%;color:var(--mute);font-size:12.5px;word-break:break-word}
+.alert .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.alert .item .hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.alert .s{color:var(--navy-2);font-size:13px;word-break:break-word}
+[dir=rtl] .alert .s,[dir=rtl] .last .s{text-align:right}
+.alert .btns{display:flex;gap:6px;flex-wrap:wrap}
+.allok{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+@media(max-width:760px){.alert .item{grid-template-columns:1fr}}
 
 /* job cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
 .card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);padding:18px;display:grid;gap:12px;align-content:start;min-width:0}
 .card-h{display:flex;align-items:flex-start;gap:10px}
-.card-h h3{flex:1;font-size:17px;color:var(--navy)}
+.card-h h3{flex:1;min-width:0;font-size:17px;color:var(--navy)}
 .desc{color:var(--mute);font-size:13px}
-.last{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:12.5px;display:grid;gap:4px}
+.last{font-size:13px;display:grid;gap:6px}
 .last .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mute)}
 .last .s{color:var(--ink);word-break:break-word}
 [dir=auto]{unicode-bidi:plaintext;text-align:start}
-.k{font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 
 .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -169,7 +169,8 @@ details.more .acts{border-top:none;padding-top:6px}
 /* switch */
 .switch{appearance:none;-webkit-appearance:none;width:40px;height:23px;border-radius:999px;background:#d9dbe4;position:relative;cursor:pointer;flex:none;transition:background .15s;border:none;padding:0}
 .switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:inset-inline-start .15s}
-.switch:checked{background:var(--red)}
+.switch:checked{background:var(--ok)}
+#dryBody .switch:checked{background:#f0a020}
 .switch:checked::after{inset-inline-start:20px}
 
 .acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;border-top:1px dashed var(--line)}
@@ -199,7 +200,6 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .prop.changed{box-shadow:inset 4px 0 0 var(--cyan);padding-inline-start:10px}
 [dir=rtl] .prop.changed{box-shadow:inset -4px 0 0 var(--cyan)}
 .toolbar input[type=search]{width:auto;min-width:200px;flex:1;max-width:340px}
-.count{display:inline-block;min-width:20px;border-radius:999px;background:#fff;color:var(--red);font-size:12px;padding:0 6px;margin-inline-start:6px}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .row label{display:flex;align-items:center;gap:8px}
 .row input[type=checkbox]{width:auto;accent-color:var(--red)}
@@ -216,8 +216,19 @@ main > section,#payBody,#logsBody,.tablewrap{min-width:0;max-width:100%}
 .paytable .ded select{width:auto}.paytable .ded input[type=number]{width:80px}.paytable .ded input[type=text]{width:110px}
 .paytable tfoot td{font-weight:700;background:#fbf8f6}
 .paytable tr.dirty td{background:var(--cyan-soft)}
-.jump{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:var(--surface);border-radius:14px;padding:8px 10px;box-shadow:var(--shadow)}
-.section-h{scroll-margin-top:90px}
+.sect{scroll-margin-top:90px;padding:0;gap:0}
+.sect>summary{cursor:pointer;list-style:none;padding:14px 18px;font-family:var(--f-display);font-weight:700;font-size:16px;color:var(--navy);display:flex;align-items:center;gap:10px}
+.sect>summary::-webkit-details-marker{display:none}
+.sect>summary::after{content:"▾";margin-inline-start:auto;color:var(--mute);transition:transform .15s}
+.sect[open]>summary::after{transform:rotate(180deg)}
+.sect.changed>summary::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cyan-ink)}
+.sect .in{padding:4px 18px 18px;display:grid;gap:10px}
+.dryrow{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.dryrow label{display:flex;align-items:center;gap:10px;cursor:pointer}
+.dryrow>span{justify-self:start}
+@media(max-width:760px){.dryrow{grid-template-columns:1fr auto}.dryrow label{grid-column:1/-1}}
+#savebar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;font-weight:600;white-space:nowrap}
+[dir=rtl] #savebar{padding:8px 18px 8px 10px}
 .card.flash{box-shadow:0 0 0 3px var(--cyan),var(--shadow);transition:box-shadow .3s}
 .acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .acc-grid label{display:grid;gap:4px;font-weight:600;font-size:13px}
@@ -369,30 +380,28 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
       <div id="logsBody"></div>
     </section>
 
-    <section id="tab-settings" class="hidden" style="display:grid;gap:18px">
+    <section id="tab-settings" class="hidden" style="display:grid;gap:12px;padding-bottom:60px">
       <div class="toolbar">
-        <button class="pri" id="saveBtn" onclick="saveSettings()"></button>
         <button onclick="loadAccounts()" data-i="loadAccounts"></button>
         <button onclick="testConn()" data-i="testConn"></button>
         <span id="connRes" class="badge"></span>
       </div>
-      <div id="settingsBody" style="display:grid;gap:18px"></div>
+      <div id="settingsBody" style="display:grid;gap:12px"></div>
 
-      <h2 class="section-h" data-i="cleanTitle"></h2>
-      <div class="card">
+      <details class="card sect"><summary data-i="cleanTitle"></summary><div class="in">
         <div class="desc" data-i="cleanDesc"></div>
         <div class="row"><button class="danger" onclick="cleanupProps()" data-i="cleanBtn"></button></div>
         <div id="cleanRes" class="badge"></div>
-      </div>
+      </div></details>
 
-      <h2 class="section-h" data-i="impTitle"></h2>
-      <div class="card">
+      <details class="card sect"><summary data-i="impTitle"></summary><div class="in">
         <div class="desc" data-i="impDesc"></div>
         <textarea id="impText" placeholder='{"QBO_REALM_ID":"..."}  /  https://drive.google.com/file/d/...'></textarea>
         <div class="row"><label><input type="checkbox" id="impOver"> <span data-i="impOver"></span></label>
           <div class="spacer"></div><button class="pri" onclick="importProps()" data-i="impBtn"></button></div>
         <div id="impRes" class="badge"></div>
-      </div>
+      </div></details>
+      <div id="savebar" class="hidden"><span id="saveInfo"></span><button class="pri" onclick="saveSettings()" data-i="saveChanges"></button></div>
     </section>
 
     <section id="tab-account" class="hidden">
@@ -442,7 +451,7 @@ const I18N = {
     alexBatch:'الدفعة الحالية في الشيت', alexHist:'الدفعات اللي اترحّلت', alexHistNone:'لسه مفيش دفعات اترحّلت.', alexPosted:id => `الدفعة دي اترحّلت قبل كده (QBO ${id}). امسح أوردراتها من الشيت وحط الدفعة الجديدة.`,
     alexMissing:k => `ناقص في الإعدادات: ${k}`, alexReady:'جاهزة للترحيل', alexNotReady:'مش هتترحّل لحد ما المشاكل دي تتصلح:',
     alexOrder:'الأوردر', alexAddr:'العنوان', alexService:'الخدمة', alexValue:'القيمة', alexDate:'التاريخ', alexConfirm:(n,net) => `هيترحّل قيد في كويك بوكس: ${n} أوردر، ويدخل الصندوق ${net}.\n\nمتأكد؟`,
-    alexConfirmDry:n => `وضع التجربة شغال: هيعرض القيد بس من غير ما يترحّل (${n} أوردر).`, alexHistMax:n => `بيظهر آخر ${n} دفعة.`, alexTitle:'دفعة مندوب إسكندرية', jumpTo:'روح لـ:', openPaySettings:'افتح في الإعدادات',
+    alexConfirmDry:n => `وضع التجربة شغال: هيعرض القيد بس من غير ما يترحّل (${n} أوردر).`, alexHistMax:n => `بيظهر آخر ${n} دفعة.`, alexTitle:'دفعة مندوب إسكندرية', openPaySettings:'افتح في الإعدادات',
     payMissingN:n => `ناقص ${n} من حسابات كويك بوكس، فالترحيل مش هيشتغل. حطهم في المربع اللي تحت.`, missingN:n => `ناقص ${n}`,
     accTitle:'حسابات كويك بوكس للرواتب والإيجارات', accDesc:'رقم (ID) كل حساب في كويك بوكس. لو الربط شغال، دوس "تحميل حسابات QBO" واختار بالاسم.',
     accSave:'حفظ الحسابات', accRent:'مصروف الإيجار', accSalary:'مصروف الرواتب', accCash:'الصندوق', accBank:'البنك', accPenalty:'الجزاءات', accAdvance:'سلف الموظفين', payPreview:'تجربة الشهر ده',
@@ -458,16 +467,16 @@ const I18N = {
     advPrompt:n => `مبلغ السلفة الجديدة لـ ${n} (هيتعمل قيد وهيزود رصيد السلفة):`, delRow:n => `حذف بند ${n}؟ (لازم تحفظ بعدها)`,
     quickAdded:n => `اتضاف ${n} بند. راجعهم واحفظ.`, quickNone:'مفيش سطور مفهومة. اكتب: ايجار/راتب + الاسم + المبلغ.',
     unsavedPay:'عندك تعديلات في الرواتب مش محفوظة. تسيبها؟', savedOk:'اتحفظ',
-    moreTools:'أدوات أكتر', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
-    writesQb:'الزرار ده بيكتب في QuickBooks', legendPet:'PetFriend', legendQb:'بيكتب في QuickBooks',
+    moreTools:'شرح وأدوات أكتر', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
+    writesQb:'الزرار ده بيكتب في QuickBooks',
     tm:'QuickBooks علامة تجارية مملوكة لـ Intuit Inc. التطبيق ده أداة داخلية لـ PetFriend ومش تابع لـ Intuit.', pw:'كلمة السر', signIn:'دخول', signOut:'خروج',
     tabHome:'الرئيسية', tabConn:'الاتصالات', tabLogs:'السجل', tabSettings:'الإعدادات', tabAccount:'الحساب',
     ok:'تم', warn:'تحذير', error:'خطأ', running:'شغال', stopped:'اتوقف', none:'لم يُشغّل بعد',
     manual:'يدوي', schedule:'مجدول', webhook:'ويب هوك',
     tSched:'مواعيد شغالة', tAttention:'محتاج انتباه', tGoLive:'تاريخ البدء', notSet:'مش متحدد',
-    alertTitle:n => `محتاج انتباهك: آخر تشغيل لـ ${n} ${n===1?'سكريبت':'سكريبتات'} مخلصش تمام`, alertHint:'دوس على أي سطر عشان تشوف السجل.',
-    dry:'وضع تجربة', lastRun:'آخر تشغيل', schedules:'المواعيد', everyMin:n => `كل ${n} دقيقة`,
-    dryTitle:'وضع التجربة', dryDesc:'المفتاح شغال = تجربة: بيعرض القيود من غير ما يرحّل. مقفول = ترحيل فعلي في QuickBooks. التغيير بيتحفظ على طول.', live:'ترحيل فعلي', dryOffDone:'وضع التجربة اتقفل: الترحيل بقى فعلي', dryOnDone:'وضع التجربة اشتغل', log:'السجل',
+    alertTitle:'محتاج انتباهك', alertHint:'"تم" بيخفي المشكلة دي لحد التشغيل الجاي. "متظهرهاش تاني" بيخفيها حتى لو اتكررت بنفس الرسالة، لحد ما تتغير أو تتحل.', alertDone:'تم', alertForget:'متظهرهاش تاني', alertHid:'اتخفت', allOk:'كله تمام، مفيش حاجة محتاجة انتباهك.', hiddenN:n => `متخفي: ${n}`, showHidden:'إظهار', view:'التفاصيل', agoNow:'دلوقتي', agoMin:n => `من ${n} دقيقة`, agoHour:n => `من ${n} ساعة`, agoDay:n => `من ${n} يوم`, noAuto:'التشغيل يدوي بس',
+    dry:'وضع تجربة', everyMin:n => `كل ${n} دقيقة`,
+    dryTitle:'وضع التجربة', dryDesc:'المفتاح شغال = السكريبت مش بيكتب في QuickBooks، لا من الزرار ولا من الموعد. مقفول = ترحيل فعلي. التغيير بيتحفظ على طول. زرار "جرّب" بيعرض اللي هيترحّل من غير ما يكتب حاجة، مهما كان المفتاح.', dryTry:'جرّب', live:'ترحيل فعلي', dryOffDone:'وضع التجربة اتقفل: الترحيل بقى فعلي', dryOnDone:'وضع التجربة اشتغل', log:'السجل',
     hookTitle:'رابط الويب هوك', hookHint:'انسخه وحطه في لوحة بوسطة.', copy:'نسخ', hookMissing:'اكتب BOSTA_WEBHOOK_TOKEN واحفظ عشان الرابط يظهر', othersTitle:'مواعيد أخرى في المشروع',
     othersDesc:'مواعيد اتعملت من المحرر مباشرة ومش بتتسجل في السجل. امسحها لو مكررة مع المواعيد اللي فوق.', del:'حذف', delTrig:'حذف الموعد ده؟',
     saving:'جاري الحفظ...', schedOn:'تم تفعيل الموعد', schedOff:'تم إيقاف الموعد', deleted:'تم الحذف',
@@ -481,7 +490,7 @@ const I18N = {
     allScripts:'كل السكريبتات', refresh:'تحديث', openSheet:'فتح شيت السجل', loading:'جاري التحميل...', noRuns:'لا يوجد سجل بعد.',
     hTime:'الوقت', hScript:'السكريبت', hSource:'المصدر', hAction:'الإجراء', hStatus:'الحالة', hSecs:'ث', hSummary:'الملخص',
     close:'إغلاق', noLog:'(لا يوجد لوج)', dlgOk:'تأكيد', dlgNo:'إلغاء', dlgConfirm:'تأكيد', dlgDelete:'حذف', dlgPost:'ترحيل في كويك بوكس', dlgPostOk:'رحّل', dlgUnsaved:'تغييرات مش محفوظة', dlgLeave:'اخرج من غير حفظ', dlgSave:'حفظ الإعدادات', dlgSaveOk:'احفظ', dlgDry:'إيقاف وضع التجربة', dlgDryOk:'أيوه، شغّل فعلي',
-    saveChanges:'حفظ التغييرات', unsavedLeave:n => `عندك ${n} تغيير مش محفوظ في الإعدادات. تسيبهم؟`,
+    saveChanges:'حفظ التغييرات', unsavedN:n => `${n} تغيير مش محفوظ`, unsavedLeave:n => `عندك ${n} تغيير مش محفوظ في الإعدادات. تسيبهم؟`,
     anyStatus:'كل الحالات', search:'دوّر في السجل...', noMatch:'مفيش نتايج مطابقة.', shownOf:(a,b) => `${a} من ${b}`, loadAccounts:'تحميل حسابات QBO', testConn:'اختبار الاتصال', testing:'جاري الاختبار...',
     secretSet:'•••••• محفوظ — اكتب لتغييره', secretUnset:'غير مضبوط',
     notInQbo:'غير موجود في QBO: ', empty:'فارغ', othersProps:'خصائص أخرى', noneItems:'لا يوجد', value:'القيمة', add:'إضافة',
@@ -505,7 +514,7 @@ const I18N = {
     alexBatch:'Current batch in the sheet', alexHist:'Posted batches', alexHistNone:'No batches posted yet.', alexPosted:id => `This batch was already posted (QBO ${id}). Clear its orders from the sheet and add the next batch.`,
     alexMissing:k => `Missing in Settings: ${k}`, alexReady:'Ready to post', alexNotReady:'Won’t post until these are fixed:',
     alexOrder:'Order', alexAddr:'Address', alexService:'Service', alexValue:'Value', alexDate:'Date', alexConfirm:(n,net) => `This posts a journal to QuickBooks: ${n} orders, ${net} into the cash box.\n\nContinue?`,
-    alexConfirmDry:n => `Dry run is on: shows the journal without posting (${n} orders).`, alexHistMax:n => `Shows the last ${n} batches.`, alexTitle:'Alexandria rider batch', jumpTo:'Go to:', openPaySettings:'Open in Settings',
+    alexConfirmDry:n => `Dry run is on: shows the journal without posting (${n} orders).`, alexHistMax:n => `Shows the last ${n} batches.`, alexTitle:'Alexandria rider batch', openPaySettings:'Open in Settings',
     payMissingN:n => `${n} QuickBooks account${n===1?' is':'s are'} missing, so posting won’t work. Fill them in the box below.`, missingN:n => `${n} missing`,
     accTitle:'QuickBooks accounts for payroll & rent', accDesc:'The ID of each account in QuickBooks. If the connection works, press “Load QBO accounts” and pick by name.',
     accSave:'Save accounts', accRent:'Rent expense', accSalary:'Salaries expense', accCash:'Cash box', accBank:'Bank', accPenalty:'Penalties', accAdvance:'Employee advances', payPreview:'Preview this month',
@@ -521,16 +530,16 @@ const I18N = {
     advPrompt:n => `New advance amount for ${n} (posts a journal and raises the advance balance):`, delRow:n => `Delete the line for ${n}? (save afterwards)`,
     quickAdded:n => `Added ${n} line${n===1?'':'s'}. Review and save.`, quickNone:'No lines understood. Write: rent/salary + name + amount.',
     unsavedPay:'You have unsaved payroll edits. Leave anyway?', savedOk:'Saved',
-    moreTools:'More tools', install:'Install app', otherLang:'عربي', tagline:'Journals & sync control panel', cobrand:'PetFriend for QuickBooks Online',
-    writesQb:'This button writes to QuickBooks', legendPet:'PetFriend', legendQb:'Writes to QuickBooks',
+    moreTools:'About and more tools', install:'Install app', otherLang:'عربي', tagline:'Journals & sync control panel', cobrand:'PetFriend for QuickBooks Online',
+    writesQb:'This button writes to QuickBooks',
     tm:'QuickBooks is a trademark of Intuit Inc. This is an internal PetFriend tool and is not affiliated with Intuit.', pw:'Password', signIn:'Sign in', signOut:'Sign out',
     tabHome:'Overview', tabConn:'Connections', tabLogs:'Run log', tabSettings:'Settings', tabAccount:'Account',
     ok:'OK', warn:'Warning', error:'Failed', running:'Running', stopped:'Stopped', none:'Not run yet',
     manual:'Manual', schedule:'Scheduled', webhook:'Webhook',
     tSched:'Active schedules', tAttention:'Need attention', tGoLive:'Go-live date', notSet:'Not set',
-    alertTitle:n => `Needs attention: the last run of ${n} script${n===1?'':'s'} didn’t finish cleanly`, alertHint:'Click a row to open its log.',
-    dry:'Dry run', lastRun:'Last run', schedules:'Schedule', everyMin:n => `Every ${n} min`,
-    dryTitle:'Dry run', dryDesc:'On = dry run: shows the journals without posting. Off = posts to QuickBooks for real. Saved as soon as you switch.', live:'Live', dryOffDone:'Dry run is off: posting for real', dryOnDone:'Dry run is on', log:'Log',
+    alertTitle:'Needs your attention', alertHint:'“Done” hides this until the next run. “Don’t show again” hides it even if it repeats with the same message, until it changes or is fixed.', alertDone:'Done', alertForget:'Don’t show again', alertHid:'Hidden', allOk:'All good, nothing needs your attention.', hiddenN:n => `Hidden: ${n}`, showHidden:'Show', view:'Details', agoNow:'just now', agoMin:n => `${n} min ago`, agoHour:n => `${n} h ago`, agoDay:n => `${n} day${n===1?'':'s'} ago`, noAuto:'Manual only',
+    dry:'Dry run', everyMin:n => `Every ${n} min`,
+    dryTitle:'Dry run', dryDesc:'On = the script writes nothing to QuickBooks, from the button or the schedule. Off = posts for real. Saved as soon as you switch. “Test” shows what would post without writing anything, whatever the switch says.', dryTry:'Test', live:'Live', dryOffDone:'Dry run is off: posting for real', dryOnDone:'Dry run is on', log:'Log',
     hookTitle:'Webhook URL', hookHint:'Copy it into the Bosta dashboard.', copy:'Copy', hookMissing:'Fill BOSTA_WEBHOOK_TOKEN and save to see the URL', othersTitle:'Other triggers in the project',
     othersDesc:'Triggers created directly in the editor. They aren’t logged here; delete them if they duplicate the schedules above.', del:'Delete', delTrig:'Delete this trigger?',
     saving:'Saving…', schedOn:'Schedule turned on', schedOff:'Schedule turned off', deleted:'Deleted',
@@ -544,7 +553,7 @@ const I18N = {
     allScripts:'All scripts', refresh:'Refresh', openSheet:'Open log sheet', loading:'Loading…', noRuns:'No runs yet.',
     hTime:'Time', hScript:'Script', hSource:'Source', hAction:'Action', hStatus:'Status', hSecs:'Sec', hSummary:'Summary',
     close:'Close', noLog:'(no log)', dlgOk:'Confirm', dlgNo:'Cancel', dlgConfirm:'Please confirm', dlgDelete:'Delete', dlgPost:'Post to QuickBooks', dlgPostOk:'Post', dlgUnsaved:'Unsaved changes', dlgLeave:'Leave without saving', dlgSave:'Save settings', dlgSaveOk:'Save', dlgDry:'Turn off dry run', dlgDryOk:'Yes, go live',
-    saveChanges:'Save changes', unsavedLeave:n => `You have ${n} unsaved change${n===1?'':'s'} in Settings. Leave anyway?`,
+    saveChanges:'Save changes', unsavedN:n => `${n} unsaved change${n===1?'':'s'}`, unsavedLeave:n => `You have ${n} unsaved change${n===1?'':'s'} in Settings. Leave anyway?`,
     anyStatus:'Any status', search:'Search the log…', noMatch:'No matching runs.', shownOf:(a,b) => `${a} of ${b}`, loadAccounts:'Load QBO accounts', testConn:'Test connections', testing:'Testing…',
     secretSet:'•••••• saved — type to replace', secretUnset:'Not set',
     notInQbo:'Not in QBO: ', empty:'Empty', othersProps:'Other properties', noneItems:'None', value:'Value', add:'Add',
@@ -575,7 +584,6 @@ function applyLang(){
   const ls = $('logStatus'), cur = ls.value;
   ls.innerHTML = `<option value="">${t('anyStatus')}</option>` + ['error','warn','stopped','running','ok'].map(s => `<option value="${s}">${t(s)}</option>`).join('');
   ls.value = cur;
-  if ($('saveBtn')) $('saveBtn').textContent = t('saveChanges');
   $('paySaveBtn').textContent = t('paySave');
   $('pw').placeholder = t('pw'); $('oldPw').placeholder = t('pwOld'); $('newPw').placeholder = t('pwNew'); $('newPw2').placeholder = t('pwNew2');
 }
@@ -641,6 +649,16 @@ function human(s){
       ? `${o.created} new · ${o.updated} updated · ${o.noChanges} unchanged · ${o.failed} problems` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · stopped early, press again' : '')
       : `${o.created} جديد · ${o.updated} اتحدّث · ${o.noChanges} من غير تغيير · ${o.failed} مشكلة` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · وقف قبل ما يخلص، دوس تاني' : ''));
   }
+  if (o.dryRun && ('ready' in o || 'pending' in o)){   // جوجل وميتا في التجربة
+    const c = 'ready' in o ? o.ready : o.pending;
+    return !c ? (en ? 'Dry run: nothing new to post.' : 'تجربة: مفيش حاجة جديدة تترحّل.')
+      : en ? `Dry run: ${c} ready, total ${n(o.total)}. Nothing posted.` : `تجربة: ${c} جاهز بإجمالي ${n(o.total)}، ومفيش حاجة اترحّلت.`;
+  }
+  if ('beforeGoLive' in o && 'posted' in o) return !o.posted ? (en ? 'Nothing new to post.' : 'مفيش حاجة جديدة تترحّل.') : en ? `${o.posted} days posted, total ${n(o.total)}` : `اترحّل ${o.posted} يوم بإجمالي ${n(o.total)}`;
+  if (Array.isArray(o.processed) && o.dryRun){
+    return en ? `Dry run: ${o.processed.length} bills ready` + (o.failed.length ? ` · ${o.failed.length} with a problem` : '') + '. Nothing posted.'
+              : `تجربة: ${o.processed.length} Bill جاهز` + (o.failed.length ? ` · ${o.failed.length} فيهم مشكلة` : '') + '، ومفيش حاجة اترحّلت.';
+  }
   if (Array.isArray(o.processed)){
     return en ? `${o.processed.length} transfers billed` + (o.failed && o.failed.length ? ` · ${o.failed.length} failed` : '')
               : `اتعمل ${o.processed.length} Bill` + (o.failed && o.failed.length ? ` · ${o.failed.length} فشل` : '');
@@ -697,7 +715,7 @@ async function showTab(name){
   const leaving = !$('tab-settings').classList.contains('hidden') && name !== 'settings';
   if (leaving && SETTINGS){ const n = Object.keys(pendingChanges()).length; if (n && !await ask(t('unsavedLeave', n), {kind:'warn', title:t('dlgUnsaved'), ok:t('dlgLeave')})) return; }
   if (!$('tab-payroll').classList.contains('hidden') && name !== 'payroll' && PAY_DIRTY && !await ask(t('unsavedPay'), {kind:'warn', title:t('dlgUnsaved'), ok:t('dlgLeave')})) return;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab===name));
+  document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab===name); if (b.dataset.tab===name) b.scrollIntoView({block:'nearest', inline:'center'}); });
   ['home','payroll','alex','conn','logs','settings','account'].forEach(n => $('tab-'+n).classList.toggle('hidden', n!==name));
   if(name==='payroll') loadPayroll();
   if(name==='alex') loadAlex();
@@ -716,7 +734,8 @@ function hours(sel){ let o=''; for(let h=0;h<24;h++) o+=`<option value="${h}" ${
 
 function renderHome(){
   const jobs = STATE.jobs;
-  const bad = jobs.filter(j => j.last && ['error','stopped','warn'].includes(j.last.status));
+  const isBad = j => j.last && ['error','stopped','warn'].includes(j.last.status);
+  const bad = jobs.filter(j => isBad(j) && !j.hidden), hid = jobs.filter(j => isBad(j) && j.hidden);
   const activeSched = jobs.reduce((n, j) => n + j.triggers.filter(x => x.enabled).length, 0);
   let h = `<div class="tiles">
     <div class="tile"><span class="n">${activeSched}</span><span class="l">${t('tSched')}</span></div>
@@ -724,39 +743,34 @@ function renderHome(){
     <div class="tile date"><span class="n mono" style="font-family:var(--f-display)">${esc(STATE.goLive || t('notSet'))}</span><span class="l">${t('tGoLive')}</span></div>
   </div>`;
 
+  const hidHtml = hid.length ? `<span class="badge">${t('hiddenN', hid.length)}</span><button class="sm ghost" onclick="showHidden()">${t('showHidden')}</button>` : '';
   if (bad.length){
-    h += `<div class="alert"><h3>${esc(t('alertTitle', bad.length))}</h3>`;
-    bad.forEach(j => h += `<div class="item" tabindex="0" onclick="jobLogs('${j.id}')" onkeydown="if(event.key==='Enter')jobLogs('${j.id}')">${pill(j.last.status)} <b>${esc(pick(j,'name'))}</b><span class="badge">${esc(j.last.time)}</span><div class="s" dir="auto">${esc(human(j.last.summary))}</div></div>`);
-    h += `<div class="badge">${t('alertHint')}</div></div>`;
-  }
+    h += `<div class="alert"><h3>${t('alertTitle')}</h3>`;
+    bad.forEach(j => h += `<div class="item"><div><div class="hd">${pill(j.last.status)}<b>${esc(pick(j,'name'))}</b>${agoHtml(j.last.time)}</div><div class="s" dir="auto">${esc(human(j.last.summary))}</div></div>
+      <div class="btns"><button class="sm pri" onclick="hideAlert('${j.id}','done')">${t('alertDone')}</button><button class="sm" onclick="hideAlert('${j.id}','forget')">${t('alertForget')}</button><button class="sm ghost" onclick="jobLogs('${j.id}')">${t('view')}</button></div></div>`);
+    h += `<div class="row"><span class="badge" style="flex:1 1 300px">${t('alertHint')}</span>${hidHtml}</div></div>`;
+  } else if (jobs.some(j => j.last)) h += `<div class="allok"><span class="pill ok">${t('allOk')}</span>${hidHtml}</div>`;
 
-  h += `<div class="legend"><span><i style="background:var(--red)"></i>${t('legendPet')}</span><span><i style="background:var(--qb)"></i>${t('legendQb')}</span></div>`;
   STATE.groups.forEach(g => {
     h += `<h2 class="section-h">${esc(pick(g,'name'))}</h2><div class="grid">`;
     jobs.forEach((j, ji) => {
       if (j.group !== g.id) return;
       const L = j.last;
       h += `<article class="card"><div class="card-h"><h3>${esc(pick(j,'name'))}</h3>${j.dry?`<span class="drytag">${t('dry')}</span>`:''}</div>`;
-      h += `<div class="desc">${esc(pick(j,'desc'))}</div>`;
-      h += `<div class="last"><span class="k">${t('lastRun')}</span>` + (L
-        ? `<div class="meta">${pill(L.status)}<span>${esc(L.time)}</span><span>· ${esc(src(L.source))}</span><span>· ${esc(actionLabel(j.id, L.action))}</span></div><div class="s" dir="auto">${esc(human(L.summary))}</div>`
+      h += `<div class="last">` + (L
+        ? `<div class="meta">${pill(L.status)}${agoHtml(L.time)}<span>· ${esc(src(L.source))}</span></div><div class="s clamp" dir="auto">${esc(human(L.summary))}</div>`
         : `<div class="meta"><span class="pill none">${t('none')}</span></div>`) + `</div>`;
-      if (j.triggers.length){
-        h += `<div class="sched"><span class="k">${t('schedules')}</span>`;
-        j.triggers.forEach((tr, ti) => {
-          h += `<div class="srow"><label><input type="checkbox" class="switch" id="tg-${ji}-${ti}" ${tr.enabled?'checked':''} onchange="setTrig(${ji},${ti})"> ${esc(pick(tr,'label'))}</label>`;
-          h += tr.type==='daily' ? `<select id="th-${ji}-${ti}" onchange="setTrig(${ji},${ti})" aria-label="hour">${hours(tr.hour)}</select>` : `<span class="badge">${t('everyMin', tr.every)}</span>`;
-          h += `</div>`;
-        });
+      h += `<div class="sched">` + (j.triggers.length ? '' : `<div class="srow badge">${t('noAuto')}</div>`);
+      j.triggers.forEach((tr, ti) => {
+        h += `<div class="srow"><label><input type="checkbox" class="switch" id="tg-${ji}-${ti}" ${tr.enabled?'checked':''} onchange="setTrig(${ji},${ti})"> ${esc(pick(tr,'label'))}</label>`;
+        h += tr.type==='daily' ? `<select id="th-${ji}-${ti}" onchange="setTrig(${ji},${ti})" aria-label="hour">${hours(tr.hour)}</select>` : `<span class="badge">${t('everyMin', tr.every)}</span>`;
         h += `</div>`;
-      }
-      h += `<div class="acts">`;
-      const btn = (a, ai) => `<button class="sm ${ai===0?'pri':''} ${a.post && !j.dry?'qbpost':''}" title="${a.post && !j.dry ? esc(t('writesQb')) : ''}" ${RUNNING?'disabled':''} onclick="runAct(${ji},${ai})">${esc(pick(a,'label'))}</button>`;
-      const main = j.actions.map((a, ai) => [a, ai]).filter(([a, ai]) => ai === 0 || a.post);
-      const more = j.actions.map((a, ai) => [a, ai]).filter(([a, ai]) => !(ai === 0 || a.post));
-      main.forEach(([a, ai]) => h += btn(a, ai));
-      const moreHtml = more.length ? `<details class="more"><summary>${t('moreTools')} (${more.length})</summary><div class="acts">${more.map(([a, ai]) => btn(a, ai)).join('')}</div></details>` : '';
-      h += `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>${moreHtml}</div>`;
+      });
+      h += `</div><div class="acts">`;
+      const btn = ([a, ai], first) => `<button class="sm ${first?'pri':''} ${a.post && !j.dry?'qbpost':''}" title="${a.post && !j.dry ? esc(t('writesQb')) : ''}" ${RUNNING?'disabled':''} onclick="runAct(${ji},${ai})">${esc(pick(a,'label'))}</button>`;
+      const [main, ...more] = j.actions.map((a, ai) => [a, ai]).filter(([a]) => !a.dry);   // أزرار التجربة في الإعدادات
+      h += btn(main, true) + `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>`;
+      h += `<details class="more"><summary>${t('moreTools')}</summary><div class="desc">${esc(pick(j,'desc'))}</div>${more.length ? `<div class="acts">${more.map(x => btn(x)).join('')}</div>` : ''}</details></div>`;
       h += `</article>`;
     });
     h += `</div>`;
@@ -768,6 +782,25 @@ function renderHome(){
     h += `</div>`;
   }
   $('tab-home').innerHTML = `<div style="display:grid;gap:22px">${h}</div>`;
+}
+
+// "من ساعتين" بدل التاريخ الكامل (التاريخ بيظهر لما تقف عليه). الوقتين بتوقيت القاهرة من السيرفر
+function agoHtml(time){
+  const ms = x => Date.parse(String(x).replace(' ', 'T') + 'Z'), m = Math.round((ms(STATE.now) - ms(time)) / 60000);
+  const txt = !(m >= 0) ? time : m < 1 ? t('agoNow') : m < 60 ? t('agoMin', m) : m < 1440 ? t('agoHour', Math.round(m / 60)) : m < 43200 ? t('agoDay', Math.round(m / 1440)) : time;
+  return `<span class="badge" title="${esc(time)}">${esc(txt)}</span>`;
+}
+async function hideAlert(id, mode){
+  const j = STATE.jobs.find(x => x.id === id);
+  document.querySelectorAll('.alert button').forEach(b => b.disabled = true);
+  try{ STATE = await call('api_hideAlert', TOKEN, id, j.last.time, mode); toast(t('alertHid'), 2500, 'ok'); }
+  catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 6000, 'err'); }
+  renderHome();
+}
+async function showHidden(){
+  try{ for (const j of STATE.jobs.filter(x => x.hidden)) STATE = await call('api_hideAlert', TOKEN, j.id, '', 'show'); }
+  catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 6000, 'err'); }
+  renderHome();
 }
 
 /* ---------- الاتصالات / Connections ---------- */
@@ -900,15 +933,16 @@ function dlgDone(v){ if (DLG) DLG.res(v); }
 
 /* ---------- الإعدادات / Settings ---------- */
 async function loadSettings(){
-  $('settingsBody').innerHTML = `<div class="badge">${t('loading')}</div>`;
+  if (!$('sec-dry')) $('settingsBody').innerHTML = `<div class="badge">${t('loading')}</div>`;   // بعد الحفظ الأقسام المفتوحة بتفضل مفتوحة
   try{ SETTINGS = await call('api_settings', TOKEN); renderSettings(); if (PENDING_SEC){ jumpSettings(PENDING_SEC); PENDING_SEC = null; } }
   catch(e){ $('settingsBody').innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; }
 }
 let PENDING_SEC = null;
 function jumpSettings(id){
   const el = $('sec-' + id); if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
   el.scrollIntoView({behavior:'smooth', block:'start'});
-  const card = el.nextElementSibling; if (card){ card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600); }
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
 }
 function goSettings(id){ PENDING_SEC = id; showTab('settings'); }
 function propInput(p){
@@ -993,10 +1027,11 @@ function pendingChanges(){
 }
 function updatePending(){
   const ch = pendingChanges(), n = Object.keys(ch).length;
-  $('saveBtn').innerHTML = esc(t('saveChanges')) + (n ? `<span class="count">${n}</span>` : '');
+  $('savebar').classList.toggle('hidden', !n); $('saveInfo').textContent = t('unsavedN', n);
   document.querySelectorAll('#settingsBody .prop').forEach(row => {
     const el = row.querySelector('[data-k]'); row.classList.toggle('changed', !!(el && el.dataset.k in ch));
   });
+  document.querySelectorAll('#settingsBody .sect').forEach(d => d.classList.toggle('changed', !!d.querySelector('.prop.changed')));
   return n;
 }
 
@@ -1004,19 +1039,29 @@ function propRow(p, canDelete){
   const hint = helpFor(p.key);
   return `<div class="prop"><div class="kcell"><div class="key">${esc(p.key)}</div>${hint?`<div class="hint">${esc(hint)}</div>`:''}</div>${propInput(p)}<div>${canDelete?`<button class="sm danger" onclick="delProp('${esc(p.key)}')">${t('del')}</button>`:(p.set?'':`<span class="badge">${t('empty')}</span>`)}</div></div>`;
 }
-// وضع التجربة: أي قيمة غير false = تجربة (زي السيرفر). بيتحفظ فوراً ومش بيلمس باقي التعديلات اللي لسه متحفظتش
-const isDry = p => String(p.value || '').trim().toLowerCase() !== 'false';
+// وضع التجربة: السيرفر بيقول شغال ولا لأ (p.dry). بيتحفظ فوراً ومش بيلمس باقي التعديلات اللي لسه متحفظتش
 const dryProps = () => SETTINGS.sections.flatMap(s => s.items.filter(p => p.type === 'bool').map(p => ({ s, p })));
 function dryHtml(){
-  return `<div class="desc">${t('dryDesc')}</div>` + dryProps().map(({ s, p }) =>
-    `<div class="srow"><label><input type="checkbox" class="switch" ${isDry(p)?'checked':''} onchange="toggleDry('${esc(p.key)}')"> ${esc(pick(s,'name'))}</label><span class="${isDry(p)?'drytag':'pill ok'}">${isDry(p)?t('dry'):t('live')}</span></div>`).join('');
+  return `<div class="desc">${t('dryDesc')}</div><div>` + dryProps().map(({ s, p }) =>
+    `<div class="dryrow"><label><input type="checkbox" class="switch" ${p.dry?'checked':''} onchange="toggleDry('${esc(p.key)}')"> ${esc(pick(s,'name'))}</label><span class="${p.dry?'drytag':'pill ok'}">${p.dry?t('dry'):t('live')}</span><button class="sm" onclick="runTest('${esc(s.id)}')">${t('dryTry')}</button></div>`).join('') + `</div>`;
+}
+async function runTest(id){
+  if (RUNNING){ toast(t('busy')); return; }
+  const s = SETTINGS.sections.find(x => x.id === id), label = pick(s,'name') + ' ← ' + t('dryTry'), t0 = Date.now(), lock = on => document.querySelectorAll('#dryBody button').forEach(b => b.disabled = on);
+  RUNNING = true; lock(true); toast(t('runningToast', label), 0);
+  try{
+    const r = await call('api_runAction', TOKEN, id, s.test);
+    toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'));
+    openModal(label, `${pill(r.status)} ${esc(human(r.summary))}`, r.log);
+  }catch(e){ if (errMsg(e) !== 'AUTH') toast(Date.now() - t0 > 300000 ? t('tooLong') : errMsg(e), 12000, 'err'); }
+  finally{ RUNNING = false; lock(false); }
 }
 async function toggleDry(key){
-  const { p } = dryProps().find(x => x.p.key === key), off = isDry(p), redraw = () => { $('dryBody').innerHTML = dryHtml(); };
+  const { p } = dryProps().find(x => x.p.key === key), off = p.dry, redraw = () => { $('dryBody').innerHTML = dryHtml(); };
   if (off && !await ask(t('dryOffConfirm'), {kind:'qbo', title:t('dlgDry'), ok:t('dlgDryOk')})){ redraw(); return; }
   const v = off ? 'false' : 'true';
   document.querySelectorAll('#dryBody input').forEach(x => x.disabled = true);
-  try{ await call('api_saveSettings', TOKEN, { [key]: v }); p.value = v; p.set = true; toast(off ? t('dryOffDone') : t('dryOnDone'), 3500, 'ok'); }
+  try{ await call('api_saveSettings', TOKEN, { [key]: v }); p.value = v; p.set = true; p.dry = !off; toast(off ? t('dryOffDone') : t('dryOnDone'), 3500, 'ok'); }
   catch(e){ toast(errMsg(e), 6000, 'err'); }
   redraw();
 }
@@ -1033,11 +1078,12 @@ async function copyHook(){
 }
 function renderSettings(){
   let h = '';
-  h += `<div class="jump"><span class="badge">${t('jumpTo')}</span><button class="sm ghost" onclick="jumpSettings('dry')">${t('dryTitle')}</button>` + SETTINGS.sections.map(s => `<button class="sm ghost" onclick="jumpSettings('${esc(s.id)}')">${esc(pick(s,'name'))}</button>`).join('') + `</div>`;
-  h += `<h2 class="section-h" id="sec-dry">${t('dryTitle')}</h2><div class="card" id="dryBody">${dryHtml()}</div>`;
-  SETTINGS.sections.forEach(s => { h += `<h2 class="section-h" id="sec-${esc(s.id)}">${esc(pick(s,'name'))}</h2><div class="card" style="gap:0">` + s.items.filter(p => p.type !== 'bool').map(p => propRow(p,false)).join('') + (s.webhook != null ? hookRow(s.webhook) : '') + `</div>`; });
-  h += `<h2 class="section-h">${t('othersProps')}</h2><div class="card" style="gap:0">` + (SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`);
-  h += `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div></div>`;
+  const open = new Set([...document.querySelectorAll('#settingsBody .sect[open]')].map(d => d.id));
+  const sect = (id, title, body) => `<details class="card sect" id="sec-${esc(id)}" ${open.has('sec-' + id)?'open':''}><summary>${esc(title)}</summary><div class="in">${body}`;
+  h += `<div class="card" id="sec-dry"><h3>${t('dryTitle')}</h3><div id="dryBody" style="display:grid;gap:10px">${dryHtml()}</div></div>`;
+  SETTINGS.sections.forEach(s => { h += sect(s.id, pick(s,'name'), s.items.filter(p => p.type !== 'bool').map(p => propRow(p,false)).join('') + (s.webhook != null ? hookRow(s.webhook) : '')) + `</div></details>`; });
+  h += sect('others', t('othersProps'), SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`);
+  h += `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div></div></details>`;
   h += `<div class="badge">${t('stateNote', SETTINGS.stateCount)}</div>`;
   $('settingsBody').innerHTML = h;
   updatePending();
