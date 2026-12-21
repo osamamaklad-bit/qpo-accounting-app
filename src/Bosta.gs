@@ -22,6 +22,8 @@ function runSync() {
   return r;
 }
 
+function bostaDry() { return withDry_(syncBostaPayouts_); }
+
 // Used by the daily trigger (cron_bosta)
 function dailySync() {
   return syncBostaPayouts_();
@@ -44,7 +46,7 @@ function syncBostaPayouts_() {
   // نفس السكريبت مش بيشتغل مرتين مع بعض: القفل في runLogged_ (Core.gs)، فمفيش قفل هنا يعطّل باقي السكريبتات
   try {
     const start = laterDate_(P.getProperty('BOSTA_PAYOUT_START_DATE') || '9999-12-31', goLive_());   // مش قبل GO_LIVE_DATE
-    const dry = String(P.getProperty('BOSTA_DRY_RUN') || '').trim().toLowerCase() !== 'false';   // أي حاجة غير false = تجربة
+    const dry = dryRun_('BOSTA_DRY_RUN');
     const tx = fetchBostaTransactions_(3); // newest first
 
     const payouts = tx.filter(t => t.category === 2)
@@ -284,6 +286,7 @@ function qboGuardDup_(entity, payload) {
 }
 
 function qboPost_(entity, payload) {
+  if (FORCE_DRY) throw new Error('تجربة: ممنوع الترحيل / Test run: posting is blocked');
   const ex = qboGuardDup_(entity, payload);
   if (ex) { const o = {}; o[QBO_ENTITY_NAME[entity]] = ex; o.duplicate = true; return o; }
   const r = UrlFetchApp.fetch('https://quickbooks.api.intuit.com/v3/company/' + req_('QBO_REALM_ID') + '/' + entity + '?minorversion=70', {

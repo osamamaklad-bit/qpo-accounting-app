@@ -63,13 +63,14 @@ function gadsSync50(dryRun) {
   const doneDays = JSON.parse(p.getProperty('GADS_DAYS_PROCESSED') || '[]');
   const doneTx = JSON.parse(p.getProperty('GADS_TX_PROCESSED') || '[]');
   const exp = p.getProperty('QBO_GADS_EXPENSE_ACCOUNT_ID'), clr = p.getProperty('QBO_GADS_CLEARING_ACCOUNT_ID'), pay = p.getProperty('QBO_META_PAYMENT_ACCOUNT_ID');
-  let n = 0;
+  let n = 0, ready = 0, total = 0;
 
   for (const e of list) {
     if (Date.now() - t0 > 270000) { Logger.log('Time limit, run again'); break; }
     const isDone = e.kind === 'EXP' ? doneDays.includes(e.key) : doneTx.includes(e.key);
     Logger.log([e.day, e.kind, e.amt, isDone ? 'DONE' : 'NEW', e.text.slice(0, 50)].join(' | '));
-    if (!e.amt || isDone || dryRun) continue;
+    if (!e.amt || isDone) continue;
+    if (dryRun) { ready++; total += e.amt; continue; }
 
     let dr, cr, doc;
     if (e.kind === 'EXP')      { dr = exp; cr = clr; doc = 'GADS-' + e.day; }
@@ -83,6 +84,7 @@ function gadsSync50(dryRun) {
     else { doneTx.push(e.key); p.setProperty('GADS_TX_PROCESSED', fitJson_(doneTx.slice(-400))); }
     n++;
   }
+  if (dryRun) return { dryRun: true, ready: ready, total: Math.round(total * 100) / 100 };
   Logger.log('Posted ' + n);
 }
 // التاريخ من الخلية نفسها لو تاريخ حقيقي، أو من النص لو yyyy-MM-dd أو صيغة يفهمها JavaScript
@@ -101,5 +103,5 @@ function gadsDay_(rawVal, disp, tz) {
   return isNaN(d) ? '' : Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM-dd');
 }
 function hash_(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
-function gadsSync50Dry()  { gadsSync50(true); }
-function gadsSync50Post() { gadsSync50(false); }
+function gadsSync50Dry()  { return gadsSync50(true); }
+function gadsSync50Post() { return gadsSync50(dryRun_('GADS_DRY_RUN')); }

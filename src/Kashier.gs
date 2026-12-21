@@ -21,6 +21,8 @@ function kashierPayoutRun() {
   return r;
 }
 
+function kashierDry() { return withDry_(kashierSyncPayouts_); }
+
 // Used by the daily trigger (errors show up in the dashboard log)
 function kashierPayoutDaily() {
   return kashierSyncPayouts_();
@@ -46,7 +48,7 @@ function kashierProp_(name) {
 }
 
 function kashierDryRun_() {
-  return kashierProp_('KASHIER_PAYOUT_DRY_RUN').toLowerCase() !== 'false';   // أي حاجة غير false = تجربة
+  return dryRun_('KASHIER_PAYOUT_DRY_RUN');
 }
 
 function kashierStartDate_() {

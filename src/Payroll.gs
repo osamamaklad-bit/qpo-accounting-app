@@ -29,7 +29,7 @@ function payPosted_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PAY.POSTED) || '{}'); }
   catch (e) { return {}; }
 }
-function payDry_() { return String(PropertiesService.getScriptProperties().getProperty(PAY.DRY) || '').trim().toLowerCase() !== 'false'; }
+function payDry_() { return dryRun_(PAY.DRY); }
 // تعديل بند واحد تحت قفل (عشان ما يتعارضش مع حفظ من الواجهة في نفس اللحظة)
 /* ---------- كشف حساب السلف: كل سلفة وكل خصم وكل تعديل يدوي للرصيد ----------
  * متخزن في PAYROLL_ADV_HIST = { id: [ {d, k:'adv'|'ded'|'edit', a: +زيادة/-نقص, b: الرصيد بعدها, q: رقم قيد QBO, n: ملاحظة} ] }

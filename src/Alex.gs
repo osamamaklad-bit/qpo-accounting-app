@@ -31,7 +31,7 @@ function alexProblems_(b, c) {
   return dup.length ? c.problems.concat(['أوردرات اترحّلت في دفعة قبل كده: ' + dup.join('، ')]) : c.problems;
 }
 
-function alexDry_() { return String(PropertiesService.getScriptProperties().getProperty(ALEX.DRY) || '').trim().toLowerCase() !== 'false'; }
+function alexDry_() { return dryRun_(ALEX.DRY); }
 function alexNum_(v) {
   const s = String(v == null ? '' : v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[,\s]/g, '');
   const n = Number(s);

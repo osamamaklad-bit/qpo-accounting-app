@@ -35,7 +35,7 @@ function pqDryRun() {
 }
 
 function pqSyncAll() {
-  return pqRunLocked_({ dryRun: false });
+  return pqRunLocked_({ dryRun: dryRun_('PRODUCTS_DRY_RUN') });
 }
 
 function pqRunLocked_(options) {
