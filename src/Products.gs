@@ -23,7 +23,6 @@
  */
 
 const PQ = {
-  SHOPIFY_API_VERSION: '2026-01',
   QBO_MINOR_VERSION: '75',
   QBO_API_BASE: 'https://quickbooks.api.intuit.com/v3/company',
   MAX_RUN_MS: 4 * 60 * 1000,           // stop well before Apps Script's 6-minute limit (run again to continue)
@@ -246,6 +245,7 @@ function pqRunLocked_(options) {
       created: summary.created,
       updated: summary.updated,
       noChanges: summary.noChanges,
+      skipped: summary.skipped,
       failed: summary.failed,
       timedOut: summary.timedOut
     }, null, 2));
@@ -267,6 +267,7 @@ function pqRun_(options) {
     created: 0,
     updated: 0,
     noChanges: 0,
+    skipped: 0,                        // SKU ناقص أو مكرر: محتاج تعديل في شوبيفاي، مش عطل
     failed: 0,
     timedOut: false
   };
@@ -282,7 +283,7 @@ function pqRun_(options) {
     summary.totalProcessed++;
 
     if (!result.ok) {
-      summary.failed++;
+      if (result.action === 'skipped') summary.skipped++; else summary.failed++;
       issues.push(result);
     } else if (result.action === 'created') {
       summary.created++;
@@ -535,7 +536,7 @@ function pqBuildName_(variant) {
 function pqShopify_(query, variables) {
   const url =
     'https://' + pqProp_('SHOP', true) +
-    '/admin/api/' + PQ.SHOPIFY_API_VERSION + '/graphql.json';
+    '/admin/api/' + APP.SHOPIFY_VERSION + '/graphql.json';
 
   for (let attempt = 1; attempt <= 4; attempt++) {
     const response = pqFetch_(url, {

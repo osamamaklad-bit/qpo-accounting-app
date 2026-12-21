@@ -64,6 +64,11 @@ function payUpdateItem_(id, fn) {
   } finally { lock.releaseLock(); }
 }
 function payPeriod_(d) { return Utilities.formatDate(d || new Date(), APP.TZ, 'yyyy-MM'); }
+// الشهر اللي قبل 'yyyy-MM'
+function payPrevPeriod_(p) {
+  const y = Number(p.slice(0, 4)), m = Number(p.slice(5, 7));
+  return m === 1 ? (y - 1) + '-12' : y + '-' + ('0' + (m - 1)).slice(-2);
+}
 const payR2_ = x => Math.round(Number(x) * 100) / 100;
 
 // بيتأكد من شكل البند قبل الحفظ
@@ -156,7 +161,7 @@ function payPostOne_(it, period, posted) {
   if (b.kind !== 'none') payUpdateItem_(it.id, function (cur) {
     if (b.kind === 'advance') {
       cur.advanceBalance = payR2_(Math.max(0, cur.advanceBalance - b.ded));
-      payHistAdd_(it.id, { k: 'ded', a: -b.ded, b: cur.advanceBalance, q: posted[key], n: payPeriod_() + (it.deduction.note ? ' - ' + it.deduction.note : '') });
+      payHistAdd_(it.id, { k: 'ded', a: -b.ded, b: cur.advanceBalance, q: posted[key], n: period + (it.deduction.note ? ' - ' + it.deduction.note : '') });
     }
     cur.deduction = { kind: 'none', amount: 0, note: '' };
   });
@@ -210,14 +215,19 @@ function api_payrollStatement(t, id) {
 function api_payroll(t) {
   auth_(t);
   const all = PropertiesService.getScriptProperties().getProperties();
-  const period = payPeriod_(), posted = payPosted_();
+  const period = payPeriod_(), prev = payPrevPeriod_(period), posted = payPosted_();
   const need = PAY_ACCOUNT_KEYS;
+  const paidIn = function (p) {
+    return Object.keys(posted).filter(function (k) { return k.indexOf(p + ':') === 0; })
+      .reduce(function (m, k) { m[k.split(':')[1]] = posted[k]; return m; }, {});
+  };
   return {
     items: payItems_(),
     rev: payRev_(),
     period: period,
-    paid: Object.keys(posted).filter(function (k) { return k.indexOf(period + ':') === 0; })
-      .reduce(function (m, k) { m[k.split(':')[1]] = posted[k]; return m; }, {}),
+    paid: paidIn(period),
+    prevPeriod: prev,
+    prevPaid: paidIn(prev),
     dry: payDry_(),
     goLive: all.GO_LIVE_DATE || '',
     missing: need.filter(function (k) { return !all[k]; }),
@@ -248,12 +258,16 @@ function api_payrollSave(t, items, rev) {
   return api_payroll(t);
 }
 
-function api_payrollPay(t, id) {
+// period: الشهر الحالي (الافتراضي) أو اللي قبله. تاريخ القيد نفسه هو يوم الدفع.
+function api_payrollPay(t, id, period) {
   auth_(t);
+  const now = payPeriod_();
+  period = period || now;
+  if (period !== now && period !== payPrevPeriod_(now)) throw new Error('الدفع للشهر الحالي أو اللي قبله بس / Only this month or last month');
   const it = payItems_().filter(function (x) { return x.id === id; })[0];
   if (!it) throw new Error('البند مش موجود');
-  const r = runLogged_('payroll', 'manual', 'payrollPay:' + it.name, function () {
-    const res = payPostOne_(it, payPeriod_(), payPosted_());
+  const r = runLogged_('payroll', 'manual', 'payrollPay:' + it.name + ' ' + period, function () {
+    const res = payPostOne_(it, period, payPosted_());
     if (res.skipped) throw new Error(res.skipped);
     return res;
   });
@@ -261,27 +275,35 @@ function api_payrollPay(t, id) {
 }
 
 // سلفة جديدة لموظف: قيد + زيادة الرصيد
-function api_payrollAdvance(t, id, amount) {
+// req: رقم فريد من الواجهة لكل سلفة. إعادة نفس الطلب (الرد ضاع مثلاً) بترجع لنفس القيد، والرصيد بيزيد مرة واحدة.
+function api_payrollAdvance(t, id, amount, req) {
   auth_(t);
   amount = payR2_(amount);
   if (!(amount > 0)) throw new Error('اكتب مبلغ السلفة');
   const it = payItems_().filter(function (x) { return x.id === id && x.type === 'salary'; })[0];
   if (!it) throw new Error('الموظف مش موجود');
+  req = String(req || Utilities.getUuid()).toLowerCase().replace(/[^0-9a-f]/g, '').substring(0, 16);
+  if (req.length < 16) throw new Error('رقم الطلب غير صحيح');
   const r = runLogged_('payroll', 'manual', 'payrollAdvance:' + it.name, function () {
     const A = payAccounts_(), from = it.payFrom === 'bank' ? A.bank : A.cash;
     const day = Utilities.formatDate(new Date(), APP.TZ, 'yyyy-MM-dd');
-    const je = { DocNumber: ('A' + Utilities.formatDate(new Date(), APP.TZ, 'yyMMddHHmm') + '-' + it.id).substring(0, 21), TxnDate: day,
+    const je = { DocNumber: 'ADV-' + req, TxnDate: day,
       PrivateNote: 'PetFriend advance ' + it.id + ' | سلفة ' + it.name,
       Line: [payLine_('Debit', req_('QBO_ADVANCES_ACCOUNT_ID'), amount, 'سلفة ' + it.name),
              payLine_('Credit', from, amount, 'سلفة ' + it.name + (it.payFrom === 'bank' ? ' (بنك)' : ' (صندوق)'))] };
     if (payDry_()) { out_('', 'DRY advance ' + JSON.stringify(je)); return { dry: true, amount: amount }; }
     if (beforeGoLive_(day)) throw new Error('before GO_LIVE_DATE ' + goLive_());
     const res = qboPost_('journalentry', je);
+    const qid = String(res.JournalEntry.Id);
+    if (res.duplicate && (payHist_()[id] || []).some(function (e) { return e.k === 'adv' && e.q === qid; })) {
+      return { qboId: qid, amount: amount, alreadyRecorded: true };   // القيد والرصيد اتسجلوا في محاولة قبل كده
+    }
     payUpdateItem_(id, function (cur) {
       cur.advanceBalance = payR2_((cur.advanceBalance || 0) + amount);
-      payHistAdd_(id, { d: day, k: 'adv', a: amount, b: cur.advanceBalance, q: String(res.JournalEntry.Id) });
+      payHistAdd_(id, { d: day, k: 'adv', a: amount, b: cur.advanceBalance, q: qid });
     });
     return { qboId: res.JournalEntry.Id, amount: amount };
   });
-  return { status: r.status, error: r.error, summary: r.summary, log: r.log, secs: r.secs, state: api_payroll(t) };
+  // recorded: السلفة اتسجلت فعلًا (أو تجربة)، فالواجهة تقدر تبدأ رقم طلب جديد
+  return { recorded: !!(r.result && (r.result.qboId || r.result.dry)), status: r.status, error: r.error, summary: r.summary, log: r.log, secs: r.secs, state: api_payroll(t) };
 }

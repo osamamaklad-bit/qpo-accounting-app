@@ -18,6 +18,8 @@ const APP = {
   FAVICON: 'https://cdn.shopify.com/s/files/1/0690/9218/0245/files/Logo_32_-_32_Pix-01.png',
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycby5qiOh4iZ902dce7d7sPaKOmZy3pH92fCqL6mDwAfnPtIIC3ZjRDUlFCVsMhALMTUv/exec',   // يُستخدم لو Script Property WEBAPP_URL فاضية
   TZ: 'Africa/Cairo',
+  SHOPIFY_VERSION: '2026-10',   // متاحة لحد 16 أكتوبر 2027 (لكل ملفات شوبيفاي)
+  META_VERSION: 'v26.0',
   SESSION_SEC: 6 * 3600,   // 6 ساعات (الحد الأقصى للكاش)
   LOG_TAB: 'Runs',
   LOG_KEEP: 1500,          // عدد صفوف السجل المحفوظة
@@ -310,8 +312,8 @@ function runLogged_(jobId, source, action, fn) {
     try { lg = Logger.getLog(); } catch (x) {}
     const text = ((lg ? lg + '\n' : '') + buf.join('\n')).trim();
     const resText = resultText_(result);
-    const status = error ? 'error'
-      : /"error"\s*:|FAILED|Failed |WARN: |ERROR: |"timedOut":true/.test(resText + '\n' + text) ? 'warn' : 'ok';
+    const status = error ? 'error' : resultStatus_(result) ||
+      (/"error"\s*:|FAILED|Failed |WARN: |ERROR: |"timedOut":true/.test(resText + '\n' + text) ? 'warn' : 'ok');
     const lines = text.split('\n').filter(String)
       .map(function (l) { return l.replace(/^.*?\b(INFO|WARNING|SEVERE): /, ''); });   // من غير ختم الوقت بتاع Logger
     const summary = (error || resText || lines[lines.length - 1] || 'تم بدون مخرجات · Done, no output').substring(0, 300);
@@ -339,6 +341,16 @@ function out_(level) {
     try { return JSON.stringify(a); } catch (x) { return String(a); }
   }).join(' ');
   Logger.log((level ? level + ': ' : '') + msg);
+}
+
+// الحالة من عدد الفشل نفسه: كله فشل = خطأ، جزء فشل = تحذير. '' = مفيش عدد في النتيجة
+function resultStatus_(r) {
+  if (!r || typeof r !== 'object') return '';
+  const n = Array.isArray(r.failed) ? r.failed.length : Number(r.failed) || 0;
+  if (!n) return '';
+  const good = Array.isArray(r.processed) ? r.processed.length
+    : (Number(r.created) || 0) + (Number(r.updated) || 0) + (Number(r.noChanges) || 0);
+  return good ? 'warn' : 'error';
 }
 
 function resultText_(r) {
@@ -451,10 +463,40 @@ function auth_(token) {
   if (!v || v !== sessionGen_()) throw new Error('AUTH');
 }
 
-function api_login(pw) {
+/* قفل الدخول: 5 محاولات غلط = 15 دقيقة.
+ * الجهاز اللي دخل صح قبل كده ليه عدّاد لوحده، فمحاولات حد غريب مش بتقفل عليك.
+ * المحاولة بتتحسب تحت قفل *قبل* مراجعة كلمة السر، فالمحاولات المتوازية مش بتعدّي الحد. */
+const LOGIN_MAX = 5, LOGIN_LOCK_SEC = 900, DEVICES_MAX = 10;
+function devHash_(device) {
+  if (!/^[0-9a-f]{32}$/.test(String(device || ''))) return '';
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(device), Utilities.Charset.UTF_8));
+}
+function devices_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('APP_DEVICES') || '[]'); } catch (e) { return []; }
+}
+function withLock_(fn) {
+  const L = LockService.getScriptLock();
+  if (!L.tryLock(10000)) throw new Error('السيرفر مشغول، جرّب تاني / Busy, try again');
+  try { return fn(); } finally { L.releaseLock(); }
+}
+function loginAttempt_(key) {
+  withLock_(function () {
+    const c = CacheService.getScriptCache(), n = Number(c.get(key) || 0);
+    if (n >= LOGIN_MAX) throw new Error('محاولات كثيرة خاطئة. جرّب بعد 15 دقيقة.');
+    c.put(key, String(n + 1), LOGIN_LOCK_SEC);
+  });
+}
+// لو الدخول مقفول على جهاز جديد: شغّل الدالة دي من محرر Apps Script
+function unlockLogin() {
+  CacheService.getScriptCache().remove('APP_FAILS');
+  out_('', 'Login unlocked');
+}
+
+function api_login(pw, device) {
   const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('APP_FAILS') || 0);
-  if (fails >= 5) throw new Error('محاولات كثيرة خاطئة. جرّب بعد 15 دقيقة.');
+  const dev = devHash_(device), known = !!dev && devices_().indexOf(dev) > -1;
+  const failKey = known ? 'APP_FAILS_' + dev : 'APP_FAILS';
+  loginAttempt_(failKey);
 
   const P = PropertiesService.getScriptProperties();
   const plain = P.getProperty('APP_PASSWORD');
@@ -466,12 +508,14 @@ function api_login(pw) {
   if (!hash) throw new Error('لم يتم ضبط كلمة السر. أضف Script Property باسم APP_PASSWORD.');
 
   if (!safeEq_(pwHash_(String(pw || '')), hash)) {
-    cache.put('APP_FAILS', String(fails + 1), 900);
     secNote_('fail');
     Utilities.sleep(1500);                 // بيبطّأ التخمين
     throw new Error('كلمة السر غير صحيحة');
   }
-  cache.remove('APP_FAILS');
+  cache.remove(failKey);
+  if (dev && !known) withLock_(function () {
+    P.setProperty('APP_DEVICES', JSON.stringify(devices_().filter(function (x) { return x !== dev; }).concat([dev]).slice(-DEVICES_MAX)));
+  });
   secNote_('ok');
   const token = Utilities.getUuid() + Utilities.getUuid();
   cache.put('APP_S_' + token, sessionGen_(), APP.SESSION_SEC);
@@ -494,6 +538,7 @@ function api_changePassword(t, oldPw, newPw) {
   if (newPw === String(oldPw || '')) throw new Error('كلمة السر الجديدة لازم تختلف عن القديمة / Must differ from the current one');
   P.setProperty('APP_PASSWORD_HASH', pwHash_(newPw));
   P.setProperty('APP_SESSION_GEN', String(Number(sessionGen_()) + 1));   // يخرج كل الجلسات
+  P.deleteProperty('APP_DEVICES');
   return true;
 }
 
@@ -774,10 +819,10 @@ function api_healthCheck(t) {
 
   out.push(hc_('meta', 'ميتا', 'Meta', function () {
     const acc = req_('META_AD_ACCOUNT_ID'), tok = req_('META_TOKEN');
-    const a = hcGet_('https://graph.facebook.com/v21.0/act_' + acc + '?fields=name&access_token=' + encodeURIComponent(tok));
+    const a = hcGet_('https://graph.facebook.com/' + APP.META_VERSION + '/act_' + acc + '?fields=name&access_token=' + encodeURIComponent(tok));
     if (a.code !== 200) return { status: 'error', msg: 'HTTP ' + a.code + ': ' + a.text.replace(tok, '***'),
       fix: 'التوكن مرفوض: حط META_TOKEN جديد.', fix_en: 'The token was rejected: paste a new META_TOKEN.' };
-    const ins = hcGet_('https://graph.facebook.com/v21.0/act_' + acc + '/insights?date_preset=yesterday&fields=spend&access_token=' + encodeURIComponent(tok));
+    const ins = hcGet_('https://graph.facebook.com/' + APP.META_VERSION + '/act_' + acc + '/insights?date_preset=yesterday&fields=spend&access_token=' + encodeURIComponent(tok));
     if (ins.code !== 200) return { status: 'error', msg: 'Token OK · insights: HTTP ' + ins.code + ': ' + ins.text.split(tok).join('***').substring(0, 160),
       fix: 'التوكن مش قادر يقرا المصروف: اعمل توكن جديد لـ System User "QBO integration" بصلاحية ads_read.', fix_en: 'The token can’t read spend: generate a new token for the “QBO integration” system user with ads_read.' };
     if (!all.QBO_META_EXPENSE_ACCOUNT_ID) return { status: 'warn', msg: 'Token OK · insights ✓ · QBO_META_EXPENSE_ACCOUNT_ID missing',
