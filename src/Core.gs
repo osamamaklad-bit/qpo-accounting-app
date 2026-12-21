@@ -36,42 +36,48 @@ const GROUPS = [
 // actions: الدوال المسموح تشغيلها من الواجهة
 //   post: بيرحّل لـ QBO فعلاً، فالواجهة بتطلب تأكيد (إلا لو السكريبت في وضع التجربة)
 //   confirm: بيطلب تأكيد دايماً
+//   dry: زرار التجربة، بيظهر في الإعدادات ← وضع التجربة بس. مش بيغيّر "آخر تشغيل" في الرئيسية
+// dryKey: مفتاح وضع التجربة بتاع السكريبت (dryRun_)
 // triggers: المواعيد اللي الواجهة بتديرها (كل تشغيل مجدول بيتسجل في السجل)
 const JOBS = [
   {
     id: 'po', group: 'A', name: 'استلام أوامر الشراء ← Bill في QBO', name_en: 'Purchase orders → QBO bills',
     desc: 'يسحب التحويلات المستلمة من شوبيفاي، يكتب الأصناف في تاب PO، وينشئ Bill + قيد إعادة تصنيف.',
     desc_en: 'Pulls received transfers from Shopify, writes the items to the PO tab, and creates a bill plus a reclass journal.',
+    dryKey: 'PO_DRY_RUN',
     actions: [
+      { fn: 'poDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'dailyRun', label: 'تشغيل الآن', label_en: 'Run now', post: true },
       { fn: 'testOne', label: 'معالجة آخر تحويل مستلم', label_en: 'Process latest received transfer', post: true },
       { fn: 'reclassExistingBills', label: 'إعادة تصنيف الفواتير الحالية', label_en: 'Reclass existing bills', post: true },
       { fn: 'markExistingAsProcessed', label: 'اعتبار كل التحويلات الحالية مُعالجة', label_en: 'Mark all current transfers as processed', confirm: true }
     ],
     triggers: [{ fn: 'cron_po', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 15 }],
-    props: ['SPREAD_SHEET_ID', 'QBO_INVENTORY_ASSET_ACCOUNT_ID', 'QBO_INVENTORY_OFFSET_ACCOUNT_ID']
+    props: ['SPREAD_SHEET_ID', 'QBO_INVENTORY_ASSET_ACCOUNT_ID', 'QBO_INVENTORY_OFFSET_ACCOUNT_ID', 'PO_DRY_RUN']
   },
   {
     id: 'gads', group: 'A', name: 'Google Ads ← قيود QBO', name_en: 'Google Ads → QBO journals',
     desc: 'يقرأ تاب GADS_TX: مصروف يومي (بعد ما اليوم يخلص)، سداد، وأرصدة.',
     desc_en: 'Reads the GADS_TX tab: daily spend (once the day is over), payments and credits.',
+    dryKey: 'GADS_DRY_RUN',
     actions: [
-      { fn: 'gadsSync50Dry', label: 'تجربة (بدون ترحيل)', label_en: 'Dry run (no posting)' },
+      { fn: 'gadsSync50Dry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'gadsSync50Post', label: 'ترحيل آخر 50 حركة', label_en: 'Post latest 50 items', post: true }
     ],
     triggers: [{ fn: 'cron_gads', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 10 }],
-    props: ['SPREAD_SHEET_ID2', 'QBO_GADS_EXPENSE_ACCOUNT_ID', 'QBO_GADS_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID']
+    props: ['SPREAD_SHEET_ID2', 'QBO_GADS_EXPENSE_ACCOUNT_ID', 'QBO_GADS_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID', 'GADS_DRY_RUN']
   },
   {
     id: 'meta', group: 'A', name: 'Meta Ads ← قيود QBO', name_en: 'Meta Ads → QBO journals',
     desc: 'مصروف كل يوم من ميتا (بعد ما اليوم يخلص): مدين مصروف إعلانات ميتا / دائن ميتا الوسيط. الدفع بكارت البنك بيدخل من الـ bank feed في QBO ويتطابق على ميتا الوسيط.',
     desc_en: 'Daily spend from Meta (after the day ends): debit Meta ads expense / credit Meta clearing. Debit-card payments come in through the QBO bank feed and are matched to Meta clearing.',
+    dryKey: 'META_DRY_RUN',
     actions: [
-      { fn: 'metaSpendDry', label: 'تجربة مصروف آخر 35 يوم', label_en: 'Preview last 35 days of spend' },
+      { fn: 'metaSpendDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'metaSpendPost', label: 'رحّل المصروف', label_en: 'Post spend', post: true }
     ],
     triggers: [{ fn: 'cron_meta', label: 'يومياً (مصروف امبارح)', label_en: 'Daily (yesterday’s spend)', type: 'daily', hour: 11 }],
-    props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID']
+    props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID', 'META_DRY_RUN']
   },
   {
     id: 'bosta', group: 'B', name: 'تحويلات بوسطة ← قيد QBO', name_en: 'Bosta payouts → QBO journal',
@@ -79,6 +85,7 @@ const JOBS = [
     desc_en: 'One journal per cash-out: each order’s collection, Bosta fees and credits.',
     dryKey: 'BOSTA_DRY_RUN', webhook: 'bosta',
     actions: [
+      { fn: 'bostaDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'runSync', label: 'تشغيل الآن', label_en: 'Run now', post: true },
       { fn: 'checkProps', label: 'فحص الإعدادات', label_en: 'Check settings' }
     ],
@@ -93,6 +100,7 @@ const JOBS = [
     desc_en: 'One journal per payout, itemized by payment, with fees per settlement.',
     dryKey: 'KASHIER_PAYOUT_DRY_RUN',
     actions: [
+      { fn: 'kashierDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'kashierPayoutRun', label: 'تشغيل الآن', label_en: 'Run now', post: true },
       { fn: 'checkKashierProps', label: 'فحص الإعدادات', label_en: 'Check settings' },
       { fn: 'kashierWhyEmpty', label: 'ليه مفيش قيود؟', label_en: 'Why no journals?' },
@@ -108,16 +116,17 @@ const JOBS = [
     id: 'products', group: 'B', name: 'مزامنة المنتجات شوبيفاي ← QBO', name_en: 'Product sync Shopify → QBO',
     desc: 'الاسم والـ SKU والسعر والتكلفة. الكمية لا تُزامن. بتشتغل مرة في اليوم، أو يدوي من الزرار. لو المنتجات كتير ووقفت قبل ما تخلص، دوس الزرار تاني وهتكمّل.',
     desc_en: 'Name, SKU, price and cost (not quantity). Runs once a day or from the button. If it stops before finishing, press it again to continue.',
+    dryKey: 'PRODUCTS_DRY_RUN',
     actions: [
       { fn: 'pqSyncAll', label: 'زامن المنتجات الآن (شوبيفاي ← QBO)', label_en: 'Sync products now (Shopify → QBO)', confirm: true },
-      { fn: 'pqDryRun', label: 'تجربة (بدون تعديل)', label_en: 'Dry run (no changes)' },
+      { fn: 'pqDryRun', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'debugShopifyToken', label: 'فحص اتصال شوبيفاي', label_en: 'Check Shopify connection' }
     ],
     triggers: [
       { fn: 'cron_pqDaily', label: 'مزامنة كاملة يومية', label_en: 'Daily full sync', type: 'daily', hour: 3 }
     ],
     props: ['QBO_INCOME_ACCOUNT_ID', 'QBO_EXPENSE_ACCOUNT_ID', 'QBO_ASSET_ACCOUNT_ID',
-      'QBO_INV_START_DATE', 'SHEET_ID']
+      'QBO_INV_START_DATE', 'SHEET_ID', 'PRODUCTS_DRY_RUN']
   },
   {
     id: 'alex', group: 'B', name: 'مندوب إسكندرية ← قيد QBO', name_en: 'Alexandria rider → QBO journal',
@@ -125,7 +134,7 @@ const JOBS = [
     desc_en: 'Reads the "Alex orders" tab: net to the cash box, shipping as an expense, a collection line per order. One journal per batch.',
     dryKey: 'ALEX_DRY_RUN',
     actions: [
-      { fn: 'alexPreview', label: 'تجربة الدفعة الحالية', label_en: 'Preview current batch' },
+      { fn: 'alexPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'alexPost', label: 'رحّل الدفعة', label_en: 'Post this batch', post: true }
     ],
     triggers: [],
@@ -137,7 +146,7 @@ const JOBS = [
     desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. Edit the lines in the Payroll tab.',
     dryKey: 'PAYROLL_DRY_RUN',
     actions: [
-      { fn: 'payrollPreview', label: 'تجربة الشهر ده', label_en: 'Preview this month' },
+      { fn: 'payrollPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'payrollRunDue', label: 'ادفع المستحق الآن', label_en: 'Pay what is due now', post: true }
     ],
     triggers: [{ fn: 'cron_payroll', label: 'يومياً (البنود الشهرية في ميعادها)', label_en: 'Daily (monthly lines on their day)', type: 'daily', hour: 9 }],
@@ -151,7 +160,22 @@ const SHARED_PROPS = ['GO_LIVE_DATE', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO
 
 const SECRET_KEYS = ['QBO_CLIENT_SECRET', 'QBO_REFRESH_TOKEN', 'CLIENT_SECRET', 'CLIENT_SECRET_QBO', 'META_TOKEN',
   'BOSTA_API_KEY', 'BOSTA_WEBHOOK_TOKEN', 'KASHIER_API_KEY', 'KASHIER_LOGIN_BODY', 'KASHIER_TEST_KEY', 'WEBHOOK_KEY'];
-const BOOL_KEYS = ['BOSTA_DRY_RUN', 'KASHIER_PAYOUT_DRY_RUN', 'PAYROLL_DRY_RUN', 'ALEX_DRY_RUN'];
+const BOOL_KEYS = JOBS.map(function (j) { return j.dryKey; });
+
+// ---------- وضع التجربة ----------
+// بوسطة وكاشير والرواتب وإسكندرية: أي حاجة غير false = تجربة (حتى لو فاضي).
+// الأربعة دول كانوا بيرحّلوا فعلي قبل ما يبقى ليهم وضع تجربة، ففاضي = فعلي، و true بس = تجربة.
+const DRY_ONLY_IF_TRUE = ['PO_DRY_RUN', 'GADS_DRY_RUN', 'META_DRY_RUN', 'PRODUCTS_DRY_RUN'];
+let FORCE_DRY = false;   // زرار "تجربة بدون ترحيل": تجربة للتشغيل ده بس، مهما كان الإعداد
+function dryRun_(key) {
+  if (FORCE_DRY) return true;
+  const v = String(PropertiesService.getScriptProperties().getProperty(key) || '').trim().toLowerCase();
+  return DRY_ONLY_IF_TRUE.indexOf(key) > -1 ? v === 'true' : v !== 'false';
+}
+function withDry_(fn) {
+  FORCE_DRY = true;
+  try { return fn(); } finally { FORCE_DRY = false; }
+}
 
 // ---------- تاريخ البدء الفعلي ----------
 // GO_LIVE_DATE (yyyy-MM-dd): أي حركة قبله مش بتترحّل في أي سكريبت. فاضي = مفيش حد.
@@ -205,7 +229,7 @@ function doPost(e) {
 // الواجهة اللي برة Apps Script (GitHub Pages) بتبعت POST بـ {fn, args}
 // كل دالة هنا بتتحقق من التوكن بنفسها (auth_) ما عدا الدخول والخروج.
 const UI_API = ['api_login', 'api_logout', 'api_changePassword', 'api_state', 'api_runAction', 'api_setTrigger',
-  'api_deleteTrigger', 'api_logs', 'api_logDetail', 'api_settings', 'api_saveSettings', 'api_qboAccounts',
+  'api_deleteTrigger', 'api_logs', 'api_logDetail', 'api_hideAlert', 'api_settings', 'api_saveSettings', 'api_qboAccounts',
   'api_testConnections', 'api_importProps', 'api_cleanupProps', 'api_healthCheck',
   'api_payroll', 'api_payrollSave', 'api_payrollPay', 'api_payrollAdvance', 'api_payrollStatement', 'api_alexBox'];
 
@@ -254,6 +278,9 @@ function releaseJob_(jobId) { CacheService.getScriptCache().remove('APP_RUN_' + 
 
 function runLogged_(jobId, source, action, fn) {
   const P = PropertiesService.getScriptProperties();
+  // زرار التجربة بيتسجل في السجل بس، عشان ميغطيش على نتيجة آخر تشغيل حقيقي
+  const isTest = JOBS.some(function (j) { return j.id === jobId && j.actions.some(function (a) { return a.dry && a.fn === action; }); });
+  const setLast = function (o) { if (!isTest) P.setProperty('APP_LAST_' + jobId, JSON.stringify(o)); };
   const id = 'r' + Utilities.getUuid().replace(/-/g, '').substring(0, 9);
   const startTime = nowStr_();
 
@@ -266,8 +293,7 @@ function runLogged_(jobId, source, action, fn) {
   try {
     // بيتسجل أول ما يبدأ، عشان لو جوجل وقفه عند 6 دقايق يفضل باين في السجل
     writeLog_([id, startTime, jobId, source, action, 'running', '', 'شغال...', '']);
-    P.setProperty('APP_LAST_' + jobId,
-      JSON.stringify({ time: startTime, status: 'running', action: action, source: source, summary: 'شغال...' }));
+    setLast({ time: startTime, status: 'running', action: action, source: source, summary: 'شغال...' });
 
     const buf = [];
     const t0 = Date.now();
@@ -295,8 +321,8 @@ function runLogged_(jobId, source, action, fn) {
     finishLog_(id, [id, startTime, jobId, source, action, status, secs, summary,
       (resText ? 'RESULT: ' + resText + '\n\n' : '') + text]);
 
-    P.setProperty('APP_LAST_' + jobId,
-      JSON.stringify({ time: startTime, status: status, action: action, source: source, summary: summary.substring(0, 200) }));
+    setLast({ time: startTime, status: status, action: action, source: source, summary: summary.substring(0, 200) });
+    if (status === 'ok' && !isTest) hiddenSet_(jobId, null);   // المشكلة اتحلت: لو رجعت تظهر من جديد
 
     return { id: id, status: status, error: error, summary: summary, secs: secs,
       log: text.slice(-20000), result: result };
@@ -543,20 +569,46 @@ function lastRun_(json) {
   return L;
 }
 
+/* إخفاء "محتاج انتباهك" (APP_HIDDEN):
+ *   done   = التشغيل ده بس. أي تشغيل جديد فيه مشكلة بيظهر.
+ *   forget = نفس المشكلة (نفس الحالة والرسالة) حتى لو اتكررت، لحد ما الرسالة تتغير أو السكريبت ينجح. */
+function hiddenAll_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('APP_HIDDEN') || '{}'); } catch (e) { return {}; }
+}
+function hiddenSet_(jobId, v) {
+  const h = hiddenAll_();
+  if (!v && !h[jobId]) return;
+  if (v) h[jobId] = v; else delete h[jobId];
+  PropertiesService.getScriptProperties().setProperty('APP_HIDDEN', JSON.stringify(h));
+}
+function isHidden_(h, L) {
+  if (!h || !L) return false;
+  return h.mode === 'forget' ? h.status === L.status && h.summary === L.summary : h.time === L.time;
+}
+function api_hideAlert(t, jobId, time, mode) {
+  auth_(t);
+  const L = lastRun_(PropertiesService.getScriptProperties().getProperty('APP_LAST_' + findJob_(jobId).id));
+  if (mode === 'show') hiddenSet_(jobId, null);
+  else if (L && L.time === time) {   // لو حصل تشغيل أحدث من اللي ظاهر على الشاشة، مش بنخفيه
+    hiddenSet_(jobId, mode === 'forget' ? { mode: 'forget', status: L.status, summary: L.summary } : { mode: 'done', time: L.time });
+  }
+  return api_state(t);
+}
+
 function api_state(t) {
   auth_(t);
   const P = PropertiesService.getScriptProperties();
   const all = P.getProperties();
   const trig = ScriptApp.getProjectTriggers();
-  const known = {};
+  const known = {}, hidden = hiddenAll_();
 
   const jobs = JOBS.map(function (j) {
+    const last = lastRun_(all['APP_LAST_' + j.id]);
     return {
       id: j.id, group: j.group, name: j.name, name_en: j.name_en || '', desc: j.desc || '', desc_en: j.desc_en || '',
       actions: j.actions,
-      last: lastRun_(all['APP_LAST_' + j.id]),
-      dryKey: j.dryKey || '',
-      dry: j.dryKey ? String(all[j.dryKey] || '').trim().toLowerCase() !== 'false' : null,   // أي حاجة غير false = تجربة
+      last: last, hidden: isHidden_(hidden[j.id], last),
+      dry: dryRun_(j.dryKey),
       triggers: j.triggers.map(function (tr) {
         known[tr.fn] = 1;
         return {
@@ -572,7 +624,7 @@ function api_state(t) {
     .map(function (x) { return { id: x.getUniqueId(), fn: x.getHandlerFunction(), type: String(x.getEventType()) }; });
 
   return {
-    groups: GROUPS, jobs: jobs, others: others, goLive: all.GO_LIVE_DATE || '',
+    now: nowStr_(), groups: GROUPS, jobs: jobs, others: others, goLive: all.GO_LIVE_DATE || '',
     health: JSON.parse(all.APP_HEALTH || 'null'),
     security: secSummary_(),
     logUrl: all.APP_LOG_SHEET_ID ? 'https://docs.google.com/spreadsheets/d/' + all.APP_LOG_SHEET_ID : ''
@@ -695,11 +747,11 @@ function api_settings(t) {
     used[k] = 1;
     const type = propType_(k);
     const v = all[k];
-    return { key: k, type: type, set: v !== undefined && v !== '', value: type === 'secret' ? '' : (v || '') };
+    return { key: k, type: type, dry: type === 'bool' ? dryRun_(k) : undefined, set: v !== undefined && v !== '', value: type === 'secret' ? '' : (v || '') };
   };
 
   const sections = [{ id: 'shared', name: 'إعدادات مشتركة (QBO + شوبيفاي)', name_en: 'Shared settings (QBO + Shopify)', items: SHARED_PROPS.map(mk) }]
-    .concat(JOBS.map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk), webhook: j.webhook ? webhookUrl_(j.webhook) : null }; }));
+    .concat(JOBS.map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk), test: j.actions.filter(function (a) { return a.dry; })[0].fn, webhook: j.webhook ? webhookUrl_(j.webhook) : null }; }));
 
   const others = Object.keys(all).filter(function (k) { return !used[k] && !isStateKey_(k); }).sort().map(mk);
   const stateCount = Object.keys(all).filter(isStateKey_).length;
@@ -824,7 +876,7 @@ function api_healthCheck(t) {
 
   out.push(hc_('setup', 'الإعدادات العامة', 'General setup', function () {
     const trig = ScriptApp.getProjectTriggers().length;
-    const dry = ['BOSTA_DRY_RUN', 'KASHIER_PAYOUT_DRY_RUN'].filter(function (k) { return String(all[k] || '').toLowerCase() !== 'false'; });
+    const dry = BOOL_KEYS.filter(dryRun_);
     const msg = 'GO_LIVE_DATE: ' + (all.GO_LIVE_DATE || '—') + ' · schedules: ' + trig + (dry.length ? ' · dry: ' + dry.join(', ') : '');
     if (!all.GO_LIVE_DATE) return { status: 'warn', msg: msg, fix: 'حدد GO_LIVE_DATE في الإعدادات المشتركة.', fix_en: 'Set GO_LIVE_DATE in the shared settings.' };
     const payMissing = (typeof PAY_ACCOUNT_KEYS !== 'undefined' && JSON.parse(all.PAYROLL_ITEMS || '[]').length)

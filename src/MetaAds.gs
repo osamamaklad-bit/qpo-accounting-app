@@ -36,7 +36,7 @@ function metaSpendSync(dryRun) {
   rows.sort(function (a, b) { return a.date_start < b.date_start ? -1 : 1; });
 
   const done = JSON.parse(p.getProperty('META_DAYS_PROCESSED') || '[]');
-  const sum = { days: rows.length, posted: 0, pending: 0, done: 0, beforeGoLive: 0, total: 0, currency: '' };
+  const sum = { dryRun: !!dryRun, days: rows.length, posted: 0, pending: 0, done: 0, beforeGoLive: 0, total: 0, currency: '' };
   for (let i = 0; i < rows.length; i++) {
     if (Date.now() - t0 > 270000) { out_('WARN', 'WARN: وقف قبل حد الوقت، شغّله تاني يكمّل.'); break; }
     const day = rows[i].date_start, amt = Math.round(Number(rows[i].spend || 0) * 100) / 100;
@@ -61,4 +61,4 @@ function metaSpendSync(dryRun) {
   return sum;
 }
 function metaSpendDry()  { return metaSpendSync(true); }
-function metaSpendPost() { return metaSpendSync(false); }
+function metaSpendPost() { return metaSpendSync(dryRun_('META_DRY_RUN')); }

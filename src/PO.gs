@@ -12,15 +12,17 @@ const TIMEZONE = 'Africa/Cairo';
 
 // ===== DAILY JOB =====
 function dailyRun() {
+  const dry = dryRun_('PO_DRY_RUN');
   const props = PropertiesService.getScriptProperties();
 
   // قبل GO_LIVE_DATE: أي تحويل اتستلم بيتعلّم إنه اتعالج من غير Bill، عشان بعد البدء يتعمل Bill للجديد بس
-  if (beforeGoLive_(todayCairo_())) {
+  // (بيتعلّم حتى في وضع التجربة، وإلا بعد البدء هيتعمل Bill للقديم. زرار التجربة بس اللي مش بيعلّم حاجة)
+  if (!FORCE_DRY && beforeGoLive_(todayCairo_())) {
     markExistingAsProcessed();
     return { ok: true, beforeGoLive: goLive_(), note: 'قبل تاريخ البدء: التحويلات المستلمة اتعلّمت إنها اتعالجت من غير Bill' };
   }
 
-  if (!props.getProperty('PROCESSED')) {
+  if (!dry && !props.getProperty('PROCESSED')) {
     throw new Error('Run markExistingAsProcessed() once first.');
   }
 
@@ -30,7 +32,7 @@ function dailyRun() {
     Logger.log('QBO keepalive failed: ' + e);
   }
 
-  const processed = JSON.parse(props.getProperty('PROCESSED'));
+  const processed = JSON.parse(props.getProperty('PROCESSED') || '[]');
   const token = getShopifyToken_(props);
   const suppliers = getSuppliersByTransfer_(props, token);
 
@@ -55,11 +57,10 @@ function dailyRun() {
         props, token, t.id, t.name, supplierName
       );
 
-      processed.push(t.id);
-      props.setProperty(
-        'PROCESSED',
-        fitJson_(processed.slice(-300))
-      );
+      if (!dry) {
+        processed.push(t.id);
+        props.setProperty('PROCESSED', fitJson_(processed.slice(-300)));
+      }
       done.push(t.name);
 
     } catch (err) {
@@ -68,13 +69,15 @@ function dailyRun() {
     }
   });
 
-  return { ok: !failed.length, processed: done, failed: failed };
+  return { ok: !failed.length, dryRun: dry, processed: done, failed: failed };
 }
+function poDry() { return withDry_(dailyRun); }
 
 // ===== PROCESS TRANSFER =====
 function processTransfer_(props, token, id, ref, supplierName) {
   const items = getTransferItems_(props, token, id);
   if (!items.length) return;
+  if (dryRun_('PO_DRY_RUN')) { createQboBill_(props, items, ref, supplierName); return; }   // من غير ما يكتب في تاب PO
 
   const ss = SpreadsheetApp.openById(
     props.getProperty('SPREAD_SHEET_ID')
@@ -520,6 +523,12 @@ function createQboBill_(props, items, ref, supplierName) {
     throw new Error('No valid bill lines to create.');
   }
 
+  if (dryRun_('PO_DRY_RUN')) {
+    const total = Math.round(lines.reduce((s, l) => s + l.Amount, 0) * 100) / 100;
+    Logger.log('DRY Bill ' + docNumber + ' | ' + supplierName + ' | ' + lines.length + ' lines | ' + total);
+    return;
+  }
+
   const res = UrlFetchApp.fetch(
     QBO_BASE + '/v3/company/' + props.getProperty('QBO_REALM_ID') +
       '/bill?minorversion=75',
@@ -561,6 +570,8 @@ function ensureReclassJournal_(props, token, billDocNumber, txnDate, total) {
     Logger.log('Reclass journal already exists: ' + jeDoc);
     return;
   }
+
+  if (dryRun_('PO_DRY_RUN')) { Logger.log('DRY reclass journal ' + jeDoc + ' | ' + amount); return; }
 
   const res = UrlFetchApp.fetch(
     QBO_BASE + '/v3/company/' + props.getProperty('QBO_REALM_ID') +

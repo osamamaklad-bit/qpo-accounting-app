@@ -179,3 +179,83 @@ test('the Bosta webhook URL comes with the settings, not the overview', () => {
   assert.equal(s.find(x => x.id === 'kashier').webhook, null);
   assert.ok(!JSON.stringify(a.g.api_state('tok')).includes('tok%20en'));
 });
+
+/* ---------- وضع التجربة ---------- */
+test('scripts that were live before stay live until dry run is switched on', () => {
+  const a = app(), dry = k => a.run(`dryRun_('${k}')`);
+  ['PO_DRY_RUN', 'GADS_DRY_RUN', 'META_DRY_RUN', 'PRODUCTS_DRY_RUN'].forEach(k => {
+    assert.equal(dry(k), false, k); a.props[k] = 'true'; assert.equal(dry(k), true, k);
+  });
+  ['BOSTA_DRY_RUN', 'KASHIER_PAYOUT_DRY_RUN', 'ALEX_DRY_RUN'].forEach(k => {
+    assert.equal(dry(k), true, k); a.props[k] = 'false'; assert.equal(dry(k), false, k);
+  });
+});
+test('every script has a dry-run key among its settings and one test action', () => {
+  app().run('JOBS').forEach(j => {
+    assert.ok(j.props.includes(j.dryKey), j.id); assert.equal(j.actions.filter(x => x.dry).length, 1, j.id);
+  });
+});
+const sheet = rows => ({ openById: () => ({ getSpreadsheetTimeZone: () => 'Africa/Cairo', getSheetByName: () => ({ getDataRange: () => ({ getDisplayValues: () => rows, getValues: () => rows }) }) }) });
+const GADS = [['Date', 'Type', 'Description', 'Costs', 'Credits', 'Running balance'], ['2027-01-05', 'Campaign', '', '100', '', ''], ['2027-01-06', 'Campaign', '', '50.5', '', '']];
+test('Google Ads: dry run posts and marks nothing, live posts once', () => {
+  const a = app({ props: { QBO_GADS_EXPENSE_ACCOUNT_ID: '8', QBO_GADS_CLEARING_ACCOUNT_ID: '9', GADS_DRY_RUN: 'true' } });
+  a.g.SpreadsheetApp = sheet(GADS);
+  const r = a.g.gadsSync50Post();
+  assert.equal(r.ready, 2); assert.equal(r.total, 150.5); assert.equal(a.journals.length, 0); assert.equal(a.props.GADS_DAYS_PROCESSED, undefined);
+  a.props.GADS_DRY_RUN = 'false'; a.g.gadsSync50Post(); a.g.gadsSync50Post();
+  assert.equal(a.journals.length, 2);
+});
+test('Meta: dry run posts nothing', () => {
+  const a = app({ props: { META_AD_ACCOUNT_ID: '1', META_TOKEN: 't', META_DRY_RUN: 'true', QBO_META_EXPENSE_ACCOUNT_ID: '1', QBO_META_CLEARING_ACCOUNT_ID: '2' } });
+  const old = a.g.UrlFetchApp.fetch;
+  a.g.UrlFetchApp.fetch = (u, o) => /facebook/.test(u) ? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ data: [{ date_start: '2027-01-05', spend: '70' }] }) } : old(u, o);
+  const r = a.g.metaSpendPost(); assert.equal(r.pending, 1); assert.equal(r.dryRun, true); assert.equal(a.journals.length, 0);
+  a.props.META_DRY_RUN = 'false'; a.g.metaSpendPost(); assert.equal(a.journals.length, 1);
+});
+function poApp(props) {   // تحويل واحد مستلم، ومورد وصنف موجودين في QBO
+  const a = app({ props: Object.assign({ PROCESSED: '[]' }, props) }), posts = [];
+  a.run(`getShopifyToken_ = () => 't'; getSuppliersByTransfer_ = () => ({ T: 'Sup' }); getReceivedTransfers_ = () => [{ id: 'T', name: '#T1' }];
+    getOlderReceivedTransfers_ = () => []; getTransferItems_ = () => [{ title: 'P', sku: 'S', qty: 2, cost: 5 }];
+    qboQuery_ = (p, t, q) => /from Vendor/.test(q) ? { Vendor: [{ Id: '1' }] } : /from Item/.test(q) ? { Item: [{ Id: '7' }] } : {};`);
+  const cells = []; a.g.SpreadsheetApp = { flush() {}, openById: () => ({ getSheetByName: () => ({ clearContents() {}, getRange: () => ({ setValues: v => cells.push(v) }) }) }) };
+  a.g.UrlFetchApp.fetch = (u, o) => { posts.push(u); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ Bill: { TxnDate: '2027-01-10', TotalAmt: 10 } }) }; };
+  return Object.assign(a, { posts, cells });
+}
+test('purchase orders: dry run creates no bill, writes no sheet and leaves the transfer for later', () => {
+  const a = poApp({ PO_DRY_RUN: 'true' }), r = a.g.dailyRun();
+  assert.deepEqual(Array.from(r.processed), ['#T1']); assert.equal(r.dryRun, true);
+  assert.equal(a.posts.length + a.cells.length, 0); assert.equal(a.props.PROCESSED, '[]');
+  a.props.PO_DRY_RUN = 'false'; a.g.dailyRun(); assert.equal(a.posts.length, 2); assert.equal(a.props.PROCESSED, '["T"]');
+});
+test('purchase orders: before go-live the test button marks nothing, the real run still marks', () => {
+  const a = poApp({ PO_DRY_RUN: 'true', GO_LIVE_DATE: '2027-02-01' });
+  a.g.poDry(); assert.equal(a.props.PROCESSED, '[]');
+  a.g.dailyRun(); assert.equal(a.props.PROCESSED, '["T"]'); assert.equal(a.posts.length, 0);
+});
+test('a test run cannot post and always switches itself off', () => {
+  const a = app();
+  assert.throws(() => a.run("withDry_(() => qboPost_('journalentry', {}))"), /Test run/);
+  assert.equal(a.run('FORCE_DRY'), false); assert.equal(a.journals.length, 0);
+});
+test('a test run is logged but does not replace the last real run', () => {
+  const a = app({ props: { APP_LAST_payroll: '{"time":"x","status":"error"}' } });
+  a.g.api_runAction('tok', 'payroll', 'payrollPreview');
+  assert.equal(JSON.parse(a.props.APP_LAST_payroll).status, 'error');
+});
+
+/* ---------- محتاج انتباهك ---------- */
+test('done hides one run, forget hides the same problem until it changes or is fixed', () => {
+  const a = app(); a.g.ScriptApp = { getProjectTriggers: () => [] };
+  const last = (time, status, summary) => { a.props.APP_LAST_gads = JSON.stringify({ time, status, summary }); };
+  const hidden = s => (s || a.g.api_state('tok')).jobs.find(j => j.id === 'gads').hidden;
+  last('2027-01-10 01:00:00', 'error', 'A');
+  assert.equal(hidden(), false);
+  assert.equal(hidden(a.g.api_hideAlert('tok', 'gads', '2027-01-09 01:00:00', 'done')), false);   // قديم: مش بيخفي الأحدث
+  assert.equal(hidden(a.g.api_hideAlert('tok', 'gads', '2027-01-10 01:00:00', 'done')), true);
+  last('2027-01-10 02:00:00', 'error', 'A'); assert.equal(hidden(), false);
+  a.g.api_hideAlert('tok', 'gads', '2027-01-10 02:00:00', 'forget');
+  last('2027-01-10 03:00:00', 'error', 'A'); assert.equal(hidden(), true);
+  last('2027-01-10 04:00:00', 'error', 'B'); assert.equal(hidden(), false);
+  a.g.fake = () => 'fine'; a.run("runLogged_('gads','manual','gadsSync50Post',fake)"); assert.equal(a.props.APP_HIDDEN, '{}');
+  assert.throws(() => a.g.api_hideAlert('bad', 'gads', 'x', 'done'), /AUTH/);
+});
