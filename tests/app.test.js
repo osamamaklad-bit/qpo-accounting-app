@@ -159,6 +159,36 @@ test('the dashboard script parses', () => {
   [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m => new vm.Script(m[1]));
 });
 
+/* ---------- رسائل الواجهة ---------- */
+// بياخد دوال من سكريبت الواجهة ويشغّلها من غير متصفح
+function ui() {
+  const h = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8');
+  const pick = (from, to) => { const i = h.indexOf(from), j = h.indexOf(to, i); assert.ok(i > 0 && j > i, from); return h.slice(i, j); };
+  const g = vm.createContext({ lsGet: () => null });
+  vm.runInContext(pick('const I18N = {', 'function lsGet(') + "let LANG = 'ar', STATE = { now: '2027-01-02 09:00:00' };" + pick('function t(k, ...a)', '// أسماء قصيرة') +
+    pick('function human(s){', '// اسم الزرار بدل') + pick('const fmt = ', 'async function loadPayroll'), g);
+  return c => vm.runInContext(c, g);
+}
+test('known failures say what to do and where to fix it', () => {
+  const run = ui(), p = (id, summary, status) => run(`problem(${JSON.stringify(id)}, ${JSON.stringify({ summary, status: status || 'error' })})`);
+  assert.equal(p('meta', 'Meta Insights HTTP 400: {"error":{"type":"OAuthException","code":190}}').key, 'META_TOKEN');
+  assert.equal(p('bosta', 'Bosta 401: no').key, 'BOSTA_API_KEY');
+  assert.equal(p('kashier', 'Kashier 403 on /x page 1: no').key, 'KASHIER_API_KEY');
+  assert.equal(p('gads', 'QBO token refresh failed: {"error":"invalid_grant"}').key, 'QBO_REFRESH_TOKEN');
+  assert.equal(p('alex', 'Missing script property: ALEX_SHEET_ID').key, 'ALEX_SHEET_ID');
+  const sku = p('po', '{"processed":[],"failed":[{"name":"T1","error":"SKUs not found in QBO: A-1, B-2"}]}');
+  assert.equal(sku.open, 'products'); assert.match(sku.text, /A-1, B-2\./);
+  assert.equal(p('products', 'x', 'stopped').open, 'products');
+  const other = p('meta', 'Meta Insights HTTP 500: server'); assert.equal(other.key, undefined); assert.match(other.text, /500/);
+});
+test('the dashboard shows Latin digits and Cairo days', () => {
+  const run = ui();
+  assert.equal(run('fmt(19500.5)'), '19,500.5');
+  assert.equal(run("clock('2027-01-02 15:05:00')"), '3:05 م'); assert.equal(run("clock('2027-01-02 00:05:00')"), '12:05 ص');
+  assert.equal(run("dayName('2027-01-02')"), 'النهارده'); assert.equal(run("dayName('2027-01-01 23:59:00')"), 'امبارح');
+  assert.match(run("dayName('2026-12-20')"), /^20 .*2026$/); assert.match(run("monthName('2026-12')"), /2026$/);
+});
+
 /* ---------- تنظيف الواجهة ---------- */
 test('every dashboard button and schedule points at a function that exists', () => {
   const a = app();
