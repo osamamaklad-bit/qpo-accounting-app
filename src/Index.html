@@ -7,9 +7,21 @@
 <meta name="referrer" content="no-referrer">
 <script>/* منع فتح الصفحة جوه iframe في موقع تاني (clickjacking) */ if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.style.display = 'none'; } }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PetFriend • QBO</title>
-<link rel="icon" href="https://osamamaklad-bit.github.io/qpo-accounting-app/icons/favicon-32.png">
 <meta name="theme-color" content="#ffffff">
+<title>PetFriend • QBO</title>
+<script>/* المظهر قبل الرسم، عشان الصفحة متنورش أبيض في الوضع الليلي */
+var THEME; try { THEME = localStorage.getItem('qboTheme'); } catch (e) {} if (THEME !== 'light' && THEME !== 'dark') THEME = 'auto';
+var DARK_MQ = window.matchMedia('(prefers-color-scheme: dark)');
+function paintTheme() {
+  var dark = THEME === 'dark' || (THEME === 'auto' && DARK_MQ.matches), root = document.documentElement;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  var app = document.getElementById('app'), hero = app && !app.classList.contains('hidden') && /^(home|payroll)$/.test(app.dataset.tab || '');
+  root.classList.toggle('hero-top', !!hero);
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = hero ? (dark ? '#2b201b' : '#ffeee6') : (dark ? '#1e1d1b' : '#ffffff');
+}
+paintTheme(); if (DARK_MQ.addEventListener) DARK_MQ.addEventListener('change', paintTheme);
+</script>
+<link rel="icon" href="https://osamamaklad-bit.github.io/qpo-accounting-app/icons/favicon-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -27,14 +39,23 @@
   --bg:#f7f7f5; --soft:#f3f3f0; --border:#ebeae6;
   --cyan:#8ef5fc; --cyan-soft:#e3fcfe; --cyan-ink:#06717a;
   /* QuickBooks green: everything that writes to QuickBooks Online uses it, PetFriend red stays the brand */
-  --qb:#2ca01c; --qb-dark:#108000; --qb-soft:#e8f6e6;
+  --qb:#1f8210; --qb-dark:#108000; --qb-soft:#e8f6e6;
   --ok:#17803d; --ok-soft:#e5f6ea; --warn:#a85d00; --warn-soft:#fff2db;
-  --surface:#ffffff; --radius:16px;
+  --surface:#ffffff; --radius:18px; --on-ink:#ffffff; --track:#ecebe7; --edge:#d9d8d3; --edge-2:#c9c8c2; --amber:#e08a00; --deep:#fcfcfb;
+  --hero:#ffeee6; --hero-mute:#7b5a4c; --hero-track:#f6d5c6; --glass:rgba(255,255,255,.92);
   --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
   --f-display:"Quicksand","Tajawal",system-ui,sans-serif;
   --f-body:"Quicksand","Tajawal",system-ui,"Segoe UI",Tahoma,sans-serif;
   --f-mono:"IBM Plex Mono",Consolas,monospace;
 }
+[data-theme=dark]{color-scheme:dark;
+  --peach:#2b201b; --peach-2:#4a3830; --red:#ff6b78; --red-dark:#ff9aa3; --red-soft:#421a1e;
+  --navy:#f4f1ec; --navy-2:#d5d0c8; --ink:#f4f1ec; --mute:#a9a49c; --line:#33302d; --bg:#131211; --soft:#292724; --border:#33302d;
+  --cyan-soft:#12383b; --cyan-ink:#8ef5fc; --qb:#1f8210; --qb-dark:#7fd672; --qb-soft:#18331a;
+  --ok:#6fd48e; --ok-soft:#17361f; --warn:#f3b65b; --warn-soft:#3b2a10;
+  --surface:#1e1d1b; --on-ink:#191817; --track:#33302d; --edge:#45413d; --edge-2:#5a554f; --amber:#f3b65b; --deep:#191817;
+  --hero:#2b201b; --hero-mute:#cdb3a7; --hero-track:#4a3830; --glass:rgba(30,29,27,.94);
+  --shadow:none}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{font-family:var(--f-body);background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.65;font-weight:500;-webkit-font-smoothing:antialiased}
@@ -43,22 +64,22 @@ body{font-family:var(--f-body);background:var(--bg);color:var(--ink);font-size:1
 h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.3;text-wrap:balance;font-weight:700}
 
 /* buttons */
-button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:8px 16px;border:1px solid #d9d8d3;background:var(--surface);color:var(--ink);transition:background .15s,border-color .15s,transform .1s,box-shadow .15s}
-button:hover{background:var(--soft);border-color:#c9c8c2}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:8px 16px;border:1px solid var(--edge);background:var(--surface);color:var(--ink);transition:background .15s,border-color .15s,transform .1s,box-shadow .15s}
+button:hover{background:var(--soft);border-color:var(--edge-2)}
 button:active{transform:translateY(1px)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
-button.pri{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-#loginBtn{background:var(--red);border-color:var(--red);box-shadow:0 2px 8px rgba(227,4,28,.2)}
-#loginBtn:hover{background:var(--red-dark);border-color:var(--red-dark)}
-button.pri:hover{background:#000;border-color:#000}
+button.pri{background:var(--ink);border-color:var(--ink);color:var(--on-ink);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+#loginBtn{background:#e3041c;border-color:#e3041c;color:#fff;box-shadow:0 2px 8px rgba(227,4,28,.2)}
+button.pri:hover{background:var(--navy-2);border-color:var(--navy-2)}
+#loginBtn:hover{background:#b80316;border-color:#b80316}
 button.ghost{border-color:transparent;background:transparent}
-button.ghost:hover{background:rgba(27,41,77,.06)}
+button.ghost:hover{background:var(--soft)}
 button.sm{padding:6px 13px;font-size:13px}
-button.danger{color:var(--red);border-color:rgba(227,4,28,.35)}
+button.danger{color:var(--red-dark);border-color:rgba(227,4,28,.35)}
 button.danger:hover{background:var(--red-soft);border-color:var(--red)}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 
-input,select,textarea{font:inherit;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;width:100%}
+input,select,textarea{font:inherit;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--surface);width:100%}
 input:focus,select:focus,textarea:focus{border-color:var(--navy-2);outline:none;box-shadow:0 0 0 3px var(--cyan-soft)}
 textarea{min-height:110px;direction:ltr;text-align:left}
 .mono{font-family:var(--f-mono);font-size:12.5px;direction:ltr;text-align:left}
@@ -76,23 +97,23 @@ textarea{min-height:110px;direction:ltr;text-align:left}
 button.qbpost{border-color:rgba(44,160,28,.45);color:var(--qb-dark)}
 button.qbpost:hover{background:var(--qb-soft);border-color:var(--qb)}
 button.pri.qbpost{background:var(--qb);border-color:var(--qb);color:#fff;box-shadow:0 2px 6px rgba(44,160,28,.2)}
-button.pri.qbpost:hover{background:var(--qb-dark);border-color:var(--qb-dark)}
+button.pri.qbpost:hover{background:#108000;border-color:#108000}
 footer{max-width:1240px;margin:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px));color:var(--mute);font-size:11.5px}
 .tag{color:var(--mute);font-size:13px}
 .err{color:var(--red);font-size:13px;font-weight:600;word-break:break-word}
 .login .lang{justify-self:center}
 
 /* top bar */
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:#fff}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--glass);backdrop-filter:saturate(1.4) blur(10px);}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
 .bar{max-width:1240px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
 .brand{display:flex;align-items:center;gap:10px}
 .brand img{width:40px;height:40px;object-fit:contain}
 .brand .wordmark{font-size:18px}
 nav{display:flex;gap:2px;background:var(--soft);border-radius:999px;padding:4px;overflow-x:auto;max-width:100%}
 nav button{border:none;background:transparent;padding:7px 16px;white-space:nowrap;color:var(--mute)}
-nav button.on{background:var(--ink);color:#fff;box-shadow:none}
-nav button:not(.on):hover{background:#fff}
+nav button.on{background:var(--ink);color:var(--on-ink);box-shadow:none}
+nav button:not(.on):hover{background:var(--surface)}
 .spacer{flex:1}
 
 main{max-width:1240px;margin:auto;padding:22px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
@@ -124,16 +145,6 @@ details.more .acts{border-top:none;padding-top:6px}
 .hrow .fix.warn{color:var(--warn)}
 @media(max-width:760px){.hrow{grid-template-columns:auto 1fr}.hrow .msg,.hrow .fix,.hrow .msg.tech{grid-column:1 / -1}}
 
-/* alert */
-.alert{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);border-inline-start:4px solid var(--red);padding:14px 18px;display:grid;gap:6px}
-.alert h3{font-size:16px;color:var(--red)}
-.alert .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.alert .item .hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.alert .s{color:var(--navy-2);font-size:13px;word-break:break-word}
-[dir=rtl] .alert .s,[dir=rtl] .last .s{text-align:right}
-.alert .btns{display:flex;gap:6px;flex-wrap:wrap}
-.allok{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
-@media(max-width:760px){.alert .item{grid-template-columns:1fr}}
 
 /* job cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
@@ -150,9 +161,9 @@ details.more .acts{border-top:none;padding-top:6px}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
-.pill.error,.pill.stopped{background:var(--red-soft);color:var(--red)}
+.pill.error,.pill.stopped{background:var(--red-soft);color:var(--red-dark)}
 .pill.running{background:var(--cyan-soft);color:var(--cyan-ink)}
-.pill.none{background:#f1f2f6;color:var(--mute)}
+.pill.none{background:var(--soft);color:var(--mute)}
 .drytag{background:var(--cyan-soft);color:var(--cyan-ink);border:1px solid var(--cyan);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
 
 .sched{display:grid;gap:8px}
@@ -160,7 +171,7 @@ details.more .acts{border-top:none;padding-top:6px}
 .srow label{flex:1;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:500}
 .srow select{width:auto;padding:6px 10px;border-radius:10px}
 /* switch */
-.switch{appearance:none;-webkit-appearance:none;width:40px;height:23px;border-radius:999px;background:#d9dbe4;position:relative;cursor:pointer;flex:none;transition:background .15s;border:none;padding:0}
+.switch{appearance:none;-webkit-appearance:none;width:40px;height:23px;border-radius:999px;background:var(--edge-2);position:relative;cursor:pointer;flex:none;transition:background .15s;border:none;padding:0}
 .switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:inset-inline-start .15s}
 .switch:checked{background:var(--ok)}
 #dryBody .switch:checked{background:#f0a020}
@@ -188,6 +199,8 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .prop:last-child{border-bottom:none}
 .prop .key{font-family:var(--f-mono);font-size:12.5px;direction:ltr;text-align:left;color:var(--navy-2);word-break:break-all}
 .prop .kcell{display:grid;gap:2px;min-width:0}
+.prop .lab{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.prop .lab+.key{font-size:11px;color:var(--mute)}
+.sect>summary .ic{width:36px;height:36px;border-radius:11px}.sect .sub-h{margin-top:8px}
 [dir=rtl] .prop .key{text-align:right}
 .prop .hint{font-size:11.5px;color:var(--mute);line-height:1.45}
 .prop.changed{box-shadow:inset 4px 0 0 var(--cyan);padding-inline-start:10px}
@@ -209,23 +222,32 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .li .tx small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .amt{font-weight:700;font-size:16.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .li .go{min-height:44px;padding:6px 16px;border-radius:12px;flex:none}
-.dot{width:10px;height:10px;border-radius:50%;flex:none;background:#c9c8c2}
-.dot.ok{background:var(--ok)}.dot.warn{background:#e08a00}.dot.error,.dot.stopped{background:var(--red)}.dot.running{background:var(--cyan-ink)}
+.ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--mute);font-weight:700;font-size:17px}
+.ic.ok{background:var(--ok-soft);color:var(--ok)}.ic.warn{background:var(--warn-soft);color:var(--warn)}.ic.error,.ic.stopped{background:var(--red-soft);color:var(--red)}.ic.running{background:var(--cyan-soft);color:var(--cyan-ink)}
+.ic svg,.done svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hero{background:var(--hero);border-radius:24px;padding:18px 20px 20px;display:grid;gap:14px}
+.hero h2{font-size:23px;line-height:1.35}.hero small{display:block;color:var(--hero-mute);font-size:13.5px}
+.hero .seg{background:var(--hero-track)}.hero .seg button:not(.on){color:var(--hero-mute)}.hero .pbar{background:var(--hero-track);height:8px}.hero .pbar i{background:var(--ok)}
+.ring{width:76px;height:76px;flex:none}.ring circle{fill:none;stroke:var(--hero-track);stroke-width:9}.ring .v{stroke:var(--ok);stroke-linecap:round}.ring text{fill:var(--ink);font:700 20px var(--f-display);direction:ltr;unicode-bidi:isolate}
+.prob .li .tx small{white-space:normal}
+.probacts{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 12px}
+.done{display:grid;gap:14px;text-align:center;justify-items:stretch}.done .tick{width:84px;height:84px;border-radius:50%;margin:4px auto 0;display:grid;place-items:center;background:var(--ok-soft);color:var(--ok)}.done .tick svg{width:44px;height:44px;stroke-width:2.4}
+.done>.badge{justify-content:center;text-align:center;font-size:14.5px}.done .card{text-align:start}
 .chev{color:var(--mute);flex:none;font-size:18px;line-height:1}
 .chev::before{content:"›"}[dir=rtl] .chev::before{content:"‹"}
 .sub-h{font-size:14.5px;color:var(--mute);margin:0}
 .job>summary{list-style:none;cursor:pointer}.job>summary::-webkit-details-marker{display:none}
 .job>summary:hover{background:var(--soft)}
 .job[open]>summary .chev{transform:rotate(-90deg)}[dir=ltr] .job[open]>summary .chev{transform:rotate(90deg)}
-.job .in{padding:4px 14px 16px;display:grid;gap:12px;background:#fcfcfb}
-.paysum{padding:14px 16px;gap:4px}.paysum .big{font-size:28px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
-.pbar{height:6px;border-radius:99px;background:#ecebe7;overflow:hidden}.pbar i{display:block;height:100%;background:var(--qb)}
+.job .in{padding:4px 14px 16px;display:grid;gap:12px;background:var(--deep)}
+.paysum{display:grid;gap:4px}.paysum .badge{color:var(--hero-mute)}.paysum .big{font-size:36px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.pbar{height:6px;border-radius:99px;background:var(--track);overflow:hidden}.pbar i{display:block;height:100%;background:var(--qb)}
 .kv{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#ecebe7;border-radius:14px;padding:3px;max-width:420px;width:100%}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--track);border-radius:14px;padding:3px;max-width:420px;width:100%}
 .seg button{border:0;border-radius:11px;background:none;color:var(--mute);min-height:44px;padding:6px 10px}
-.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .chips select{width:auto;max-width:100%;border-radius:999px;flex:0 1 auto;min-width:0}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .form label{display:grid;gap:4px;font-weight:600;font-size:13px;align-content:start;min-width:0}.form .w{grid-column:1/-1}
@@ -262,7 +284,7 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .modal .box::before{content:"";position:absolute;inset-inline:0;top:0;height:5px;background:linear-gradient(90deg,var(--red) 0 33%,var(--cyan) 33% 66%,var(--qb) 66%)}
 .modal .box .row b{flex:1;font-family:var(--f-display);font-size:17px;color:var(--navy)}
 .mhead{display:flex;align-items:center;gap:10px}
-.mhead .logo{width:38px;height:38px;border-radius:12px;background:var(--peach);display:grid;place-items:center;flex:none;overflow:hidden}
+.mhead .logo{width:38px;height:38px;border-radius:12px;background:#ffeee6;display:grid;place-items:center;flex:none;overflow:hidden}
 .mhead .logo img{width:30px;height:30px;object-fit:contain}
 .mhead b{flex:1;font-family:var(--f-display);font-size:17px;color:var(--navy)}
 /* branded confirm dialog */
@@ -292,18 +314,19 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .dlg .acts button{min-width:110px}
 .dlg .acts .ghost{background:var(--surface);color:var(--navy);border:1px solid var(--border)}
 .dlg .acts .ghost:hover{background:var(--soft)}
-.dlg .acts .go{background:var(--navy);color:#fff;border:0}
-.dlg.k-danger .acts .go{background:var(--red)}
-.dlg.k-danger .acts .go:hover{background:var(--red-dark)}
+.dlg .acts .go{background:var(--navy);color:var(--on-ink);border:0}
+.dlg.k-danger .acts .go,.dlg.k-qbo .acts .go,.dlg.k-money .acts .go{color:#fff}
+.dlg.k-danger .acts .go{background:#d0031a}
+.dlg.k-danger .acts .go:hover{background:#b80316}
 .dlg.k-qbo .acts .go{background:var(--qb)}
-.dlg.k-qbo .acts .go:hover{background:var(--qb-dark)}
+.dlg.k-qbo .acts .go:hover{background:#108000}
 .dlg .acts button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 @keyframes pfFade{from{opacity:0}to{opacity:1}}
 @keyframes pfPop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 @media(max-width:520px){.dlg{align-items:flex-end}.dlg .box{border-radius:22px 22px 16px 16px}.dlg .acts button{flex:1}}
 pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:auto;flex:1;white-space:pre-wrap;word-break:break-word;font:12px/1.55 var(--f-mono);direction:ltr;text-align:left;margin:0}
-#toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));inset-inline-start:18px;background:var(--navy);color:#fff;padding:11px 16px;border-radius:14px;z-index:30;max-width:min(440px,calc(100% - 36px));box-shadow:0 8px 24px rgba(0,0,0,.18);border-inline-start:5px solid var(--cyan);animation:pfPop .18s ease-out;font-weight:600}
-#toast.t-err{background:var(--red-dark);border-inline-start-color:#fff}
+#toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));inset-inline-start:18px;background:var(--navy);color:var(--on-ink);padding:11px 16px;border-radius:14px;z-index:30;max-width:min(440px,calc(100% - 36px));box-shadow:0 8px 24px rgba(0,0,0,.18);border-inline-start:5px solid var(--cyan);animation:pfPop .18s ease-out;font-weight:600}
+#toast.t-err{background:#b80316;color:#fff;border-inline-start-color:#fff}
 #toast.t-ok{border-inline-start-color:var(--qb)}
 
 @media(max-width:760px){
@@ -316,11 +339,15 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   .brand img{width:34px;height:34px}
   #pageT{display:block;font-size:18px;font-weight:700}
   #app:not([data-tab=home]) .brand,#app[data-tab=home] #pageT{display:none}
-  #bnav{position:fixed;inset:auto 0 0;z-index:7;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-radius:0;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom,0px);gap:0;overflow:visible}
+  #bnav{position:fixed;inset:auto 0 0;z-index:7;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-radius:0;border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom,0px);gap:0;overflow:visible}
   #bnav button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:64px;padding:4px 2px;font-size:12px;border-radius:0;min-width:0}
   #bnav button.on{background:none;color:var(--red)}
+  #bnav button.on svg{background:var(--red-soft);border-radius:99px;padding:3px 16px;width:55px;height:29px}
   #bnav button:not(.on):hover{background:none}
-  #bnav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  #bnav svg{width:55px;height:29px;padding:3px 16px;box-sizing:border-box;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  /* الملخص لازق في الهيدر بنفس اللون */
+  .hero{margin:-14px calc(-1*max(16px,env(safe-area-inset-right,0px))) 0 calc(-1*max(16px,env(safe-area-inset-left,0px)));border-radius:0 0 26px 26px;padding:8px 18px 20px}
+  .hero-top header,.hero-top body::before{background:var(--hero);backdrop-filter:none}
   main{padding-top:14px;padding-bottom:24px;gap:14px}
   footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   #savebar{bottom:calc(76px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100% - 24px)}
@@ -337,7 +364,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   #modal{align-items:flex-end;padding:0}
   #modal .box{border-radius:22px 22px 0 0;max-height:92vh;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
-@media(min-width:761px){#payBody,#logsBody,#alexBody,#homeBody{max-width:860px}}
+@media(min-width:761px){.hero,#payBody,#logsBody,#alexBody,#homeBody{max-width:860px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -386,7 +413,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
     <section id="tab-home"></section>
 
     <section id="tab-payroll" class="hidden" style="display:grid;gap:16px">
-      <div class="seg" id="paySeg" role="group"></div>
+      <div class="hero"><div class="seg" id="paySeg" role="group"></div><div id="paySum"></div></div>
       <div id="payWarn" style="display:grid;gap:10px"></div>
       <div id="payBody" style="display:grid;gap:14px"></div>
       <div class="toolbar" id="payTools">
@@ -449,7 +476,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
           <div class="spacer"></div><button class="pri" onclick="importProps()" data-i="impBtn"></button></div>
         <div id="impRes" class="badge"></div>
       </div></details>
-      <div id="savebar" class="hidden"><span id="saveInfo"></span><button class="pri" onclick="saveSettings()" data-i="saveChanges"></button></div>
+      <div id="savebar" class="hidden"><span id="saveInfo"></span><button class="pri" id="saveBtn" onclick="saveSettings()"></button></div>
     </section>
 
     <section id="tab-account" class="hidden">
@@ -460,6 +487,10 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
         <input id="newPw2" type="password" autocomplete="new-password">
         <div class="row"><button class="pri" onclick="changePw()" data-i="save"></button></div>
         <div class="desc" data-i="pwNote"></div>
+      </div>
+      <div class="card" style="max-width:460px;margin-top:16px">
+        <h3 data-i="themeTitle"></h3>
+        <div class="seg" id="themeSeg" role="group"></div>
       </div>
       <div class="card" style="max-width:460px;margin-top:16px">
         <h3 data-i="secTitle"></h3>
@@ -521,7 +552,11 @@ const I18N = {
     advPrompt:n => `مبلغ السلفة الجديدة لـ ${n} (هيتعمل قيد وهيزود رصيد السلفة):`, delRow:n => `حذف بند ${n}؟`,
     quickAdded:n => `اتضاف واتحفظ ${n} بند.`, quickNone:'مفيش سطور مفهومة. اكتب: ايجار/راتب + الاسم + المبلغ.',
     savedOk:'اتحفظ',
-    navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', scripts:'السكريبتات', today:'النهارده', yesterday:'امبارح', am:'ص', pm:'م',
+    themeTitle:'المظهر', th_auto:'تلقائي', th_light:'نهاري', th_dark:'ليلي', okOf:(a,b) => `${a} من ${b} شغالين تمام`, allFine:'كله شغال تمام', needN:n => n === 1 ? 'واحد محتاج منك خطوة' : n === 2 ? 'اتنين محتاجين منك خطوة' : `${n} محتاجين منك خطوة`, neverN:n => `${n} لسه متشغلوش`,
+    needTitle:'محتاج منك خطوة', okTitle:'شغال تمام', restTitle:'باقي السكريبتات',
+    payOk:'اتدفع واتسجل', nextPay:n => `اللي بعده: ${n}`, sendRcpt:'ابعت الإيصال', backList:'رجوع للقايمة', qbEntry:'قيد QuickBooks', rcpt:(n,p,g,d,a) => `${n} - ${p}\nالمبلغ: ${g}${d ? `\nالخصم: ${d}` : ''}\nالصافي المدفوع: ${a}`,
+    grpConn:'الاتصال والبيانات', grpAcc:'حسابات QuickBooks', saved:'محفوظ', rejected:'محتاج تغيير', saveTest:'احفظ وجرّب الاتصال', testOk:x => `${x}: الاتصال شغال`, testBad:(x,f) => `${x}: ${f}`, testingC:'اتحفظ. جاري تجربة الاتصال... (حوالي 20 ثانية)',
+    navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', today:'النهارده', yesterday:'امبارح', am:'ص', pm:'م',
     schedN:n => `${n} مواعيد شغالة`, startsOn:d => `تاريخ البدء ${d}`, fixNow:'صلّح دلوقتي', openJob:'افتح السكريبت', hide:'إخفاء', logAll:'الكل', logProblems:n => `مشاكل · ${n}`,
     payLeft:'باقي للدفع', payDone:(a,b) => `اتدفع ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لسه مفيش بنود. دوس "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
     payGross:'المبلغ', payNet:x => `الصافي من ${x}`, payDo:a => `ادفع ${a} وسجّل في QuickBooks`, payDoDry:'جرّب من غير تسجيل', paidQb:id => `اتدفع · قيد QuickBooks رقم ${id}`, advAfter:a => `السلفة المتبقية بعد الدفع: ${a}`, advNow:a => `رصيد السلفة: ${a}`,
@@ -535,7 +570,7 @@ const I18N = {
     ok:'تم', warn:'تحذير', error:'خطأ', running:'شغال', stopped:'اتوقف', none:'لم يُشغّل بعد',
     manual:'يدوي', schedule:'مجدول', webhook:'ويب هوك',
     notSet:'مش متحدد',
-    alertTitle:'محتاج انتباهك', alertHint:'"تم" بيخفي المشكلة دي لحد التشغيل الجاي. "متظهرهاش تاني" بيخفيها حتى لو اتكررت بنفس الرسالة، لحد ما تتغير أو تتحل.', alertDone:'تم', alertForget:'متظهرهاش تاني', alertHid:'اتخفت', allOk:'كله تمام، مفيش حاجة محتاجة انتباهك.', hiddenN:n => `متخفي: ${n}`, showHidden:'إظهار', view:'التفاصيل', agoNow:'دلوقتي', agoMin:n => `من ${n} دقيقة`, agoHour:n => `من ${n} ساعة`, agoDay:n => `من ${n} يوم`, noAuto:'التشغيل يدوي بس',
+    alertHint:'"تم" بيخفي المشكلة دي لحد التشغيل الجاي. "متظهرهاش تاني" بيخفيها حتى لو اتكررت بنفس الرسالة، لحد ما تتغير أو تتحل.', alertDone:'تم', alertForget:'متظهرهاش تاني', alertHid:'اتخفت', allOk:'كله تمام، مفيش حاجة محتاجة انتباهك.', hiddenN:n => `متخفي: ${n}`, showHidden:'إظهار', view:'التفاصيل', agoNow:'دلوقتي', agoMin:n => `من ${n} دقيقة`, agoHour:n => `من ${n} ساعة`, agoDay:n => `من ${n} يوم`, noAuto:'التشغيل يدوي بس',
     dry:'وضع تجربة', everyMin:n => `كل ${n} دقيقة`,
     dryTitle:'وضع التجربة', dryDesc:'المفتاح شغال = السكريبت مش بيكتب في QuickBooks، لا من الزرار ولا من الموعد. مقفول = ترحيل فعلي. التغيير بيتحفظ على طول. زرار "جرّب" بيعرض اللي هيترحّل من غير ما يكتب حاجة، مهما كان المفتاح.', dryTry:'جرّب', live:'ترحيل فعلي', dryOffDone:'وضع التجربة اتقفل: الترحيل بقى فعلي', dryOnDone:'وضع التجربة اشتغل', log:'السجل',
     hookTitle:'رابط الويب هوك', hookHint:'انسخه وحطه في لوحة بوسطة.', copy:'نسخ', hookMissing:'اكتب BOSTA_WEBHOOK_TOKEN واحفظ عشان الرابط يظهر', othersTitle:'مواعيد أخرى في المشروع',
@@ -589,7 +624,11 @@ const I18N = {
     advPrompt:n => `New advance amount for ${n} (posts a journal and raises the advance balance):`, delRow:n => `Delete the line for ${n}?`,
     quickAdded:n => `Added and saved ${n} line${n===1?'':'s'}.`, quickNone:'No lines understood. Write: rent/salary + name + amount.',
     savedOk:'Saved',
-    navPayroll:'Payroll', navAlex:'Alex', navMore:'More', scripts:'Scripts', today:'Today', yesterday:'Yesterday', am:'AM', pm:'PM',
+    themeTitle:'Appearance', th_auto:'Auto', th_light:'Light', th_dark:'Dark', okOf:(a,b) => `${a} of ${b} running fine`, allFine:'Everything is running fine', needN:n => `${n} need${n === 1 ? 's' : ''} a step from you`, neverN:n => `${n} not run yet`,
+    needTitle:'Needs a step from you', okTitle:'Running fine', restTitle:'Other scripts',
+    payOk:'Paid and posted', nextPay:n => `Next: ${n}`, sendRcpt:'Send receipt', backList:'Back to list', qbEntry:'QuickBooks entry', rcpt:(n,p,g,d,a) => `${n} - ${p}\nAmount: ${g}${d ? `\nDeduction: ${d}` : ''}\nNet paid: ${a}`,
+    grpConn:'Connection and data', grpAcc:'QuickBooks accounts', saved:'Saved', rejected:'Needs changing', saveTest:'Save and test connection', testOk:x => `${x}: connected`, testBad:(x,f) => `${x}: ${f}`, testingC:'Saved. Testing the connection… (about 20 seconds)',
+    navPayroll:'Payroll', navAlex:'Alex', navMore:'More', today:'Today', yesterday:'Yesterday', am:'AM', pm:'PM',
     schedN:n => `${n} active schedules`, startsOn:d => `Go-live ${d}`, fixNow:'Fix now', openJob:'Open script', hide:'Hide', logAll:'All', logProblems:n => `Problems · ${n}`,
     payLeft:'Left to pay', payDone:(a,b) => `${a} of ${b} paid`, salaries:'Salaries', rents:'Rent', payEmpty:'No lines yet. Press “Add line”.', fromX:x => `From ${x}`, dedOf:(k,a) => `Deduction (${k}) ${a}`,
     payGross:'Amount', payNet:x => `Net from ${x}`, payDo:a => `Pay ${a} and post to QuickBooks`, payDoDry:'Test without posting', paidQb:id => `Paid · QuickBooks entry ${id}`, advAfter:a => `Advance left after this payment: ${a}`, advNow:a => `Advance balance: ${a}`,
@@ -603,7 +642,7 @@ const I18N = {
     ok:'OK', warn:'Warning', error:'Failed', running:'Running', stopped:'Stopped', none:'Not run yet',
     manual:'Manual', schedule:'Scheduled', webhook:'Webhook',
     notSet:'Not set',
-    alertTitle:'Needs your attention', alertHint:'“Done” hides this until the next run. “Don’t show again” hides it even if it repeats with the same message, until it changes or is fixed.', alertDone:'Done', alertForget:'Don’t show again', alertHid:'Hidden', allOk:'All good, nothing needs your attention.', hiddenN:n => `Hidden: ${n}`, showHidden:'Show', view:'Details', agoNow:'just now', agoMin:n => `${n} min ago`, agoHour:n => `${n} h ago`, agoDay:n => `${n} day${n===1?'':'s'} ago`, noAuto:'Manual only',
+    alertHint:'“Done” hides this until the next run. “Don’t show again” hides it even if it repeats with the same message, until it changes or is fixed.', alertDone:'Done', alertForget:'Don’t show again', alertHid:'Hidden', allOk:'All good, nothing needs your attention.', hiddenN:n => `Hidden: ${n}`, showHidden:'Show', view:'Details', agoNow:'just now', agoMin:n => `${n} min ago`, agoHour:n => `${n} h ago`, agoDay:n => `${n} day${n===1?'':'s'} ago`, noAuto:'Manual only',
     dry:'Dry run', everyMin:n => `Every ${n} min`,
     dryTitle:'Dry run', dryDesc:'On = the script writes nothing to QuickBooks, from the button or the schedule. Off = posts for real. Saved as soon as you switch. “Test” shows what would post without writing anything, whatever the switch says.', dryTry:'Test', live:'Live', dryOffDone:'Dry run is off: posting for real', dryOnDone:'Dry run is on', log:'Log',
     hookTitle:'Webhook URL', hookHint:'Copy it into the Bosta dashboard.', copy:'Copy', hookMissing:'Fill BOSTA_WEBHOOK_TOKEN and save to see the URL', othersTitle:'Other triggers in the project',
@@ -644,6 +683,14 @@ function t(k, ...a){ const v = I18N[LANG][k]; return typeof v === 'function' ? v
 // أسماء قصيرة للسكريبتات في الواجهة (الاسم الكامل بيفضل في السيرفر)
 const SHORT = { po:['أوامر الشراء','Purchase orders'], gads:['إعلانات جوجل','Google Ads'], meta:['إعلانات ميتا','Meta Ads'], bosta:['تحويلات بوسطة','Bosta payouts'],
   kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'] };
+const ICON = { po:'<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>', gads:'<path d="M3 10v4h4l9 5V5L7 10zM20 9v6"/>', bosta:'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
+  kashier:'<path d="M2 6h20v13H2zM2 10h20M6 15h4"/>', products:'<path d="M20 11l-9-8H4v7l9 9zM8 7h.01"/>', alex:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', payroll:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
+  rent:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', shared:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', check:'<path d="M5 13l5 5L20 7"/>' };
+ICON.meta = ICON.gads; ICON.others = ICON.shared;
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const tile = (k, cls) => `<span class="ic ${cls || ''}" aria-hidden="true">${ICON[k] ? svg(k) : esc(k)}</span>`;
+function setTheme(v){ THEME = v; lsSet('qboTheme', v === 'auto' ? null : v); paintTheme(); renderTheme(); }
+function renderTheme(){ $('themeSeg').innerHTML = ['auto','light','dark'].map(v => `<button class="${THEME === v ? 'on' : ''}" aria-pressed="${THEME === v}" onclick="setTheme('${v}')">${t('th_' + v)}</button>`).join(''); }
 function jn(o){ const x = SHORT[o.id]; return x ? x[LANG === 'en' ? 1 : 0] : pick(o, 'name'); }
 function pick(o, f){ return (LANG === 'en' && o[f + '_en']) ? o[f + '_en'] : o[f]; }
 
@@ -653,7 +700,7 @@ function applyLang(){
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
   $('logSearch').placeholder = t('search');
   $('pageT').textContent = t(TAB_T[CUR]);
-  setLogChips();
+  setLogChips(); renderTheme();
   $('pw').placeholder = t('pw'); $('oldPw').placeholder = t('pwOld'); $('newPw').placeholder = t('pwNew'); $('newPw2').placeholder = t('pwNew2');
 }
 function toggleLang(){
@@ -748,7 +795,7 @@ function problem(id, L){
   const s = String(L.summary || ''), set = (text, key) => ({ text, key }), job = (text, open) => ({ text, open });
   if (L.status === 'stopped') return job(t('fxStopped'), id);
   let m = s.match(/Missing script property: ([A-Z0-9_]+)/i);
-  if (m) return set(t('fxMissing', m[1]), m[1]);
+  if (m) return set(t('fxMissing', keyLabel(m[1])), m[1]);
   if (/QBO token refresh failed|invalid_grant|QBO 401/i.test(s)) return set(t('fxQbo'), 'QBO_REFRESH_TOKEN');
   if (id === 'meta' && /OAuthException|access token|token expired|HTTP 401/i.test(s)) return set(t('fxToken', t('nMeta')), 'META_TOKEN');
   if (id === 'bosta' && /Bosta 40[13]/.test(s)) return set(t('fxToken', t('nBosta')), 'BOSTA_API_KEY');
@@ -791,7 +838,7 @@ function call(fn, ...args){
   });
 }
 
-function showLogin(msg){ TOKEN=null; lsSet('qboTok', null); EDIT = null; $('modal').classList.add('hidden'); if (DLG) dlgDone(false); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('loginErr').textContent = msg||''; $('pw').focus(); }
+function showLogin(msg){ TOKEN=null; lsSet('qboTok', null); EDIT = null; $('modal').classList.add('hidden'); if (DLG) dlgDone(false); $('app').classList.add('hidden'); paintTheme(); $('login').classList.remove('hidden'); $('loginErr').textContent = msg||''; $('pw').focus(); }
 // رقم عشوائي للجهاز: محاولات دخول غلط من حد تاني مش بتقفل الدخول على جهاز دخل قبل كده. مش بيغني عن كلمة السر.
 function randHex(bytes){ return [...crypto.getRandomValues(new Uint8Array(bytes))].map(b => b.toString(16).padStart(2,'0')).join(''); }
 function deviceKey(){ let k = lsGet('qboDev'); if (!/^[0-9a-f]{32}$/.test(k || '')){ k = randHex(16); lsSet('qboDev', k); } return k; }
@@ -824,7 +871,7 @@ function openMore(){
   const row = (label, act) => `<button class="li" onclick="${act}"><span class="tx"><b>${esc(label)}</b></span><span class="chev"></span></button>`;
   const go = n => `closeModal();showTab('${n}')`;
   openModal(t('navMore'), '', '', `<div class="list">${row(t('tabConn'), go('conn'))}${row(t('tabSettings'), go('settings'))}${row(t('tabAccount'), go('account'))}</div>
-    <div class="list">${INSTALL_PROMPT ? row(t('install'), 'closeModal();installApp()') : ''}${row(t('otherLang'), 'closeModal();toggleLang()')}${row(t('signOut'), 'closeModal();logout()')}</div>`);
+    <div class="list">${INSTALL_PROMPT ? row(t('install'), 'closeModal();installApp()') : ''}${row(t('themeTitle') + ': ' + t('th_' + THEME), `setTheme('${{auto:'dark', dark:'light', light:'auto'}[THEME]}');openMore()`)}${row(t('otherLang'), 'closeModal();toggleLang()')}${row(t('signOut'), 'closeModal();logout()')}</div>`);
 }
 
 async function showTab(name){
@@ -832,6 +879,7 @@ async function showTab(name){
   if (leaving && SETTINGS){ const n = Object.keys(pendingChanges()).length; if (n && !await ask(t('unsavedLeave', n), {kind:'warn', title:t('dlgUnsaved'), ok:t('dlgLeave')})) return; }
   const moved = CUR !== name; CUR = name; navTab();
   $('app').dataset.tab = name; $('pageT').textContent = t(TAB_T[name]);
+  paintTheme();
   const inMore = ['conn','settings','account'].includes(name);
   document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.tab === name || (b.dataset.tab === 'more' && inMore); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   ['home','payroll','alex','conn','logs','settings','account'].forEach(n => $('tab-'+n).classList.toggle('hidden', n!==name));
@@ -859,26 +907,19 @@ function renderHome(){
   const bad = jobs.filter(j => isBad(j) && !j.hidden), hid = jobs.filter(j => isBad(j) && j.hidden);
   const activeSched = jobs.reduce((n, j) => n + j.triggers.filter(x => x.enabled).length, 0);
   const hidHtml = hid.length ? `<span class="badge">${t('hiddenN', hid.length)}</span><button class="sm ghost" onclick="showHidden()">${t('showHidden')}</button>` : '';
-  let h = '';
-  if (bad.length){
-    h += `<div class="alert"><h3>${t('alertTitle')}</h3>`;
-    bad.forEach(j => {
-      const p = problem(j.id, j.last);
-      const fix = p.key ? `<button class="sm pri" onclick="goSettings('${j.id}','${p.key}')">${t('fixNow')}</button>` : p.open ? `<button class="sm pri" onclick="openJob('${p.open}')">${t('openJob')}</button>` : '';
-      h += `<div class="item"><div><div class="hd">${pill(j.last.status)}<b>${esc(jn(j))}</b>${agoHtml(j.last.time)}</div><div class="s" dir="auto">${esc(p.text)}</div></div>
-      <div class="btns">${fix}<button class="sm" onclick="jobLogs('${j.id}')">${t('view')}</button>
-        <details class="hide-d"><summary>${t('hide')}</summary><div class="row"><button class="sm" onclick="hideAlert('${j.id}','done')">${t('alertDone')}</button><button class="sm" onclick="hideAlert('${j.id}','forget')">${t('alertForget')}</button></div><div class="badge">${t('alertHint')}</div></details></div></div>`;
-    });
-    h += (hidHtml ? `<div class="row">${hidHtml}</div>` : '') + `</div>`;
-  } else if (jobs.some(j => j.last)) h += `<div class="allok"><span class="pill ok">${t('allOk')}</span>${hidHtml}</div>`;
+  const good = jobs.filter(j => j.last && j.last.status === 'ok').length, never = jobs.filter(j => !j.last).length;
+  const arc = 2 * Math.PI * 31, allGood = good === jobs.length;
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><div><h2>${allGood ? t('allFine') : t('okOf', good, jobs.length)}</h2><small>${bad.length ? t('needN', bad.length) : never ? t('neverN', never) : t('allOk')}</small></div>
+    <svg class="ring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="31"/>${good ? `<circle class="v" cx="38" cy="38" r="31" stroke-dasharray="${(arc * good / jobs.length).toFixed(1)} 999" transform="rotate(-90 38 38)"/>` : ''}<text x="38" y="45" text-anchor="middle">${good}/${jobs.length}</text></svg></div>
+    <small>${t('schedN', activeSched)} · ${esc(t('startsOn', STATE.goLive || t('notSet')))}</small></div>`;
 
-  h += `<div class="kv"><h2 class="sub-h">${t('scripts')}</h2><span class="badge">${t('schedN', activeSched)} · ${esc(t('startsOn', STATE.goLive || t('notSet')))}</span></div><div class="list">`;
-  const rank = j => isBad(j) && !j.hidden ? order[j.last.status] : 2;
-  jobs.map((j, ji) => [j, ji]).sort((a, b) => rank(a[0]) - rank(b[0])).forEach(([j, ji]) => {
+  const jobRow = j => {
+      const ji = jobs.indexOf(j);
       const L = j.last;
       const line = L ? `${dayName(L.time)} ${clock(L.time)} · ${isBad(j) ? problem(j.id, L).text : human(L.summary)}` : t('none');
+      let h = '';
       h += `<details class="job" id="job-${j.id}" ${OPEN_JOB === j.id ? 'open' : ''} ontoggle="if(this.open)OPEN_JOB='${j.id}';else if(OPEN_JOB==='${j.id}')OPEN_JOB=''">
-        <summary class="li"><span class="dot ${L ? esc(L.status) : ''}"></span><span class="tx"><b>${esc(jn(j))}</b><small>${esc(line)}</small></span>${j.dry ? `<span class="drytag">${t('dry')}</span>` : ''}<span class="chev"></span></summary><div class="in">`;
+        <summary class="li">${tile(j.id, L ? esc(L.status) : '')}<span class="tx"><b>${esc(jn(j))}</b><small>${esc(line)}</small></span>${j.dry ? `<span class="drytag">${t('dry')}</span>` : ''}<span class="chev"></span></summary><div class="in">`;
       if (L) h += `<div class="last"><div class="meta">${pill(L.status)}${agoHtml(L.time)}<span>· ${esc(src(L.source))}</span></div><div class="s" dir="auto">${esc(human(L.summary))}</div></div>`;
       h += `<div class="sched">` + (j.triggers.length ? '' : `<div class="srow badge">${t('noAuto')}</div>`);
       j.triggers.forEach((tr, ti) => {
@@ -891,8 +932,20 @@ function renderHome(){
       const [main, ...more] = j.actions.map((a, ai) => [a, ai]).filter(([a]) => !a.dry);   // أزرار التجربة في الإعدادات
       h += btn(main, true) + `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>`;
       h += `<details class="more"><summary>${t('moreTools')}</summary><div class="desc">${esc(pick(j,'desc'))}</div>${more.length ? `<div class="acts">${more.map(x => btn(x)).join('')}</div>` : ''}</details></div></div></details>`;
-  });
-  h += `</div>`;
+      return h;
+  };
+  if (bad.length){
+    h += `<h2 class="sub-h">${t('needTitle')}</h2><div class="list">`;
+    bad.sort((a, b) => order[a.last.status] - order[b.last.status]).forEach(j => {
+      const p = problem(j.id, j.last);
+      const fix = p.key ? `<button class="sm pri" onclick="goSettings('${j.id}','${p.key}')">${t('fixNow')}</button>` : p.open ? `<button class="sm pri" onclick="openJob('${p.open}')">${t('openJob')}</button>` : '';
+      h += `<div class="prob">${jobRow(j)}<div class="probacts">${fix}<button class="sm" onclick="jobLogs('${j.id}')">${t('view')}</button>
+        <details class="hide-d"><summary>${t('hide')}</summary><div class="row"><button class="sm" onclick="hideAlert('${j.id}','done')">${t('alertDone')}</button><button class="sm" onclick="hideAlert('${j.id}','forget')">${t('alertForget')}</button></div><div class="badge">${t('alertHint')}</div></details></div></div>`;
+    });
+    h += `</div>`;
+  }
+  const rest = jobs.filter(j => !bad.includes(j));
+  if (rest.length) h += `<div class="kv"><h2 class="sub-h">${t(rest.every(j => j.last && j.last.status === 'ok') ? 'okTitle' : 'restTitle')}</h2><span>${hidHtml}</span></div><div class="list">${rest.map(jobRow).join('')}</div>`;
 
   if (STATE.others.length){
     h += `<h2 class="section-h">${t('othersTitle')}</h2><div class="card"><div class="desc">${t('othersDesc')}</div>`;
@@ -910,7 +963,7 @@ function agoHtml(time){
 }
 async function hideAlert(id, mode){
   const j = STATE.jobs.find(x => x.id === id);
-  document.querySelectorAll('.alert button').forEach(b => b.disabled = true);
+  document.querySelectorAll('.prob button').forEach(b => b.disabled = true);
   try{ STATE = await call('api_hideAlert', TOKEN, id, j.last.time, mode); toast(t('alertHid'), 2500, 'ok'); }
   catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 6000, 'err'); }
   renderHome();
@@ -1017,7 +1070,7 @@ function renderLogRows(){
   rows.forEach(r => { const d = String(r.time).slice(0, 10); if (!days.length || days[days.length - 1].d !== d) days.push({ d, rows: [] }); days[days.length - 1].rows.push(r); });
   $('logsBody').innerHTML = days.map(g => `<h2 class="sub-h">${esc(dayName(g.d))}</h2><div class="list">` + g.rows.map(r => {
     const sub = [clock(r.time), r.source === 'schedule' ? '' : r.source === 'manual' ? actionLabel(r.job, r.action) : src(r.source), isProblem(r) ? problem(r.job, r).text : human(r.summary)].filter(Boolean).join(' · ');
-    return `<button class="li" onclick="showLog('${esc(r.id)}')"><span class="dot ${esc(r.status)}"></span><span class="tx"><b>${esc(names[r.job]||r.job)}</b><small>${esc(sub)}</small></span>${r.status === 'ok' ? '<span class="chev"></span>' : pill(r.status)}</button>`;
+    return `<button class="li" onclick="showLog('${esc(r.id)}')">${tile(r.job, esc(r.status))}<span class="tx"><b>${esc(names[r.job]||r.job)}</b><small>${esc(sub)}</small></span>${r.status === 'ok' ? '<span class="chev"></span>' : pill(r.status)}</button>`;
   }).join('') + `</div>`).join('') + `<div class="badge">${t('shownOf', rows.length, rowsAll.length)}</div>`;
 }
 async function showLog(id){
@@ -1144,6 +1197,65 @@ const HELP = {
   QBO_ALEX_SHIPPING_ACCOUNT_ID:['حساب مصروف شحن مندوب إسكندرية. الفلوس بتروح حساب الصندوق اللي في إعدادات الرواتب.','Alexandria rider shipping expense account. Money goes to the cash box account set in Payroll.'],
   SHEET_ID:['شيت مشاكل المزامنة (فاضي = شيت أوامر الشراء).','Sheet for sync issues (empty = the purchase-order sheet).']
 };
+// اسم مفهوم لكل إعداد. الاسم التقني بيظهر صغير تحته
+const LABEL = {
+  GO_LIVE_DATE:['تاريخ البدء','Go-live date'],
+  QBO_CLIENT_ID:['معرّف تطبيق QuickBooks','QuickBooks app ID'],
+  QBO_CLIENT_SECRET:['سر تطبيق QuickBooks','QuickBooks app secret'],
+  QBO_REFRESH_TOKEN:['رمز ربط QuickBooks','QuickBooks connection token'],
+  QBO_REALM_ID:['رقم الشركة في QuickBooks','QuickBooks company ID'],
+  QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID:['الأموال غير المودعة','Undeposited funds'],
+  SHOP:['دومين متجر شوبيفاي','Shopify store domain'],
+  CLIENT_ID:['معرّف تطبيق شوبيفاي','Shopify app ID'],
+  CLIENT_SECRET:['سر تطبيق شوبيفاي','Shopify app secret'],
+  WEBAPP_URL:['رابط السيرفر','Server URL'],
+  SPREAD_SHEET_ID:['شيت أوامر الشراء','Purchase-order sheet'],
+  QBO_INVENTORY_ASSET_ACCOUNT_ID:['حساب المخزون','Inventory asset'],
+  QBO_INVENTORY_OFFSET_ACCOUNT_ID:['حساب مقابل المخزون','Inventory offset'],
+  SPREAD_SHEET_ID2:['شيت إعلانات جوجل','Google Ads sheet'],
+  QBO_GADS_EXPENSE_ACCOUNT_ID:['مصروف إعلانات جوجل','Google Ads expense'],
+  QBO_GADS_CLEARING_ACCOUNT_ID:['حساب جوجل الوسيط','Google Ads clearing'],
+  QBO_META_PAYMENT_ACCOUNT_ID:['الحساب اللي بيندفع منه','Payment account'],
+  META_AD_ACCOUNT_ID:['رقم الحساب الإعلاني','Ad account number'],
+  META_TOKEN:['توكن ميتا','Meta token'],
+  QBO_META_CLEARING_ACCOUNT_ID:['حساب ميتا الوسيط','Meta clearing'],
+  QBO_META_EXPENSE_ACCOUNT_ID:['مصروف إعلانات ميتا','Meta ads expense'],
+  BOSTA_API_KEY:['مفتاح بوسطة','Bosta key'],
+  BOSTA_AUTH_HEADER_NAME:['اسم هيدر المفتاح','Key header name'],
+  BOSTA_WEBHOOK_TOKEN:['كلمة سر الويب هوك','Webhook secret'],
+  BOSTA_FEES_URL:['رابط حركات المحفظة','Wallet transactions URL'],
+  BOSTA_PAYOUT_ORDERS_URL:['رابط أوردرات التحويل','Payout orders URL'],
+  BOSTA_PAYOUT_START_DATE:['أول تاريخ تحويل','First payout date'],
+  QBO_BOSTA_CLEARING_ACCOUNT_ID:['حساب بوسطة الوسيط','Bosta clearing'],
+  QBO_BOSTA_FEES_ACCOUNT_ID:['مصروف رسوم بوسطة','Bosta fees'],
+  QBO_BOSTA_CREDITS_ACCOUNT_ID:['حساب كريدت بوسطة','Bosta credits'],
+  KASHIER_API_KEY:['توكن كاشير','Kashier token'],
+  KASHIER_AUTH_HEADER:['اسم هيدر التوكن','Token header name'],
+  KASHIER_API_URL:['رابط التحويلات','Payouts URL'],
+  KASHIER_SETTLEMENTS_URL:['رابط التسويات','Settlements URL'],
+  KASHIER_PAYMENTS_URL:['رابط المدفوعات','Payments URL'],
+  KASHIER_PAYOUT_START_DATE:['أول تاريخ تحويل','First payout date'],
+  KASHIER_QBO_CLEARING_ACC_ID:['حساب كاشير الوسيط','Kashier clearing'],
+  KASHIER_FEES_ACC_ID:['مصروف رسوم كاشير','Kashier fees'],
+  KASHIER_LOGIN_URL:['رابط الدخول (اختياري)','Login URL (optional)'],
+  KASHIER_LOGIN_BODY:['بيانات الدخول (اختياري)','Login body (optional)'],
+  KASHIER_TOKEN_FIELD:['مكان التوكن في الرد (اختياري)','Token field (optional)'],
+  QBO_INCOME_ACCOUNT_ID:['إيراد المنتجات','Product income'],
+  QBO_EXPENSE_ACCOUNT_ID:['تكلفة المبيعات','Cost of goods sold'],
+  QBO_ASSET_ACCOUNT_ID:['مخزون المنتجات الجديدة','Inventory for new products'],
+  QBO_INV_START_DATE:['تاريخ بداية المخزون','Inventory start date'],
+  SHEET_ID:['شيت مشاكل المزامنة','Sync issues sheet'],
+  QBO_RENT_EXPENSE_ACCOUNT_ID:['مصروف الإيجار','Rent expense'],
+  QBO_SALARY_EXPENSE_ACCOUNT_ID:['مصروف الرواتب','Salaries expense'],
+  QBO_CASH_ACCOUNT_ID:['الصندوق','Cash box'],
+  QBO_BANK_ACCOUNT_ID:['البنك','Bank'],
+  QBO_PENALTIES_ACCOUNT_ID:['الجزاءات','Penalties'],
+  QBO_ADVANCES_ACCOUNT_ID:['سلف الموظفين','Employee advances'],
+  ALEX_SHEET_ID:['شيت مندوب إسكندرية','Alexandria rider sheet'],
+  ALEX_TAB:['اسم التاب','Tab name'],
+  QBO_ALEX_SHIPPING_ACCOUNT_ID:['مصروف شحن المندوب','Rider shipping expense']
+};
+function keyLabel(k){ const x = LABEL[k]; return x ? x[LANG === 'en' ? 1 : 0] : k; }
 function helpFor(k){ const h = HELP[k]; return h ? h[LANG === 'en' ? 1 : 0] : ''; }
 
 function pendingChanges(){
@@ -1157,7 +1269,7 @@ function pendingChanges(){
 }
 function updatePending(){
   const ch = pendingChanges(), n = Object.keys(ch).length;
-  $('savebar').classList.toggle('hidden', !n); $('saveInfo').textContent = t('unsavedN', n);
+  $('savebar').classList.toggle('hidden', !n); $('saveInfo').textContent = t('unsavedN', n); $('saveBtn').textContent = t(Object.keys(ch).some(connOf) ? 'saveTest' : 'saveChanges');
   document.querySelectorAll('#settingsBody .prop').forEach(row => {
     const el = row.querySelector('[data-k]'); row.classList.toggle('changed', !!(el && el.dataset.k in ch));
   });
@@ -1166,8 +1278,9 @@ function updatePending(){
 }
 
 function propRow(p, canDelete){
-  const hint = helpFor(p.key);
-  return `<div class="prop"><div class="kcell"><div class="key">${esc(p.key)}</div>${hint?`<div class="hint">${esc(hint)}</div>`:''}</div>${propInput(p)}<div>${canDelete?`<button class="sm danger" onclick="delProp('${esc(p.key)}')">${t('del')}</button>`:(p.set?'':`<span class="badge">${t('empty')}</span>`)}</div></div>`;
+  const hint = helpFor(p.key), bad = (STATE ? STATE.jobs : []).some(j => j.last && ['error','warn','stopped'].includes(j.last.status) && problem(j.id, j.last).key === p.key);
+  const flag = bad ? `<span class="pill error">${t('rejected')}</span>` : p.type === 'secret' && p.set ? `<span class="pill ok">${t('saved')}</span>` : '';
+  return `<div class="prop"><div class="kcell">${LABEL[p.key] ? `<div class="lab">${esc(keyLabel(p.key))}${flag}</div>` : ''}<div class="key">${esc(p.key)}</div>${hint?`<div class="hint">${esc(hint)}</div>`:''}</div>${propInput(p)}<div>${canDelete?`<button class="sm danger" onclick="delProp('${esc(p.key)}')">${t('del')}</button>`:(p.set?'':`<span class="badge">${t('empty')}</span>`)}</div></div>`;
 }
 // وضع التجربة: السيرفر بيقول شغال ولا لأ (p.dry). بيتحفظ فوراً ومش بيلمس باقي التعديلات اللي لسه متحفظتش
 const dryProps = () => SETTINGS.sections.flatMap(s => s.items.filter(p => p.type === 'bool').map(p => ({ s, p })));
@@ -1206,12 +1319,32 @@ async function copyHook(){
   el.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
   toast(ok ? t('copied') : t('copyManual'), 3500, ok ? 'ok' : '');
 }
+// بيانات الاتصال الأول، وبعدها حسابات QuickBooks
+function propGroups(items){
+  const acc = items.filter(p => p.type === 'account'), conn = items.filter(p => p.type !== 'account' && p.type !== 'bool'), rows = a => a.map(p => propRow(p, false)).join('');
+  return acc.length && conn.length ? `<h3 class="sub-h">${t('grpConn')}</h3>${rows(conn)}<h3 class="sub-h">${t('grpAcc')}</h3>${rows(acc)}` : rows(items.filter(p => p.type !== 'bool'));
+}
+// الإعداد ده تبع أنهي اتصال (نفس أرقام api_healthCheck)
+function connOf(k){
+  return /^QBO_(CLIENT|REFRESH|REALM)/.test(k) ? 'qbo' : /^(SHOP|CLIENT_ID|CLIENT_SECRET)$/.test(k) ? 'shopify' : /^META_(TOKEN|AD_ACCOUNT)/.test(k) ? 'meta'
+    : /^BOSTA_(API|AUTH|FEES)/.test(k) ? 'bosta' : /^KASHIER_(API|AUTH|LOGIN|TOKEN)/.test(k) ? 'kashier' : '';
+}
+async function testSaved(keys){
+  const ids = [...new Set(keys.map(connOf).filter(Boolean))]; if (!ids.length || HEALTH_RUNNING) return;
+  HEALTH_RUNNING = true; toast(t('testingC'), 0);
+  try{
+    const H = await call('api_healthCheck', TOKEN); if (STATE) STATE.health = H;
+    const c = H.checks.filter(x => ids.includes(x.id)), bad = c.filter(x => x.status !== 'ok');
+    toast((bad.length ? bad.map(x => t('testBad', pick(x, 'name'), pick(x, 'fix') || x.msg)) : c.map(x => t('testOk', pick(x, 'name')))).join(' · '), bad.length ? 12000 : 5000, bad.length ? 'err' : 'ok');
+  }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
+  finally{ HEALTH_RUNNING = false; if (STATE) renderConn(); }
+}
 function renderSettings(){
   let h = '';
   const open = new Set([...document.querySelectorAll('#settingsBody .sect[open]')].map(d => d.id));
-  const sect = (id, title, body) => `<details class="card sect" id="sec-${esc(id)}" ${open.has('sec-' + id)?'open':''}><summary>${esc(title)}</summary><div class="in">${body}`;
+  const sect = (id, title, body) => `<details class="card sect" id="sec-${esc(id)}" ${open.has('sec-' + id)?'open':''}><summary>${tile(ICON[id] ? id : 'shared')}${esc(title)}</summary><div class="in">${body}`;
   h += `<div class="card" id="sec-dry"><h3>${t('dryTitle')}</h3><div id="dryBody" style="display:grid;gap:10px">${dryHtml()}</div></div>`;
-  SETTINGS.sections.forEach(s => { h += sect(s.id, jn(s), s.items.filter(p => p.type !== 'bool').map(p => propRow(p,false)).join('') + (s.webhook != null ? hookRow(s.webhook) : '')) + `</div></details>`; });
+  SETTINGS.sections.forEach(s => { h += sect(s.id, jn(s), propGroups(s.items) + (s.webhook != null ? hookRow(s.webhook) : '')) + `</div></details>`; });
   h += sect('others', t('othersProps'), SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`);
   h += `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div></div></details>`;
   h += `<div class="badge">${t('stateNote', SETTINGS.stateCount)}</div>`;
@@ -1222,8 +1355,8 @@ async function saveSettings(){
   const ch = pendingChanges();
   const keys = Object.keys(ch);
   if (!keys.length){ toast(t('noChanges')); return; }
-  if (!await ask(t('saveConfirm', keys.length, keys.join('\n')), {title:t('dlgSave'), ok:t('dlgSaveOk')})) return;
-  try{ const r = await call('api_saveSettings', TOKEN, ch); toast(t('savedN', r.saved), 3500, 'ok'); loadSettings(); }
+  if (!await ask(t('saveConfirm', keys.length, keys.map(keyLabel).join('\n')), {title:t('dlgSave'), ok:t('dlgSaveOk')})) return;
+  try{ const r = await call('api_saveSettings', TOKEN, ch); toast(t('savedN', r.saved), 3500, 'ok'); await loadSettings(); testSaved(keys); }
   catch(e){ toast(errMsg(e), 6000, 'err'); }
 }
 async function addProp(){
@@ -1299,15 +1432,16 @@ function renderPayroll(){
 
   const monthly = items.filter(it => it.recurrence === 'monthly' && it.amount > 0), done = monthly.filter(it => paid[it.id]).length;
   const left = monthly.filter(it => !paid[it.id]).reduce((n, it) => n + Number(it.amount || 0) - payDed(it), 0);
-  let h = items.length ? `<div class="card paysum"><div class="kv"><span class="badge">${t('payLeft')}${P.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</span><span class="badge">${t('payDone', done, monthly.length)}</span></div>
-    <div class="big">${fmt(left)}</div><div class="pbar"><i style="width:${monthly.length ? Math.round(done / monthly.length * 100) : 0}%"></i></div></div>` : `<div class="card">${t('payEmpty')}</div>`;
+  $('paySum').innerHTML = items.length ? `<div class="paysum"><div class="kv"><span class="badge">${t('payLeft')}${P.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</span><span class="badge">${t('payDone', done, monthly.length)}</span></div>
+    <div class="big">${fmt(left)}</div><div class="pbar"><i style="width:${monthly.length ? Math.round(done / monthly.length * 100) : 0}%"></i></div></div>` : '';
+  let h = items.length ? '' : `<div class="card">${t('payEmpty')}</div>`;
   [['salary','salaries'],['rent','rents']].forEach(([type, title]) => {
     const list = items.map((it, i) => [it, i]).filter(([it]) => it.type === type); if (!list.length) return;
     h += `<h2 class="sub-h">${t(title)}</h2><div class="list">` + list.map(([it, i]) => {
       const d = payDed(it), isPaid = paid[it.id];
       const sub = [d && !isPaid ? t('dedOf', t(it.deduction.kind === 'advance' ? 'dedAdvance' : 'dedPenalty'), fmt(d)) : t('fromX', t(it.payFrom === 'bank' ? 'accBank' : 'accCash')),
         isPaid ? '' : it.recurrence === 'monthly' ? t('dueOn', it.day) : t('manualOnly')].filter(Boolean).join(' · ');
-      return `<div class="li"><button class="li" style="padding:0;flex:1;width:auto;min-width:0;min-height:44px" onclick="paySheet(${i})"><span class="tx"><b dir="auto">${esc(it.name)}</b><small>${esc(sub)}</small></span><span class="amt">${fmt(isPaid ? it.amount : it.amount - d)}</span></button>` +
+      return `<div class="li"><button class="li" style="padding:0;flex:1;width:auto;min-width:0;min-height:44px" onclick="paySheet(${i})">${type === 'rent' ? tile('rent') : tile([...String(it.name).trim()][0] || '؟')}<span class="tx"><b dir="auto">${esc(it.name)}</b><small>${esc(sub)}</small></span><span class="amt">${fmt(isPaid ? it.amount : it.amount - d)}</span></button>` +
         (isPaid ? `<span class="pill ok">${t('paid')}</span>` : `<button class="pri go ${P.dry ? '' : 'qbpost'}" onclick="paySheet(${i})" aria-label="${esc(t('payNow') + ' ' + it.name)}">${t('payNow')}</button>`) + `</div>`;
     }).join('') + `</div>`;
   });
@@ -1429,12 +1563,35 @@ async function payPreview(){
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ RUNNING = false; }
 }
+// نتيجة الدفع من السيرفر. التجربة أو الفشل أو أي رد ناقص بيرجّع null ويظهر بالتفاصيل العادية
+function paidResult(r){
+  if (r.status !== 'ok') return null;
+  let o; try{ o = JSON.parse(r.summary); }catch(e){ return null; }
+  return o && o.qboId && Number(o.net) >= 0 ? { id: String(o.qboId), net: Number(o.net), ded: Number(o.deduction) || 0 } : null;
+}
+let RCPT = '';
+function payReceipt(it, period, o){
+  const paid = payPaid(), P = PAYROLL.items;
+  const next = period === payPeriodSel() ? ['salary','rent'].flatMap(k => P.filter(x => x.type === k)).find(x => x.recurrence === 'monthly' && x.amount > 0 && !paid[x.id]) : null;
+  RCPT = t('rcpt', it.name, monthName(period), fmt(o.net + o.ded), o.ded ? fmt(o.ded) : '', fmt(o.net));
+  openModal(t('payOk'), '', '', `<div class="done"><div class="tick">${svg('check')}</div><div class="badge" dir="auto">${esc(it.name)} · ${esc(monthName(period))}</div>
+    <div class="card" style="gap:8px;padding:14px;box-shadow:none"><div class="kv"><span>${t('payGross')}</span><b>${fmt(o.net + o.ded)}</b></div>${o.ded ? `<div class="kv"><span>${t('stmtDed')}</span><b><bdi dir="ltr">−${fmt(o.ded)}</bdi></b></div>` : ''}
+      <div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('net')}</b><b style="font-size:24px">${fmt(o.net)}</b></div><div class="kv badge"><span>${t('qbEntry')}</span><span>${esc(o.id)}</span></div></div>
+    ${next ? `<button class="pri bigbtn" onclick="paySheet(${P.indexOf(next)})">${esc(t('nextPay', next.name))}</button>` : ''}<div class="sheet-acts"><button onclick="sendReceipt()">${t('sendRcpt')}</button><button onclick="closeModal()">${t('backList')}</button></div></div>`);
+}
+// قايمة المشاركة بتاعة الموبايل، ولو مش موجودة بيتنسخ
+async function sendReceipt(){
+  if (navigator.share){ try{ await navigator.share({ text: RCPT }); return; }catch(e){ if (e && e.name === 'AbortError') return; } }
+  try{ await navigator.clipboard.writeText(RCPT); toast(t('copied'), 3500, 'ok'); }catch(e){ toast(t('copyManual')); }
+}
 async function payNow(id, period){
   if (RUNNING){ toast(t('busy')); return; }
   const it = PAYROLL.items.find(x => x.id === id); if (!it) return;
   RUNNING = true; document.querySelectorAll('#mBody button').forEach(b => b.disabled = true); toast(t('runningToast', it.name), 0);
   try{ const r = await call('api_payrollPay', TOKEN, id, period); PAYROLL = r.state; renderPayroll();
-       toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs')); openModal(it.name, `${pill(r.status)} ${esc(human(r.summary))}`, r.log); }
+       const o = paidResult(r);
+       if (o){ $('toast').classList.add('hidden'); payReceipt(it, period, o); }
+       else { toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs')); openModal(it.name, `${pill(r.status)} ${esc(human(r.summary))}`, r.log); } }
   catch(e){ if (errMsg(e) !== 'AUTH'){ closeModal(); toast(errMsg(e), 8000, 'err'); loadPayroll(); } }   // الدفع ممكن يكون اتسجل والرد ضاع: نعرض الحالة من السيرفر
   finally{ RUNNING = false; }
 }
@@ -1453,7 +1610,7 @@ function renderAlex(){
   const ready = b && !b.postedId && !b.problems.length && !A.missing.length;
   const btn = $('alexPostBtn'); btn.disabled = !ready; btn.classList.toggle('qbpost', !A.dry);
   let h = '';
-  if (A.missing.length) h += `<div class="warnbox">${esc(t('alexMissing', A.missing.join('، ')))} <button class="sm" onclick="goSettings('alex')">${t('openPaySettings')}</button></div>`;
+  if (A.missing.length) h += `<div class="warnbox">${esc(t('alexMissing', A.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('alex')">${t('openPaySettings')}</button></div>`;
   if (A.batchError) h += `<div class="card"><div class="err">${esc(A.batchError)}</div></div>`;
   if (b){
     h += `<div class="card" style="display:grid;gap:12px"><div class="card-h"><h3>${t('alexBatch')}</h3>${b.postedId ? `<span class="pill">QBO ${esc(b.postedId)}</span>` : b.problems.length ? `<span class="pill error">!</span>` : A.missing.length ? `<span class="pill warn">!</span>` : `<span class="pill ok">${t('alexReady')}</span>`}</div>`;
