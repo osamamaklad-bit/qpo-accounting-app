@@ -5,6 +5,7 @@
  *   مدين  QBO_META_EXPENSE_ACCOUNT_ID   (مصروف إعلانات ميتا)
  *   دائن  QBO_META_CLEARING_ACCOUNT_ID  (ميتا وسيط = المستحق لميتا)
  * الدفع لميتا (كارت البنك) بيدخل من الـ bank feed في QBO ويتطابق على حساب ميتا الوسيط.
+ * لو ميتا عدّلت مصروف يوم اترحّل (الفرق جنيه أو أكتر) بيظهر تحذير لحد ما القيد يتعدّل في QBO. القيد نفسه مش بيتغير لوحده.
  * الأمان: META_DAYS_PROCESSED + فحص رقم المستند META-yyyy-MM-dd في QBO + GO_LIVE_DATE.
  * ============================================================ */
 function metaSpendSync(dryRun) {
@@ -35,15 +36,20 @@ function metaSpendSync(dryRun) {
   }
   rows.sort(function (a, b) { return a.date_start < b.date_start ? -1 : 1; });
 
+  // القيود بتترحّل بعملة الشركة من غير تحويل، فحساب إعلاني بعملة تانية هينزل بأرقام غلط
+  const other = rows.filter(function (x) { return x.account_currency && x.account_currency !== APP.CURRENCY; })[0];
+  if (other) throw new Error('عملة حساب ميتا ' + other.account_currency + ' مش ' + APP.CURRENCY + ': مفيش حاجة اترحّلت. / Meta account currency is not ' + APP.CURRENCY);
+
+  const amounts = JSON.parse(p.getProperty('META_DAY_AMOUNTS') || '{}');   // اللي اترحّل لكل يوم، عشان نقارنه بأي تعديل من ميتا
   const done = JSON.parse(p.getProperty('META_DAYS_PROCESSED') || '[]');
-  const sum = { dryRun: !!dryRun, days: rows.length, posted: 0, pending: 0, done: 0, beforeGoLive: 0, total: 0, currency: '' };
+  const sum = { dryRun: !!dryRun, days: rows.length, posted: 0, pending: 0, done: 0, beforeGoLive: 0, total: 0, currency: '', changed: [] };
   for (let i = 0; i < rows.length; i++) {
     if (Date.now() - t0 > 270000) { out_('WARN', 'WARN: وقف قبل حد الوقت، شغّله تاني يكمّل.'); break; }
     const day = rows[i].date_start, amt = Math.round(Number(rows[i].spend || 0) * 100) / 100;
     sum.currency = rows[i].account_currency || sum.currency;
-    if (!amt || day >= today) continue;
+    if (day >= today || (!amt && !amounts[day])) continue;
     let state;
-    if (done.indexOf(day) > -1) { state = 'DONE'; sum.done++; }
+    if (done.indexOf(day) > -1) { state = 'DONE'; sum.done++; metaCheckChanged_(day, amt, amounts, sum.changed); }
     else if (beforeGoLive_(day)) { state = 'before GO_LIVE_DATE'; sum.beforeGoLive++; }
     else { state = dryRun ? 'NEW' : 'POST'; sum.pending++; sum.total = Math.round((sum.total + amt) * 100) / 100; }
     out_('', day + ' | ' + amt + ' ' + (rows[i].account_currency || '') + ' | ' + state);
@@ -54,11 +60,24 @@ function metaSpendSync(dryRun) {
       Line: [metaLine_('Debit', amt, exp, desc), metaLine_('Credit', amt, clr, desc)] };
     qboPost_('journalentry', je);   // بيتأكد الأول إن رقم المستند مش موجود في QBO
     done.push(day);
+    amounts[day] = amt;
     p.setProperty('META_DAYS_PROCESSED', fitJson_(done.slice(-120)));
+    p.setProperty('META_DAY_AMOUNTS', fitJson_(amounts));
     sum.posted++;
   }
+  if (!sum.changed.length) delete sum.changed;
+  if (!dryRun) p.setProperty('META_DAY_AMOUNTS', fitJson_(amounts));
   if (goLive_()) out_('', 'GO_LIVE_DATE ' + goLive_() + ': الأيام قبله مش بتترحّل');
   return sum;
+}
+// ميتا ممكن تعدّل مصروف يوم قديم. لو القيد في QBO اتعدّل للرقم الجديد، التحذير بيختفي لوحده.
+function metaCheckChanged_(day, amt, amounts, changed) {
+  if (amounts[day] === undefined || Math.abs(amounts[day] - amt) < 1) return;
+  const je = qboFindByDoc_('journalentry', 'META-' + day)[0];
+  const booked = je ? Number(je.TotalAmt) || qboPayloadTotal_('journalentry', je) : 0;
+  if (Math.abs(booked - amt) < 1) { amounts[day] = amt; return; }
+  changed.push({ day: day, booked: booked, now: amt });
+  out_('WARN', 'WARN: ميتا عدّلت مصروف ' + day + ': المسجل في QBO ' + booked + ' والرقم الجديد ' + amt + '. عدّل القيد META-' + day + ' في QuickBooks.');
 }
 function metaSpendDry()  { return metaSpendSync(true); }
 function metaSpendPost() { return metaSpendSync(dryRun_('META_DRY_RUN')); }

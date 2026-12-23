@@ -269,11 +269,11 @@ test('Meta: dry run posts nothing', () => {
 function poApp(props) {   // تحويل واحد مستلم، ومورد وصنف موجودين في QBO
   const a = app({ props: Object.assign({ PROCESSED: '[]' }, props) }), posts = [];
   a.run(`getShopifyToken_ = () => 't'; getSuppliersByTransfer_ = () => ({ T: 'Sup' }); getReceivedTransfers_ = () => [{ id: 'T', name: '#T1' }];
-    getOlderReceivedTransfers_ = () => []; getTransferItems_ = () => [{ title: 'P', sku: 'S', qty: 2, cost: 5 }];
+    getOlderReceivedTransfers_ = () => []; getTransferItems_ = () => [{ title: 'P', sku: 'S', qty: 2, cost: 5 }]; getTransferReceivedDay_ = () => '2027-01-08';
     qboQuery_ = (p, t, q) => /from Vendor/.test(q) ? { Vendor: [{ Id: '1' }] } : /from Item/.test(q) ? { Item: [{ Id: '7' }] } : {};`);
   const cells = []; a.g.SpreadsheetApp = { flush() {}, openById: () => ({ getSheetByName: () => ({ clearContents() {}, getRange: () => ({ setValues: v => cells.push(v) }) }) }) };
-  a.g.UrlFetchApp.fetch = (u, o) => { posts.push(u); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ Bill: { TxnDate: '2027-01-10', TotalAmt: 10 } }) }; };
-  return Object.assign(a, { posts, cells });
+  a.g.UrlFetchApp.fetch = (u, o) => { posts.push(u); a.bodies.push(JSON.parse(o.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ Bill: { TxnDate: '2027-01-10', TotalAmt: 10 } }) }; };
+  return Object.assign(a, { posts, cells, bodies: [] });
 }
 test('purchase orders: dry run creates no bill, writes no sheet and leaves the transfer for later', () => {
   const a = poApp({ PO_DRY_RUN: 'true' }), r = a.g.dailyRun();
@@ -285,6 +285,108 @@ test('purchase orders: before go-live the test button marks nothing, the real ru
   const a = poApp({ PO_DRY_RUN: 'true', GO_LIVE_DATE: '2027-02-01' });
   a.g.poDry(); assert.equal(a.props.PROCESSED, '[]');
   a.g.dailyRun(); assert.equal(a.props.PROCESSED, '["T"]'); assert.equal(a.posts.length, 0);
+});
+test('purchase orders: the bill is dated the day the goods were received', () => {
+  const a = poApp(); a.g.dailyRun();
+  assert.equal(a.bodies[0].TxnDate, '2027-01-08');
+  const b = app({ shopify: () => ({ inventoryTransfer: { shipments: { nodes: [{ dateReceived: '2027-01-03T10:00:00Z' }, { dateReceived: null }, { dateReceived: '2027-01-05T10:00:00Z' }] } } }) });
+  assert.equal(b.run(`getTransferReceivedDay_(${P}, 't', 'id')`), '2027-01-05');
+});
+test('purchase orders: an item without a cost stops the bill and is named', () => {
+  const a = poApp(); a.run("getTransferItems_ = () => [{ title: 'P', sku: 'S', qty: 2, cost: 5 }, { title: 'Food', sku: 'F1', qty: 1, cost: 0 }]");
+  const r = a.g.dailyRun();
+  assert.match(r.failed[0].error, /Food \[F1\]/); assert.equal(a.posts.length, 0); assert.equal(a.props.PROCESSED, '[]');
+  assert.match(ui()(`problem('po', ${JSON.stringify({ status: 'error', summary: JSON.stringify(r) })}).text`), /Food \[F1\]/);
+});
+test('purchase orders: goods received before go-live but read after it get no bill and are reported', () => {
+  const a = poApp({ GO_LIVE_DATE: '2027-01-09' }), r = a.g.api_runAction('tok', 'po', 'dailyRun');
+  assert.equal(r.status, 'warn'); assert.match(r.summary, /oldReceived.*#T1/); assert.equal(a.posts.length, 0); assert.equal(a.props.PROCESSED, '["T"]');
+});
+
+/* ---------- بوسطة وكاشير وميتا ---------- */
+const BOSTA = { QBO_BOSTA_CLEARING_ACCOUNT_ID: 'C', QBO_BOSTA_FEES_ACCOUNT_ID: 'F', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: 'U', BOSTA_DRY_RUN: 'false', BOSTA_PAYOUT_START_DATE: '2027-01-01' };
+const bostaJe = (amount, extras) => { const a = app({ props: BOSTA });
+  a.g.x = [{ transaction_id: 'P1', transaction_date: '2027-01-05T10', amount }, extras, [{ tracking_number: 'T', cash_collected: 500, bosta_fees: 50 }]];
+  return a.run('buildBostaPayoutJournal_(x[0], x[1], x[2])').Line.map(l => [l.JournalEntryLineDetail.PostingType, l.JournalEntryLineDetail.AccountRef.value, l.Amount]); };
+test('Bosta: a pickup fee is posted only when it explains the payout exactly', () => {
+  const fee = amount => [{ transaction_id: 'X', category: 13, amount }];
+  assert.equal(bostaJe(450, []).length, 3);
+  assert.deepEqual(Array.from(bostaJe(420, fee(30)).pop()), ['Debit', 'F', 30]);
+  assert.deepEqual(Array.from(bostaJe(420, fee(-30)).pop()), ['Debit', 'F', 30]);
+  assert.equal(bostaJe(450, fee(30)).length, 3);                                  // متوازن من غيرها
+  assert.throws(() => bostaJe(420, fee(25)), /category 13\) = 25/);
+  assert.throws(() => bostaJe(480, fee(30)), /does not match/);                    // التحويل أكبر: مش رسم
+  assert.throws(() => bostaJe(420, fee(undefined)), /does not match/);
+});
+test('Bosta: the oldest payout read is reported, not skipped silently', () => {
+  const run = (day, props) => { const a = app({ props: Object.assign({}, BOSTA, props) });
+    a.g.x = [{ category: 2, transaction_id: 'P1', transaction_date: day + 'T10', amount: 450 }]; a.run('fetchBostaTransactions_ = () => x');
+    return a.run('syncBostaPayouts_()').results; };
+  assert.match(run('2027-01-05')[0].error, /P1/);
+  assert.equal(run('2026-12-30').length, 0); assert.equal(run('2027-01-05', { BOSTA_PAYOUT_P1: '9' }).length, 0);
+});
+test('Kashier: the oldest payout read is reported, not skipped silently', () => {
+  const a = app({ props: { KASHIER_PAYOUT_START_DATE: '2027-01-01', KASHIER_API_URL: 'pay', KASHIER_SETTLEMENTS_URL: 's', KASHIER_PAYMENTS_URL: 'https://k/p' } });
+  a.g.x = [{ operation: 'payout', isReflected: true, originReference: 'BT-1', valueDate: '2027-01-05T10:00:00Z', amount: 5, originalAmount: 5 }];
+  a.run("kashierFetchList_ = u => u === 'pay' ? x : []");
+  assert.match(a.run('kashierSyncPayouts_()').results[0].error, /BT-1/);
+});
+function metaApp(row) {
+  const a = app({ props: { META_AD_ACCOUNT_ID: '1', META_TOKEN: 't', QBO_META_EXPENSE_ACCOUNT_ID: '1', QBO_META_CLEARING_ACCOUNT_ID: '2' } }), old = a.g.UrlFetchApp.fetch;
+  a.row = Object.assign({ date_start: '2027-01-05', spend: '70', account_currency: 'EGP' }, row);
+  a.g.UrlFetchApp.fetch = (u, o) => /facebook/.test(u) ? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ data: [a.row] }) } : old(u, o);
+  return a;
+}
+test('Meta: another currency stops before posting', () => {
+  const a = metaApp({ account_currency: 'USD' });
+  assert.throws(() => a.g.metaSpendPost(), /USD/); assert.equal(a.journals.length, 0);
+});
+test('Meta: a changed day warns until the QuickBooks entry is corrected', () => {
+  const a = metaApp(); a.g.metaSpendPost(); assert.equal(a.g.metaSpendPost().changed, undefined);
+  a.row.spend = '70.5'; assert.equal(a.g.metaSpendPost().changed, undefined);
+  a.row.spend = '90';
+  const r = a.g.api_runAction('tok', 'meta', 'metaSpendPost');
+  assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /اتعدّل في ميتا/);
+  assert.equal(a.g.metaSpendPost().changed[0].booked, 70); assert.equal(a.journals.length, 1);
+  a.journals[0].Line.forEach(l => { l.Amount = 90; });
+  assert.equal(a.g.metaSpendPost().changed, undefined); assert.equal(JSON.parse(a.props.META_DAY_AMOUNTS)['2027-01-05'], 90);
+});
+
+/* ---------- المواعيد وفحص الاتصالات ---------- */
+function trigApp(fns, props) {
+  const a = app({ props }); a.trg = fns.slice();
+  const b = fn => { const o = { timeBased: () => o, everyDays: () => o, atHour: () => o, inTimezone: () => o, create: () => { a.trg.push(fn); } }; return o; };
+  a.g.ScriptApp = { getProjectTriggers: () => a.trg.map(fn => ({ fn, getHandlerFunction: () => fn, getUniqueId: () => fn, getEventType: () => 'CLOCK' })),
+    newTrigger: b, deleteTrigger: x => { a.trg = a.trg.filter(f => f !== x.fn); } };
+  a.job = (s, id) => (s || a.g.api_state('tok')).jobs.find(j => j.id === id);
+  return a;
+}
+test('a daily schedule that stopped running is reported', () => {
+  const a = trigApp(['cron_gads'], { APP_LAST_gads: '{"time":"2027-01-10 09:00:00","status":"ok","summary":"x"}' });
+  assert.equal(a.job(null, 'gads').last.status, 'ok');                 // أول مرة: العد بيبدأ دلوقتي
+  a.now = new Date('2027-01-11T11:00:00Z'); assert.equal(a.job(null, 'gads').last.status, 'ok');
+  a.now = new Date('2027-01-11T13:00:00Z'); const L = a.job(null, 'gads').last; assert.equal(L.status, 'late');
+  assert.equal(a.job(null, 'meta').last, null);                       // موعده مقفول
+  assert.match(ui()(`problem('gads', ${JSON.stringify(L)}).text`), /متشتغلش/);
+  assert.equal(a.job(a.g.api_hideAlert('tok', 'gads', L.time, 'done'), 'gads').hidden, true);
+  a.now = new Date('2027-01-12T13:00:00Z'); assert.equal(a.job(null, 'gads').hidden, false);   // لسه واقف: يظهر تاني يوم
+  a.run('gadsSync50Post = () => "x"; cron_gads()'); assert.equal(a.job(null, 'gads').last.status, 'ok');
+  a.now = new Date('2027-01-14T13:00:00Z'); assert.equal(a.job(null, 'gads').last.status, 'late');
+  assert.equal(a.job(a.g.api_setTrigger('tok', 'cron_gads', true, 5), 'gads').last.status, 'ok');
+});
+test('the daily connection check turns itself on once and stays off when switched off', () => {
+  const a = trigApp([]), s = a.g.api_state('tok');
+  assert.equal(s.healthAuto, true); assert.deepEqual(a.trg, ['cron_health']); assert.equal(a.g.api_state('tok').others.length, 0);
+  assert.equal(a.g.api_setTrigger('tok', 'cron_health', false).healthAuto, false);
+  assert.equal(a.g.api_state('tok').healthAuto, false); assert.deepEqual(a.trg, []);
+  a.run("healthRun_ = () => { throw new Error('x'); }; cron_health()");
+});
+test('a failed connection can be hidden until the next check', () => {
+  const H = time => JSON.stringify({ time, checks: [{ id: 'bosta', status: 'error' }, { id: 'setup', status: 'warn' }] });
+  const a = trigApp([], { APP_HEALTH: H('T1') });
+  assert.equal(a.g.api_state('tok').healthHidden, false);
+  assert.equal(a.g.api_hideAlert('tok', 'health', 'T1', 'done').healthHidden, true);
+  a.props.APP_HEALTH = H('T2'); assert.equal(a.g.api_state('tok').healthHidden, false);
 });
 test('a test run cannot post and always switches itself off', () => {
   const a = app();
