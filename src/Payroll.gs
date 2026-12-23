@@ -212,6 +212,25 @@ function api_payrollStatement(t, id) {
   return { name: it.name, balance: it.advanceBalance || 0, opening: payR2_((it.advanceBalance || 0) - moved), entries: list, max: PAY_HIST_MAX };
 }
 
+// أقرب دفعة شهرية للرئيسية: {date, count, total الصافي, due: ميعادها جه}. اللي قبل تاريخ البدء مش بيتحسب
+function payNext_() {
+  const today = todayCairo_(), go = goLive_(), posted = payPosted_(), P0 = today.slice(0, 7), list = [];
+  payItems_().forEach(function (it) {
+    if (it.recurrence !== 'monthly' || !(it.amount > 0)) return;
+    let p = P0;
+    const date = function () { return p + '-' + ('0' + it.day).slice(-2); };
+    for (let i = 0; i < 36 && (posted[p + ':' + it.id] || p < go.slice(0, 7)); i++) {
+      const y = Number(p.slice(0, 4)), m = Number(p.slice(5, 7));
+      p = m === 12 ? (y + 1) + '-01' : y + '-' + ('0' + (m + 1)).slice(-2);
+    }
+    list.push({ date: laterDate_(date(), go), net: payCalc_(it).net });
+  });
+  if (!list.length) return null;
+  const first = list.map(function (x) { return x.date; }).sort()[0], due = first <= today;
+  const now = list.filter(function (x) { return due ? x.date <= today : x.date === first; });
+  return { date: first, count: now.length, total: payR2_(now.reduce(function (s, x) { return s + x.net; }, 0)), due: due };
+}
+
 function api_payroll(t) {
   auth_(t);
   const all = PropertiesService.getScriptProperties().getProperties();
@@ -225,6 +244,7 @@ function api_payroll(t) {
     items: payItems_(),
     rev: payRev_(),
     period: period,
+    today: todayCairo_(),
     paid: paidIn(period),
     prevPeriod: prev,
     prevPaid: paidIn(prev),
