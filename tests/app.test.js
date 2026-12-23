@@ -166,7 +166,8 @@ function ui() {
   const pick = (from, to) => { const i = h.indexOf(from), j = h.indexOf(to, i); assert.ok(i > 0 && j > i, from); return h.slice(i, j); };
   const g = vm.createContext({ lsGet: () => null });
   vm.runInContext(pick('const I18N = {', 'function lsGet(') + "let LANG = 'ar', STATE = { now: '2027-01-02 09:00:00' };" + pick('function t(k, ...a)', '// أسماء قصيرة') +
-    pick('function human(s){', '// اسم الزرار بدل') + pick('const fmt = ', 'async function loadPayroll'), g);
+    pick('function human(s){', '// اسم الزرار بدل') + pick('const fmt = ', 'async function loadPayroll') +
+    pick('const LABEL = {', 'function helpFor(') + pick('function paidResult(', 'let RCPT') + pick('function connOf(', 'async function testSaved'), g);
   return c => vm.runInContext(c, g);
 }
 test('known failures say what to do and where to fix it', () => {
@@ -180,6 +181,29 @@ test('known failures say what to do and where to fix it', () => {
   assert.equal(sku.open, 'products'); assert.match(sku.text, /A-1, B-2\./);
   assert.equal(p('products', 'x', 'stopped').open, 'products');
   const other = p('meta', 'Meta Insights HTTP 500: server'); assert.equal(other.key, undefined); assert.match(other.text, /500/);
+});
+test('every setting has a readable name in both languages', () => {
+  const run = ui(), a = app(), named = run('LABEL');
+  a.run('JOBS.concat(GROUPS)').forEach(j => (j.props || []).filter(k => k !== j.dryKey).forEach(k => {
+    assert.ok(named[k] && named[k][0] && named[k][1], k); assert.notEqual(run(`keyLabel('${k}')`), k);
+  }));
+  assert.match(p_(run, 'Missing script property: ALEX_SHEET_ID'), /شيت مندوب إسكندرية/);
+  assert.equal(run("keyLabel('SOMETHING_NEW')"), 'SOMETHING_NEW');
+});
+const p_ = (run, summary) => run(`problem('alex', ${JSON.stringify({ summary, status: 'error' })}).text`);
+test('the paid screen only shows for a payment that was really posted', () => {
+  const run = ui(), r = (status, summary) => run(`paidResult(${JSON.stringify({ status, summary })})`);
+  const ok = r('ok', '{"id":"e1","qboId":"555","net":4500,"deduction":500}');
+  assert.equal(ok.id, '555'); assert.equal(ok.net, 4500); assert.equal(ok.ded, 500);
+  assert.equal(r('ok', '{"id":"e1","net":4500,"dry":true}'), null);
+  assert.equal(r('error', '{"qboId":"555","net":4500}'), null);
+  assert.equal(r('ok', '{"qboId":"555"}'), null);
+  assert.equal(r('ok', 'تم'), null); assert.equal(r('ok', 'null'), null);
+});
+test('changing a connection key knows which connection to test', () => {
+  const run = ui(), c = k => run(`connOf('${k}')`);
+  assert.equal(c('META_TOKEN'), 'meta'); assert.equal(c('BOSTA_API_KEY'), 'bosta'); assert.equal(c('KASHIER_API_KEY'), 'kashier');
+  assert.equal(c('CLIENT_SECRET'), 'shopify'); assert.equal(c('QBO_REFRESH_TOKEN'), 'qbo'); assert.equal(c('QBO_CASH_ACCOUNT_ID'), '');
 });
 test('the dashboard shows Latin digits and Cairo days', () => {
   const run = ui();
