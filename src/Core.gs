@@ -671,7 +671,10 @@ function api_state(t) {
   const others = trig.filter(function (x) { return !known[x.getHandlerFunction()]; })
     .map(function (x) { return { id: x.getUniqueId(), fn: x.getHandlerFunction(), type: String(x.getEventType()) }; });
 
+  let payNext = null;
+  try { payNext = payNext_(); } catch (e) {}   // معلومة زيادة: متوقفش الرئيسية
   return {
+    payNext: payNext,
     now: nowStr_(), groups: GROUPS, jobs: jobs, others: others, goLive: all.GO_LIVE_DATE || '',
     health: JSON.parse(all.APP_HEALTH || 'null'), healthHidden: isHidden_(hidden.health, healthLast_(all)), healthAuto: healthAuto_(P, all, trig),
     security: secSummary_(),

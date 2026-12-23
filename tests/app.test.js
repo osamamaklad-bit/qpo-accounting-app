@@ -85,6 +85,33 @@ test('payroll defaults to this month and refuses other months', () => {
   assert.throws(() => a.g.api_payrollPay('tok', 'e1', '2026-11')); assert.throws(() => a.g.api_payrollPay('tok', 'e1', '2027-02'));
 });
 
+test('the overview shows the next payroll and never a date before go-live', () => {
+  const it = (id, o) => Object.assign({ id, type: 'salary', name: id, amount: 5000, payFrom: 'cash', recurrence: 'monthly', day: 1, advanceBalance: 0, deduction: { kind: 'none' } }, o);
+  const next = (now, props, items) => JSON.parse(JSON.stringify(app({ now: now + 'T10:00:00Z', props: Object.assign({ PAYROLL_ITEMS: JSON.stringify(items) }, props) }).run('payNext_()')));
+  const items = [it('a', { advanceBalance: 800, deduction: { kind: 'advance', amount: 500 } }), it('b'), it('c', { day: 10 }), it('d', { recurrence: 'manual' })];
+  assert.deepEqual(next('2026-12-23', { GO_LIVE_DATE: '2027-01-01' }, items), { date: '2027-01-01', count: 2, total: 9500, due: false });
+  assert.deepEqual(next('2027-01-05', { GO_LIVE_DATE: '2027-01-01', PAYROLL_POSTED: '{"2027-01:a":"1"}' }, items), { date: '2027-01-01', count: 1, total: 5000, due: true });
+  assert.deepEqual(next('2027-01-05', { PAYROLL_POSTED: '{"2027-01:a":"1","2027-01:b":"2"}' }, items), { date: '2027-01-10', count: 1, total: 5000, due: false });
+  assert.deepEqual(next('2026-12-31', { PAYROLL_POSTED: '{"2026-12:b":"2"}' }, [it('b')]), { date: '2027-01-01', count: 1, total: 5000, due: false });
+  assert.deepEqual(next('2027-01-20', { GO_LIVE_DATE: '2027-01-15' }, [it('b')]), { date: '2027-01-15', count: 1, total: 5000, due: true });
+  assert.equal(next('2027-01-05', {}, []), null);
+});
+test('pay everything due lists only unpaid monthly lines whose day has come', () => {
+  const run = ui(), due = (P, sel) => run(`PAYROLL = ${JSON.stringify(P)}; PAY_MONTH = '${sel || ''}'; dueItems().map(x => x.id)`).join();
+  const it = (id, o) => Object.assign({ id, type: 'salary', amount: 10, recurrence: 'monthly', day: 1 }, o);
+  const P = { period: '2027-01', prevPeriod: '2026-12', today: '2027-01-05', paid: { b: '9' }, prevPaid: { a: '8' },
+    items: [it('r', { type: 'rent' }), it('a'), it('b'), it('late', { day: 20 }), it('hand', { recurrence: 'manual' }), it('zero', { amount: 0 })] };
+  assert.equal(due(P), 'a,r'); assert.equal(due(P, '2026-12'), 'b,late,r');
+  assert.equal(due(Object.assign({}, P, { today: '' })), '');
+  assert.equal(app().g.api_payroll('tok').today, '2027-01-10');
+});
+test('the next schedule is the nearest one still switched on', () => {
+  const run = ui(), j = (id, hour, enabled) => ({ id, triggers: [{ type: 'daily', hour, enabled }] });
+  const n = (now, jobs) => run(`nextSched(${JSON.stringify(jobs)}, '${now}')`), J = [j('po', 15, true), j('gads', 10, true), j('products', 3, false)];
+  assert.equal(n('2026-12-31 12:00:00', J).time, '2026-12-31 15:00:00'); assert.equal(n('2026-12-31 12:00:00', J).id, 'po');
+  assert.equal(n('2026-12-31 15:20:00', J).time, '2027-01-01 10:00:00'); assert.equal(n('2026-12-31 12:00:00', [J[2]]), null);
+});
+
 /* ---------- حالة التشغيل ---------- */
 test('run status follows the failure count', () => {
   const a = app(), st = r => { a.g.fake = () => r; return a.run("runLogged_('products','manual','x',fake).status"); };
@@ -166,7 +193,8 @@ function ui() {
   const pick = (from, to) => { const i = h.indexOf(from), j = h.indexOf(to, i); assert.ok(i > 0 && j > i, from); return h.slice(i, j); };
   const g = vm.createContext({ lsGet: () => null });
   vm.runInContext(pick('const I18N = {', 'function lsGet(') + "let LANG = 'ar', STATE = { now: '2027-01-02 09:00:00' };" + pick('function t(k, ...a)', '// أسماء قصيرة') +
-    pick('function human(s){', '// اسم الزرار بدل') + pick('const fmt = ', 'async function loadPayroll') +
+    pick('function human(s){', '// اسم الزرار بدل') +
+    "let PAYROLL = null, PAY_MONTH = '';" + pick('const payPeriodSel', 'function setPayMonth(') + pick('function dueItems(', 'const dueRow') + pick('function nextSched(', 'function hours(') + pick('const fmt = ', 'async function loadPayroll') +
     pick('const LABEL = {', 'function helpFor(') + pick('function paidResult(', 'let RCPT') + pick('function connOf(', 'async function testSaved'), g);
   return c => vm.runInContext(c, g);
 }

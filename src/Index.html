@@ -15,7 +15,7 @@ var DARK_MQ = window.matchMedia('(prefers-color-scheme: dark)');
 function paintTheme() {
   var dark = THEME === 'dark' || (THEME === 'auto' && DARK_MQ.matches), root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
-  var app = document.getElementById('app'), hero = app && !app.classList.contains('hidden') && /^(home|payroll)$/.test(app.dataset.tab || '');
+  var app = document.getElementById('app'), hero = app && !app.classList.contains('hidden') && /^(home|payroll|alex)$/.test(app.dataset.tab || '');
   root.classList.toggle('hero-top', !!hero);
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = hero ? (dark ? '#2b201b' : '#ffeee6') : (dark ? '#1e1d1b' : '#ffffff');
 }
@@ -229,8 +229,6 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .hero h2{font-size:23px;line-height:1.35}.hero small{display:block;color:var(--hero-mute);font-size:13.5px}
 .hero .seg{background:var(--hero-track)}.hero .seg button:not(.on){color:var(--hero-mute)}.hero .pbar{background:var(--hero-track);height:8px}.hero .pbar i{background:var(--ok)}
 .ring{width:76px;height:76px;flex:none}.ring circle{fill:none;stroke:var(--hero-track);stroke-width:9}.ring .v{stroke:var(--ok);stroke-linecap:round}.ring text{fill:var(--ink);font:700 20px var(--f-display);direction:ltr;unicode-bidi:isolate}
-.prob .li .tx small{white-space:normal}
-.probacts{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 12px}
 .done{display:grid;gap:14px;text-align:center;justify-items:stretch}.done .tick{width:84px;height:84px;border-radius:50%;margin:4px auto 0;display:grid;place-items:center;background:var(--ok-soft);color:var(--ok)}.done .tick svg{width:44px;height:44px;stroke-width:2.4}
 .done>.badge{justify-content:center;text-align:center;font-size:14.5px}.done .card{text-align:start}
 .chev{color:var(--mute);flex:none;font-size:18px;line-height:1}
@@ -253,9 +251,6 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .form label{display:grid;gap:4px;font-weight:600;font-size:13px;align-content:start;min-width:0}.form .w{grid-column:1/-1}
 .sheet-acts{display:flex;gap:8px;flex-wrap:wrap}.sheet-acts button{flex:1 1 90px}
 .bigbtn{min-height:52px;border-radius:14px;font-size:16px;width:100%}
-.hide-d>summary{list-style:none;cursor:pointer;font-weight:700;font-size:13px;display:inline-flex;align-items:center;min-height:36px;padding:0 10px;color:var(--mute)}
-.hide-d>summary::-webkit-details-marker{display:none}
-.hide-d[open]{flex-basis:100%}
 #bnav,#pageT{display:none}
 #payWarn:empty{display:none!important}
 #payBody .li .tx small{white-space:normal}
@@ -266,13 +261,34 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .sect[open]>summary::after{transform:rotate(180deg)}
 .sect.changed>summary::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cyan-ink)}
 .sect .in{padding:4px 18px 18px;display:grid;gap:10px}
-.dryrow{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.dryrow label{display:flex;align-items:center;gap:10px;cursor:pointer}
-.dryrow>span{justify-self:start}
-@media(max-width:760px){.dryrow{grid-template-columns:1fr auto}.dryrow label{grid-column:1/-1}}
+.dryrow{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:60px}
+.dryrow label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;cursor:pointer}
+.dryrow b,.dryrow small,.sect>summary b,.sect>summary small{display:block;line-height:1.45}
+.dryrow small,.sect>summary small{font:500 13px var(--f-body);color:var(--mute)}
+.dryrow small.on,.sect>summary small.warn{color:var(--warn)}.sect>summary small.error{color:var(--red-dark)}
+.sect>summary .tx{flex:1;min-width:0}
+.sh{display:none!important}
+/* مشكلة في الرئيسية: سطر واحد وزرار واحد */
+.ptx{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;border-radius:10px;text-align:start;font-weight:500;min-height:44px}
+.ptx:hover{background:none}.prob .ptx small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prob .fixb{border-radius:12px;flex:none;padding:6px 14px}
+.kebab{border:0;background:none;width:44px;min-height:44px;padding:0;margin-inline:-6px -10px;flex:none;color:var(--mute);font-size:22px;line-height:1}
+.prob .in{padding:4px 14px 16px;display:grid;gap:12px;background:var(--deep);border-top:1px solid var(--line)}
+.li .tx.wrap small{white-space:normal}
+/* شكل التحميل */
+.sk{display:block;background:var(--track);border-radius:8px;animation:skP 1.4s ease-in-out infinite alternate}.hero .sk{background:var(--hero-track)}
+@keyframes skP{to{opacity:.5}}
+.hcols,.hcols>div{display:grid;gap:14px;min-width:0;align-content:start}
+/* دفع المستحق مرة واحدة */
+.duebtn{width:100%;min-height:50px;border-radius:14px;margin-top:10px}
+.due{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 2px;cursor:pointer}.due+.due{border-top:1px solid var(--line)}
+.due input{width:26px;height:26px;flex:none;accent-color:var(--qb);margin:0}.due .tx{flex:1;min-width:0;display:grid}.due small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.due .amt{font-weight:700;font-variant-numeric:tabular-nums}.due .ic{width:32px;height:32px;border-radius:10px}.due .ic.error{color:var(--red-dark)}.due .ic svg{width:18px;height:18px}
+.stick{display:flex;gap:10px;max-width:860px}.stick .pri{flex:1;min-height:50px;border-radius:14px;font-size:16px}.stick button:not(.pri){border-radius:14px}
+#dockPh{display:none}
 #savebar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;font-weight:600;white-space:nowrap}
 [dir=rtl] #savebar{padding:8px 18px 8px 10px}
-.card.flash{box-shadow:0 0 0 3px var(--cyan),var(--shadow);transition:box-shadow .3s}
+.flash{box-shadow:inset 0 0 0 3px var(--cyan);transition:box-shadow .3s}
 .acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .acc-grid label{display:grid;gap:4px;font-weight:600;font-size:13px}
 .acc-grid .hint{font-weight:400;font-size:11.5px;color:var(--mute)}
@@ -351,21 +367,37 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   main{padding-top:14px;padding-bottom:24px;gap:14px}
   footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   #savebar{bottom:calc(76px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100% - 24px)}
-  #toast{bottom:auto;top:calc(66px + env(safe-area-inset-top,0px))}   /* فوق عشان ميغطيش أزرار النوافذ */
+  /* شريط فوق الهيدر بس، فمش بيغطي الشهور ولا الأزرار */
+  #toast{inset:0 0 auto;max-width:none;min-height:calc(56px + env(safe-area-inset-top,0px));padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-radius:0;border:0;display:flex;align-items:center;gap:10px}
+  #toast.t-ok{background:#17361f;color:#fff}
+  #toast.t-ok::before{content:"✓"}#toast.t-err::before{content:"!"}#toast::before{font-size:20px;line-height:1}
+  .stick{position:fixed;inset:auto 0 calc(65px + env(safe-area-inset-bottom,0px));z-index:6;max-width:none;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px}
+  #app[data-tab=alex] footer{padding-bottom:calc(164px + env(safe-area-inset-bottom,0px))}
   .sect{scroll-margin-top:70px}
   /* مساحة لمس 44 بكسل، وخط 16 عشان الموبايل ميعملش زووم وانت بتكتب */
   button,button.sm,input:not([type=checkbox]),select{min-height:44px}
   input:not([type=checkbox]),select,textarea{font-size:16px}
   .srow label,.dryrow label,.row label{min-height:44px}
-  details.more summary,.hide-d>summary,.sect>summary,a.badge{min-height:44px;display:flex;align-items:center}
-  .hide-d>summary{display:inline-flex}
+  details.more summary,.sect>summary,a.badge{min-height:44px;display:flex;align-items:center}
   table{min-width:0}th,td{padding:10px 8px}
   .toolbar select{min-width:0}
   #modal{align-items:flex-end;padding:0}
   #modal .box{border-radius:22px 22px 0 0;max-height:92vh;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
-@media(min-width:761px){.hero,#payBody,#logsBody,#alexBody,#homeBody{max-width:860px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:761px){.hero,#payBody,#logsBody,#alexBody,#homeBody,#settingsBody,#setQ{max-width:860px}}
+/* الكمبيوتر: التفاصيل جنب القايمة بدل نافذة فوقها. نفس الشرط في docked() */
+@media(min-width:1100px){
+  #homeBody,#alexBody,#tab-home .hero,#tab-alex .hero{max-width:none}
+  .hcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}.hcols>div:only-child{grid-column:1/-1}
+  body{--dock:min(500px,42vw);--dockx:calc((100% - min(100%,1240px))/2 + 16px)}
+  #tab-payroll,#tab-logs{padding-inline-end:calc(var(--dock) + 22px)}
+  body:is([data-tab=payroll],[data-tab=logs]) #modal{position:fixed;inset:86px auto auto;inset-inline-end:var(--dockx);width:var(--dock);display:block;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:4;animation:none}
+  body:is([data-tab=payroll],[data-tab=logs]) #modal .box{width:100%;max-height:calc(100vh - 106px);box-shadow:var(--shadow);animation:none}
+  #app:is([data-tab=payroll],[data-tab=logs]) #dockPh{display:grid;place-items:center;text-align:center;position:fixed;top:86px;inset-inline-end:var(--dockx);width:var(--dock);height:220px;border:1.5px dashed var(--edge);border-radius:22px;color:var(--mute);padding:20px}
+  body:has(#modal:not(.hidden)) #dockPh{display:none!important}
+  .li.sel{background:var(--soft)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.sk{animation:none}}
 </style>
 </head>
 <body>
@@ -431,13 +463,6 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
     </section>
 
     <section id="tab-alex" class="hidden" style="display:grid;gap:16px">
-      <div class="toolbar">
-        <button id="alexPostBtn" class="pri" onclick="alexPostUi()" data-i="alexPost"></button>
-        <button onclick="alexPreviewUi()" data-i="alexPreview"></button>
-        <button class="ghost sm" onclick="loadAlex()" data-i="refresh"></button>
-        <a id="alexSheet" class="badge hidden" target="_blank" rel="noopener" data-i="alexOpenSheet"></a>
-        <span id="alexInfo" class="badge"></span>
-      </div>
       <div id="alexBody" style="display:grid;gap:16px;min-width:0"></div>
     </section>
 
@@ -456,26 +481,31 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
     </section>
 
     <section id="tab-settings" class="hidden" style="display:grid;gap:12px;padding-bottom:60px">
+      <input id="setQ" type="search" autocomplete="off" oninput="filterSettings()">
+      <div id="settingsBody" style="display:grid;gap:12px"></div>
+      <div id="setNone" class="card hidden" data-i="setNone"></div>
+
+      <div id="setTools" style="display:grid;gap:12px;max-width:860px"><h2 class="sub-h" data-i="toolsT"></h2>
       <div class="toolbar">
         <button onclick="loadAccounts()" data-i="loadAccounts"></button>
         <button onclick="testConn()" data-i="testConn"></button>
         <span id="connRes" class="badge"></span>
       </div>
-      <div id="settingsBody" style="display:grid;gap:12px"></div>
-
-      <details class="card sect"><summary data-i="cleanTitle"></summary><div class="in">
+      <div class="list">
+      <details class="sect"><summary data-i="cleanTitle"></summary><div class="in">
         <div class="desc" data-i="cleanDesc"></div>
         <div class="row"><button class="danger" onclick="cleanupProps()" data-i="cleanBtn"></button></div>
         <div id="cleanRes" class="badge"></div>
       </div></details>
 
-      <details class="card sect"><summary data-i="impTitle"></summary><div class="in">
+      <details class="sect"><summary data-i="impTitle"></summary><div class="in">
         <div class="desc" data-i="impDesc"></div>
         <textarea id="impText" placeholder='{"QBO_REALM_ID":"..."}  /  https://drive.google.com/file/d/...'></textarea>
         <div class="row"><label><input type="checkbox" id="impOver"> <span data-i="impOver"></span></label>
           <div class="spacer"></div><button class="pri" onclick="importProps()" data-i="impBtn"></button></div>
         <div id="impRes" class="badge"></div>
       </div></details>
+      </div></div>
       <div id="savebar" class="hidden"><span id="saveInfo"></span><button class="pri" id="saveBtn" onclick="saveSettings()"></button></div>
     </section>
 
@@ -498,6 +528,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
       </div>
     </section>
   </main>
+  <div id="dockPh" data-i="dockPh"></div>
   <footer data-i="tm"></footer>
   <nav id="bnav">
     <button data-tab="home" onclick="showTab('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i="tabHome"></span></button>
@@ -524,7 +555,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
     <div class="acts"><button class="ghost" id="dlgNo" onclick="dlgDone(false)"></button><button class="go" id="dlgOk" onclick="dlgDone(true)"></button></div>
   </div>
 </div>
-<div id="toast" class="hidden" role="status"></div>
+<div id="toast" class="hidden" role="status" onclick="this.classList.add('hidden')"></div>
 
 <script>
 /* ---------- اللغة / Language ---------- */
@@ -533,10 +564,10 @@ const I18N = {
     healthTitle:'حالة الاتصالات', healthRun:'افحص الآن', healthNever:'لسه متعملش فحص. دوس "افحص الآن" (مش بيرحّل أي حاجة).',
     healthChecking:'جاري الفحص... (حوالي 20 ثانية)', healthAt:x => `آخر فحص: ${x}`, hOk:'شغال', hWarn:'محتاج انتباه', hErr:'مش شغال',
     tabPayroll:'الرواتب والإيجارات', tabAlex:'صندوق إسكندرية', alexPost:'رحّل الدفعة للصندوق', alexPreview:'تجربة الدفعة', alexOpenSheet:'فتح الشيت ↗',
-    alexNet:'المقدم من المندوب للصندوق', alexTotal:'إجمالي التحصيل', alexShip:'شحن المندوب', alexCount:'عدد الأوردرات', alexCum:'إجمالي اللي دخل الصندوق',
+    alexTotal:'إجمالي التحصيل', alexShip:'شحن المندوب', alexCount:'عدد الأوردرات', alexCum:'إجمالي اللي دخل الصندوق',
     alexBatch:'الدفعة الحالية في الشيت', alexHist:'الدفعات اللي اترحّلت', alexHistNone:'لسه مفيش دفعات اترحّلت.', alexPosted:id => `الدفعة دي اترحّلت قبل كده (QBO ${id}). امسح أوردراتها من الشيت وحط الدفعة الجديدة.`,
     alexMissing:k => `ناقص في الإعدادات: ${k}`, alexReady:'جاهزة للترحيل', alexNotReady:'مش هتترحّل لحد ما المشاكل دي تتصلح:',
-    alexOrder:'الأوردر', alexAddr:'العنوان', alexService:'الخدمة', alexValue:'القيمة', alexConfirm:(n,net) => `هيترحّل قيد في كويك بوكس: ${n} أوردر، ويدخل الصندوق ${net}.\n\nمتأكد؟`,
+    alexConfirm:(n,net) => `هيترحّل قيد في كويك بوكس: ${n} أوردر، ويدخل الصندوق ${net}.\n\nمتأكد؟`,
     alexConfirmDry:n => `وضع التجربة شغال: هيعرض القيد بس من غير ما يترحّل (${n} أوردر).`, alexHistMax:n => `بيظهر آخر ${n} دفعة.`, alexTitle:'دفعة مندوب إسكندرية', openPaySettings:'افتح في الإعدادات',
     payMissingN:n => `ناقص ${n} من حسابات كويك بوكس، فالترحيل مش هيشتغل. حطهم في المربع اللي تحت.`, missingN:n => `ناقص ${n}`,
     accTitle:'حسابات كويك بوكس للرواتب والإيجارات', accDesc:'رقم (ID) كل حساب في كويك بوكس. لو الربط شغال، دوس "تحميل حسابات QBO" واختار بالاسم.',
@@ -558,10 +589,19 @@ const I18N = {
     grpConn:'الاتصال والبيانات', grpAcc:'حسابات QuickBooks', saved:'محفوظ', rejected:'محتاج تغيير', saveTest:'احفظ وجرّب الاتصال', testOk:x => `${x}: الاتصال شغال`, testBad:(x,f) => `${x}: ${f}`, testingC:'اتحفظ. جاري تجربة الاتصال... (حوالي 20 ثانية)',
     connBad:n => `مشكلة في الاتصال: ${n}`, openConn:'افتح الاتصالات', autoCheck:'افحص لوحده كل يوم الساعة 8 الصبح', oldRec:n => ` · ${n} اتستلم قبل تاريخ البدء (من غير Bill)`, metaChg:n => ` · ${n === 1 ? 'يوم' : n + ' أيام'} مصروفه اتعدّل في ميتا (شوف السجل)`,
     navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', today:'النهارده', yesterday:'امبارح', am:'ص', pm:'م',
-    schedN:n => `${n} مواعيد شغالة`, startsOn:d => `تاريخ البدء ${d}`, fixNow:'صلّح دلوقتي', openJob:'افتح السكريبت', hide:'إخفاء', logAll:'الكل', logProblems:n => `مشاكل · ${n}`,
+    schedN:n => `${n} مواعيد شغالة`, startsOn:d => `تاريخ البدء ${d}`, logAll:'الكل', logProblems:n => `مشاكل · ${n}`,
     payLeft:'باقي للدفع', payDone:(a,b) => `اتدفع ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لسه مفيش بنود. دوس "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
     payGross:'المبلغ', payNet:x => `الصافي من ${x}`, payDo:a => `ادفع ${a} وسجّل في QuickBooks`, payDoDry:'جرّب من غير تسجيل', paidQb:id => `اتدفع · قيد QuickBooks رقم ${id}`, advAfter:a => `السلفة المتبقية بعد الدفع: ${a}`, advNow:a => `رصيد السلفة: ${a}`,
     edit:'تعديل', editTitle:'تعديل البند', needName:'اكتب الاسم', needAmount:'اكتب مبلغ أكبر من صفر', unsavedEdit:'التعديل ده لسه متحفظش. تسيبه؟', pDed1:'خصم المرة الجاية',
+    fixS:'صلّح', openS:'افتح', reviewS:'راجع', more:'خيارات', nextTitle:'الجاي', tomorrow:'بكرة', retry:'جرّب تاني', itemsN:n => n === 1 ? 'بند واحد' : n === 2 ? 'بندين' : n <= 10 ? `${n} بنود` : `${n} بند`,
+    payOf:p => `رواتب وإيجارات ${p}`, payDueNow:'رواتب وإيجارات مستحقة', sinceD:d => `من ${d}`,
+    mLog:'التفاصيل في السجل', mDone:'بيخفيها لحد التشغيل الجاي', mForget:'بيخفيها حتى لو اتكررت، لحد ما تتغير أو تتحل',
+    dueBtn:n => `ادفع المستحق مرة واحدة (${n})`, dueTitle:'ادفع المستحق مرة واحدة', dueDo:(n,a) => `ادفع ${n === 1 ? 'بند واحد' : n === 2 ? 'بندين' : n <= 10 ? n + ' بنود' : n + ' بند'} (${a}) وسجّل`, dueDry:'جرّب من غير تسجيل', dueNone:'اختار بند واحد على الأقل',
+    dueHint:'شيل العلامة من أي بند مش عايز تدفعه دلوقتي.', dueLive:d => `الدفع الفعلي بيبدأ من تاريخ البدء ${d}.`, dueRun:(a,b) => `بيدفع ${a} من ${b}...`, dueKeep:'لو قفلت النافذة، الدفع هيكمل.', dueStop:'وقّف بعد البند ده',
+    dueAll:n => n === 1 ? 'اتدفع واتسجل' : 'اتدفعوا واتسجلوا كلهم', dueSome:(a,b) => `اتدفع ${a} من ${b}`, dueDryDone:'تجربة: مفيش حاجة اتسجلت', dueSkip:'متدفعش', dueAlready:id => `متسجل قبل كده · قيد ${id}`, dueLost:'الرد ضاع ومش مؤكد اتسجل ولا لأ. دوس تحديث وشوف حالته قبل ما تدفعه تاني.', dueRest:'كمّل الباقي', dueTotal:'اللي اتدفع',
+    alexIn:'هيدخل الصندوق', alexInDone:'دخل الصندوق', alexOrders:'أوردرات الدفعة', alexStop:'محتاجة تصليح', alexNoBatch:'مفيش دفعة جاهزة', alexDo:a => `رحّل ${a} للصندوق`, alexTry:'جرّب', alexC:x => `تحصيل ${x}`, alexS:x => `شحن المندوب ${x}`, ordersN:n => n === 1 ? 'أوردر واحد' : n === 2 ? 'أوردرين' : n <= 10 ? `${n} أوردرات` : `${n} أوردر`, entryN:q => `قيد ${q}`,
+    setQ:'دوّر على إعداد: توكن، بنك، بوسطة', setNone:'مفيش إعداد بالاسم ده.', setConnT:'الاتصالات والحسابات', toolsT:'أدوات', dryHow:'يعني إيه وضع التجربة؟', dryOnS:'تجربة: مش بيكتب في QuickBooks', setOk:'كله محفوظ', setMiss:n => n === 1 ? 'ناقص إعداد واحد' : n === 2 ? 'ناقص إعدادين' : `ناقص ${n} إعدادات`, setBad:k => `${k}: محتاج تغيير`,
+    dockPh:'اختار من القايمة والتفاصيل هتظهر هنا.',
     fxMissing:k => `فيه إعداد ناقص: ${k}`, fxToken:x => `توكن ${x} انتهى أو مرفوض. حط توكن جديد.`, fxQbo:'الربط مع QuickBooks وقف. لازم تجيب رمز ربط جديد وتحطه في QBO_REFRESH_TOKEN.', fxShopify:'شوبيفاي رفض الاتصال. راجع CLIENT_ID و CLIENT_SECRET.',
     fxSku:k => `أصناف مش موجودة في QuickBooks: ${k}. زامن المنتجات الأول، وبعدها شغّل أوامر الشراء.`, fxCost:k => `أصناف من غير تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك وشغّل أوامر الشراء تاني.`, fxLate:x => `الموعد اليومي متشتغلش من ${x}. شغّله دلوقتي، واقفل الموعد وافتحه تاني.`, fxStopped:'السكريبت طوّل وجوجل وقفه قبل ما يخلص. شغّله تاني عشان يكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
     moreTools:'شرح وأدوات أكتر', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
@@ -571,7 +611,7 @@ const I18N = {
     ok:'تم', warn:'تحذير', error:'خطأ', running:'شغال', stopped:'اتوقف', late:'متشتغلش', none:'لم يُشغّل بعد',
     manual:'يدوي', schedule:'مجدول', webhook:'ويب هوك',
     notSet:'مش متحدد',
-    alertHint:'"تم" بيخفي المشكلة دي لحد التشغيل الجاي. "متظهرهاش تاني" بيخفيها حتى لو اتكررت بنفس الرسالة، لحد ما تتغير أو تتحل.', alertDone:'تم', alertForget:'متظهرهاش تاني', alertHid:'اتخفت', allOk:'كله تمام، مفيش حاجة محتاجة انتباهك.', hiddenN:n => `متخفي: ${n}`, showHidden:'إظهار', view:'التفاصيل', agoNow:'دلوقتي', agoMin:n => `من ${n} دقيقة`, agoHour:n => `من ${n} ساعة`, agoDay:n => `من ${n} يوم`, noAuto:'التشغيل يدوي بس',
+    alertDone:'تم', alertForget:'متظهرهاش تاني', alertHid:'اتخفت', allOk:'كله تمام، مفيش حاجة محتاجة انتباهك.', hiddenN:n => `متخفي: ${n}`, showHidden:'إظهار', agoNow:'دلوقتي', agoMin:n => `من ${n} دقيقة`, agoHour:n => `من ${n} ساعة`, agoDay:n => `من ${n} يوم`, noAuto:'التشغيل يدوي بس',
     dry:'وضع تجربة', everyMin:n => `كل ${n} دقيقة`,
     dryTitle:'وضع التجربة', dryDesc:'المفتاح شغال = السكريبت مش بيكتب في QuickBooks، لا من الزرار ولا من الموعد. مقفول = ترحيل فعلي. التغيير بيتحفظ على طول. زرار "جرّب" بيعرض اللي هيترحّل من غير ما يكتب حاجة، مهما كان المفتاح.', dryTry:'جرّب', live:'ترحيل فعلي', dryOffDone:'وضع التجربة اتقفل: الترحيل بقى فعلي', dryOnDone:'وضع التجربة اشتغل', log:'السجل',
     hookTitle:'رابط الويب هوك', hookHint:'انسخه وحطه في لوحة بوسطة.', copy:'نسخ', hookMissing:'اكتب BOSTA_WEBHOOK_TOKEN واحفظ عشان الرابط يظهر', othersTitle:'مواعيد أخرى في المشروع',
@@ -606,10 +646,10 @@ const I18N = {
     healthTitle:'Connection health', healthRun:'Check now', healthNever:'Not checked yet. Press “Check now” (it posts nothing).',
     healthChecking:'Checking… (about 20 seconds)', healthAt:x => `Last checked: ${x}`, hOk:'Working', hWarn:'Needs attention', hErr:'Not working',
     tabPayroll:'Payroll & rent', tabAlex:'Alex cash box', alexPost:'Post batch to cash box', alexPreview:'Preview batch', alexOpenSheet:'Open sheet ↗',
-    alexNet:'Prepaid by rider to cash box', alexTotal:'Total collected', alexShip:'Rider shipping', alexCount:'Orders', alexCum:'Total into cash box',
+    alexTotal:'Total collected', alexShip:'Rider shipping', alexCount:'Orders', alexCum:'Total into cash box',
     alexBatch:'Current batch in the sheet', alexHist:'Posted batches', alexHistNone:'No batches posted yet.', alexPosted:id => `This batch was already posted (QBO ${id}). Clear its orders from the sheet and add the next batch.`,
     alexMissing:k => `Missing in Settings: ${k}`, alexReady:'Ready to post', alexNotReady:'Won’t post until these are fixed:',
-    alexOrder:'Order', alexAddr:'Address', alexService:'Service', alexValue:'Value', alexConfirm:(n,net) => `This posts a journal to QuickBooks: ${n} orders, ${net} into the cash box.\n\nContinue?`,
+    alexConfirm:(n,net) => `This posts a journal to QuickBooks: ${n} orders, ${net} into the cash box.\n\nContinue?`,
     alexConfirmDry:n => `Dry run is on: shows the journal without posting (${n} orders).`, alexHistMax:n => `Shows the last ${n} batches.`, alexTitle:'Alexandria rider batch', openPaySettings:'Open in Settings',
     payMissingN:n => `${n} QuickBooks account${n===1?' is':'s are'} missing, so posting won’t work. Fill them in the box below.`, missingN:n => `${n} missing`,
     accTitle:'QuickBooks accounts for payroll & rent', accDesc:'The ID of each account in QuickBooks. If the connection works, press “Load QBO accounts” and pick by name.',
@@ -631,10 +671,19 @@ const I18N = {
     grpConn:'Connection and data', grpAcc:'QuickBooks accounts', saved:'Saved', rejected:'Needs changing', saveTest:'Save and test connection', testOk:x => `${x}: connected`, testBad:(x,f) => `${x}: ${f}`, testingC:'Saved. Testing the connection… (about 20 seconds)',
     connBad:n => `Connection problem: ${n}`, openConn:'Open connections', autoCheck:'Check by itself every day at 8 AM', oldRec:n => ` · ${n} received before go-live (no bill)`, metaChg:n => ` · ${n} day(s) changed in Meta (see log)`,
     navPayroll:'Payroll', navAlex:'Alex', navMore:'More', today:'Today', yesterday:'Yesterday', am:'AM', pm:'PM',
-    schedN:n => `${n} active schedules`, startsOn:d => `Go-live ${d}`, fixNow:'Fix now', openJob:'Open script', hide:'Hide', logAll:'All', logProblems:n => `Problems · ${n}`,
+    schedN:n => `${n} active schedules`, startsOn:d => `Go-live ${d}`, logAll:'All', logProblems:n => `Problems · ${n}`,
     payLeft:'Left to pay', payDone:(a,b) => `${a} of ${b} paid`, salaries:'Salaries', rents:'Rent', payEmpty:'No lines yet. Press “Add line”.', fromX:x => `From ${x}`, dedOf:(k,a) => `Deduction (${k}) ${a}`,
     payGross:'Amount', payNet:x => `Net from ${x}`, payDo:a => `Pay ${a} and post to QuickBooks`, payDoDry:'Test without posting', paidQb:id => `Paid · QuickBooks entry ${id}`, advAfter:a => `Advance left after this payment: ${a}`, advNow:a => `Advance balance: ${a}`,
     edit:'Edit', editTitle:'Edit line', needName:'Enter the name', needAmount:'Enter an amount above zero', unsavedEdit:'This edit isn’t saved yet. Leave it?', pDed1:'Next-payment deduction',
+    fixS:'Fix', openS:'Open', reviewS:'Review', more:'Options', nextTitle:'Coming up', tomorrow:'Tomorrow', retry:'Try again', itemsN:n => `${n} line${n === 1 ? '' : 's'}`,
+    payOf:p => `Payroll & rent, ${p}`, payDueNow:'Payroll & rent due', sinceD:d => `since ${d}`,
+    mLog:'Details in the log', mDone:'Hides it until the next run', mForget:'Hides it even if it repeats, until it changes or is fixed',
+    dueBtn:n => `Pay everything due (${n})`, dueTitle:'Pay everything due', dueDo:(n,a) => `Pay ${n} line${n === 1 ? '' : 's'} (${a}) and post`, dueDry:'Test without posting', dueNone:'Pick at least one line',
+    dueHint:'Untick any line you don’t want to pay now.', dueLive:d => `Real payments start on the go-live date, ${d}.`, dueRun:(a,b) => `Paying ${a} of ${b}…`, dueKeep:'If you close this window, the payments continue.', dueStop:'Stop after this one',
+    dueAll:n => n === 1 ? 'Paid and posted' : 'All paid and posted', dueSome:(a,b) => `${a} of ${b} paid`, dueDryDone:'Dry run: nothing posted', dueSkip:'Not paid', dueAlready:id => `Already posted · entry ${id}`, dueLost:'The reply was lost, so this may or may not be posted. Refresh and check it before paying again.', dueRest:'Pay the rest', dueTotal:'Paid now',
+    alexIn:'Going into the cash box', alexInDone:'Went into the cash box', alexOrders:'Orders in this batch', alexStop:'Needs fixing', alexNoBatch:'No batch ready', alexDo:a => `Post ${a} to cash box`, alexTry:'Test', alexC:x => `Collected ${x}`, alexS:x => `Rider shipping ${x}`, ordersN:n => `${n} order${n === 1 ? '' : 's'}`, entryN:q => `Entry ${q}`,
+    setQ:'Find a setting: token, bank, Bosta', setNone:'No setting matches.', setConnT:'Connections and accounts', toolsT:'Tools', dryHow:'What is dry run?', dryOnS:'Dry run: writes nothing to QuickBooks', setOk:'All saved', setMiss:n => `${n} setting${n === 1 ? '' : 's'} missing`, setBad:k => `${k}: needs changing`,
+    dockPh:'Pick a line and its details show here.',
     fxMissing:k => `A setting is missing: ${k}`, fxToken:x => `The ${x} token expired or was rejected. Paste a new one.`, fxQbo:'The QuickBooks connection stopped. Get a new connection token and paste it into QBO_REFRESH_TOKEN.', fxShopify:'Shopify refused the connection. Check CLIENT_ID and CLIENT_SECRET.',
     fxSku:k => `Items missing in QuickBooks: ${k}. Sync products first, then run purchase orders.`, fxCost:k => `Items without a cost in Shopify: ${k}. Add the cost there and run purchase orders again.`, fxLate:x => `The daily schedule has not run since ${x}. Run it now, then turn the schedule off and on.`, fxStopped:'The run took too long and Google stopped it. Run it again to continue.', nMeta:'Meta', nBosta:'Bosta', nKashier:'Kashier',
     moreTools:'About and more tools', install:'Install app', otherLang:'عربي', tagline:'Journals & sync control panel', cobrand:'PetFriend for QuickBooks Online',
@@ -644,7 +693,7 @@ const I18N = {
     ok:'OK', warn:'Warning', error:'Failed', running:'Running', stopped:'Stopped', late:'Did not run', none:'Not run yet',
     manual:'Manual', schedule:'Scheduled', webhook:'Webhook',
     notSet:'Not set',
-    alertHint:'“Done” hides this until the next run. “Don’t show again” hides it even if it repeats with the same message, until it changes or is fixed.', alertDone:'Done', alertForget:'Don’t show again', alertHid:'Hidden', allOk:'All good, nothing needs your attention.', hiddenN:n => `Hidden: ${n}`, showHidden:'Show', view:'Details', agoNow:'just now', agoMin:n => `${n} min ago`, agoHour:n => `${n} h ago`, agoDay:n => `${n} day${n===1?'':'s'} ago`, noAuto:'Manual only',
+    alertDone:'Done', alertForget:'Don’t show again', alertHid:'Hidden', allOk:'All good, nothing needs your attention.', hiddenN:n => `Hidden: ${n}`, showHidden:'Show', agoNow:'just now', agoMin:n => `${n} min ago`, agoHour:n => `${n} h ago`, agoDay:n => `${n} day${n===1?'':'s'} ago`, noAuto:'Manual only',
     dry:'Dry run', everyMin:n => `Every ${n} min`,
     dryTitle:'Dry run', dryDesc:'On = the script writes nothing to QuickBooks, from the button or the schedule. Off = posts for real. Saved as soon as you switch. “Test” shows what would post without writing anything, whatever the switch says.', dryTry:'Test', live:'Live', dryOffDone:'Dry run is off: posting for real', dryOnDone:'Dry run is on', log:'Log',
     hookTitle:'Webhook URL', hookHint:'Copy it into the Bosta dashboard.', copy:'Copy', hookMissing:'Fill BOSTA_WEBHOOK_TOKEN and save to see the URL', othersTitle:'Other triggers in the project',
@@ -700,7 +749,7 @@ function applyLang(){
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
-  $('logSearch').placeholder = t('search');
+  $('logSearch').placeholder = t('search'); $('setQ').placeholder = t('setQ'); $('setQ').setAttribute('aria-label', t('setQ'));
   $('pageT').textContent = t(TAB_T[CUR]);
   setLogChips(); renderTheme();
   $('pw').placeholder = t('pw'); $('oldPw').placeholder = t('pwOld'); $('newPw').placeholder = t('pwNew'); $('newPw2').placeholder = t('pwNew2');
@@ -709,7 +758,8 @@ function toggleLang(){
   LANG = LANG === 'ar' ? 'en' : 'ar'; lsSet('qboLang', LANG); applyLang();
   if (!$('app').classList.contains('hidden')){
     if (STATE){ renderHome(); renderConn(); }
-    if (SETTINGS) renderSettings();
+    if (SETTINGS) renderSettings(true);
+    if (docked() && !EDIT && !PAYING) closeModal();
     if (PAYROLL) renderPayroll();
     if (ALEX) renderAlex();
     $('logJob').innerHTML = '';
@@ -814,7 +864,7 @@ function dayName(time){
   const d = String(time).slice(0, 10), now = String(STATE && STATE.now || '').slice(0, 10), utc = x => new Date(x + 'T00:00:00Z');
   if (isNaN(utc(d))) return String(time);
   const diff = Math.round((utc(now) - utc(d)) / 86400000);
-  return diff === 0 ? t('today') : diff === 1 ? t('yesterday') : utc(d).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { timeZone:'UTC', day:'numeric', month:'long', year: d.slice(0,4) === now.slice(0,4) ? undefined : 'numeric' });
+  return diff === 0 ? t('today') : diff === -1 ? t('tomorrow') : diff === 1 ? t('yesterday') : utc(d).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { timeZone:'UTC', day:'numeric', month:'long', year: d.slice(0,4) === now.slice(0,4) ? undefined : 'numeric' });
 }
 function monthName(p){ return new Date(p + '-01T00:00:00Z').toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { timeZone:'UTC', month:'long', year:'numeric' }); }
 // اسم الزرار بدل اسم الدالة (dailyRun ← "تشغيل الآن")
@@ -857,7 +907,10 @@ function start(){ $('login').classList.add('hidden'); $('app').classList.remove(
 
 /* زرار الرجوع: كل تاب وكل نافذة ليها خطوة في تاريخ المتصفح ({tab, ov: عدد النوافذ المفتوحة}).
  * لو النافذة اتقفلت من زرارها، خطوتها بتفضل موجودة: بنستخدمها تاني، أو بنعدّيها لما الرجوع يوصل لها. */
-const ovCount = () => ($('modal').classList.contains('hidden') ? 0 : 1) + (DLG ? 1 : 0);
+// على الشاشة العريضة نافذة الرواتب والسجل بتبقى لوحة جنب القايمة، فمش محسوبة في خطوات الرجوع
+const docked = () => (CUR === 'payroll' || CUR === 'logs') && window.matchMedia('(min-width:1100px)').matches;
+const modalOpen = () => !$('modal').classList.contains('hidden');
+const ovCount = () => (modalOpen() && !docked() ? 1 : 0) + (DLG ? 1 : 0);
 function navOpen(){ const s = history.state || {}, n = ovCount(); if (s.tab !== CUR || (s.ov || 0) < n) history.pushState({ tab: CUR, ov: n }, ''); }
 function navTab(){ const s = history.state || {}; if (s.ov) history.replaceState({ tab: CUR, ov: 0 }, ''); else if (s.tab !== CUR) history.pushState({ tab: CUR, ov: 0 }, ''); }
 window.addEventListener('popstate', async e => {
@@ -879,10 +932,11 @@ function openMore(){
 }
 
 async function showTab(name){
+  if (CUR !== name && modalOpen() && docked() && !await closeModal()) return;
   const leaving = !$('tab-settings').classList.contains('hidden') && name !== 'settings';
   if (leaving && SETTINGS){ const n = Object.keys(pendingChanges()).length; if (n && !await ask(t('unsavedLeave', n), {kind:'warn', title:t('dlgUnsaved'), ok:t('dlgLeave')})) return; }
   const moved = CUR !== name; CUR = name; navTab();
-  $('app').dataset.tab = name; $('pageT').textContent = t(TAB_T[name]);
+  $('app').dataset.tab = document.body.dataset.tab = name; $('pageT').textContent = t(TAB_T[name]);
   paintTheme();
   const inMore = ['conn','settings','account'].includes(name);
   document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.tab === name || (b.dataset.tab === 'more' && inMore); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -898,12 +952,26 @@ async function showTab(name){
 
 /* ---------- الرئيسية / Overview ---------- */
 async function loadHome(){
+  if (!STATE) $('tab-home').innerHTML = `<div style="display:grid;gap:14px" role="status" aria-label="${t('loading')}"><div class="hero"><div class="kv" style="align-items:center"><div style="display:grid;gap:10px">${sk(190, 24)}${sk(120, 14)}</div><span class="sk" style="width:76px;height:76px;border-radius:50%"></span></div></div>${skList(6)}</div>`;
   try{ STATE = await call('api_state', TOKEN); renderHome(); renderSecurity(STATE.security); }
-  catch(e){ if(errMsg(e)!=='AUTH') toast(errMsg(e), 6000, 'err'); }
+  catch(e){
+    if (errMsg(e) === 'AUTH') return;
+    if (STATE) toast(errMsg(e), 6000, 'err');
+    else $('tab-home').innerHTML = `<div class="card"><div class="err" role="alert">${esc(errMsg(e))}</div><div class="row"><button class="pri" onclick="loadHome()">${t('retry')}</button></div></div>`;
+  }
+}
+const sk = (w, h) => `<span class="sk" style="width:${w}px;max-width:100%;height:${h}px"></span>`;
+const skList = n => `<div class="list" role="status" aria-label="${t('loading')}">` + Array.from({length:n}, (_, i) => `<div class="li"><span class="sk" style="width:42px;height:42px;border-radius:13px;flex:none"></span><span class="tx" style="gap:9px">${sk([120,150,105,140][i % 4], 14)}${sk([190,160,210,175][i % 4], 11)}</span></div>`).join('') + `</div>`;
+// أقرب موعد يومي شغال. now بتوقيت القاهرة: "2026-12-22 20:00:00"
+function nextSched(jobs, now){
+  const h = Number(String(now).slice(11, 13)), tom = new Date(Date.parse(String(now).slice(0, 10) + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+  return jobs.flatMap(j => j.triggers.filter(x => x.enabled && x.type === 'daily').map(x => ({ id: j.id, wait: (x.hour - h + 24) % 24 || 24, time: `${x.hour > h ? String(now).slice(0, 10) : tom} ${String(x.hour).padStart(2, '0')}:00:00` })))
+    .sort((a, b) => a.wait - b.wait)[0] || null;
 }
 function hours(sel){ let o=''; for(let h=0;h<24;h++) o+=`<option value="${h}" ${h===sel?'selected':''}>${String(h).padStart(2,'0')}:00</option>`; return o; }
 
 let OPEN_JOB = '';
+function togJob(id){ OPEN_JOB = OPEN_JOB === id ? '' : id; renderHome(); const b = document.querySelector(`#job-${id} .ptx`); if (b) b.focus({preventScroll:true}); }
 function openJob(id){ OPEN_JOB = id; renderHome(); const el = $('job-' + id); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }
 function renderHome(){
   const jobs = STATE.jobs, order = { error:0, stopped:0, late:0, warn:1 };
@@ -920,13 +988,16 @@ function renderHome(){
     <small>${t('schedN', activeSched)} · ${esc(t('startsOn', STATE.goLive || t('notSet')))}</small></div>`;
 
   const jobRow = j => {
-      const ji = jobs.indexOf(j);
       const L = j.last;
       const line = L && L.status === 'late' ? problem(j.id, L).text : L ? `${dayName(L.time)} ${clock(L.time)} · ${isBad(j) ? problem(j.id, L).text : human(L.summary)}` : t('none');
-      let h = '';
-      h += `<details class="job" id="job-${j.id}" ${OPEN_JOB === j.id ? 'open' : ''} ontoggle="if(this.open)OPEN_JOB='${j.id}';else if(OPEN_JOB==='${j.id}')OPEN_JOB=''">
-        <summary class="li">${tile(j.id, L ? esc(L.status) : '')}<span class="tx"><b>${esc(jn(j))}</b><small>${esc(line)}</small></span>${j.dry ? `<span class="drytag">${t('dry')}</span>` : ''}<span class="chev"></span></summary><div class="in">`;
-      if (L) h += `<div class="last"><div class="meta">${pill(L.status)}${agoHtml(L.time)}<span>· ${esc(src(L.source))}</span></div><div class="s" dir="auto">${esc(human(L.summary))}</div></div>`;
+      return `<details class="job" id="job-${j.id}" ${OPEN_JOB === j.id ? 'open' : ''} ontoggle="if(this.open)OPEN_JOB='${j.id}';else if(OPEN_JOB==='${j.id}')OPEN_JOB=''">
+        <summary class="li">${tile(j.id, L ? esc(L.status) : '')}<span class="tx"><b>${esc(jn(j))}</b><small>${esc(line)}</small></span>${j.dry ? `<span class="drytag">${t('dry')}</span>` : ''}<span class="chev"></span></summary>${jobIn(j)}</details>`;
+  };
+  // تفاصيل السكريبت: آخر تشغيل والمواعيد والأزرار
+  const jobIn = j => {
+      const ji = jobs.indexOf(j), L = j.last;
+      let h = `<div class="in">`;
+      if (L) h += `<div class="last"><div class="meta">${pill(L.status)}${agoHtml(L.time)}<span>· ${esc(src(L.source))}</span></div><div class="s" dir="auto">${esc(isBad(j) ? problem(j.id, L).text : human(L.summary))}</div></div>`;
       h += `<div class="sched">` + (j.triggers.length ? '' : `<div class="srow badge">${t('noAuto')}</div>`);
       j.triggers.forEach((tr, ti) => {
         h += `<div class="srow"><label><input type="checkbox" class="switch" id="tg-${ji}-${ti}" ${tr.enabled?'checked':''} onchange="setTrig(${ji},${ti})"> ${esc(pick(tr,'label'))}</label>`;
@@ -937,24 +1008,33 @@ function renderHome(){
       const btn = ([a, ai], first) => `<button class="sm ${first?'pri':''} ${a.post && !j.dry?'qbpost':''}" title="${a.post && !j.dry ? esc(t('writesQb')) : ''}" ${RUNNING?'disabled':''} onclick="runAct(${ji},${ai})">${esc(pick(a,'label'))}</button>`;
       const [main, ...more] = j.actions.map((a, ai) => [a, ai]).filter(([a]) => !a.dry);   // أزرار التجربة في الإعدادات
       h += btn(main, true) + `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>`;
-      h += `<details class="more"><summary>${t('moreTools')}</summary><div class="desc">${esc(pick(j,'desc'))}</div>${more.length ? `<div class="acts">${more.map(x => btn(x)).join('')}</div>` : ''}</details></div></div></details>`;
+      h += `<details class="more"><summary>${t('moreTools')}</summary><div class="desc">${esc(pick(j,'desc'))}</div>${more.length ? `<div class="acts">${more.map(x => btn(x)).join('')}</div>` : ''}</details></div></div>`;
       return h;
   };
-  const hideBox = id => `<details class="hide-d"><summary>${t('hide')}</summary><div class="row"><button class="sm" onclick="hideAlert('${id}','done')">${t('alertDone')}</button><button class="sm" onclick="hideAlert('${id}','forget')">${t('alertForget')}</button></div><div class="badge">${t('alertHint')}</div></details>`;
+  const probRow = (id, el, icon, status, name, text, act, label, body) => `<div class="prob" id="${el}"><div class="li"><button class="ptx" ${body == null ? `onclick="${act}"` : `aria-expanded="${!!body}" onclick="togJob('${id}')"`}>${tile(icon, status)}<span class="tx"><b>${esc(name)}</b><small>${esc(text)}</small></span></button>
+    <button class="sm pri fixb" onclick="${act}" aria-label="${esc(label + ' ' + name)}">${label}</button><button class="kebab" onclick="alertMenu('${id}')" aria-label="${esc(t('more') + ' ' + name)}">⋮</button></div>${body || ''}</div>`;
+  h += `<div class="hcols">`;
+  let a = '';
   if (bad.length || badConn.length){
-    h += `<h2 class="sub-h">${t('needTitle')}</h2><div class="list">`;
-    if (badConn.length) h += `<div class="prob" id="connProb"><div class="li">${tile('shared', 'error')}<span class="tx"><b>${esc(t('connBad', badConn.map(c => pick(c, 'name')).join('، ')))}</b><small>${esc(pick(badConn[0], 'fix') || badConn[0].msg)}</small></span></div>
-      <div class="probacts"><button class="sm pri" onclick="showTab('conn')">${t('openConn')}</button>${hideBox('health')}</div></div>`;
-    bad.sort((a, b) => order[a.last.status] - order[b.last.status]).forEach(j => {
+    a += `<h2 class="sub-h">${t('needTitle')}</h2><div class="list">`;
+    if (badConn.length) a += probRow('health', 'connProb', 'shared', 'error', t('connBad', badConn.map(c => pick(c, 'name')).join('، ')), pick(badConn[0], 'fix') || badConn[0].msg, `showTab('conn')`, t('openS'));
+    bad.sort((x, y) => order[x.last.status] - order[y.last.status]).forEach(j => {
       const p = problem(j.id, j.last);
-      const fix = p.key ? `<button class="sm pri" onclick="goSettings('${j.id}','${p.key}')">${t('fixNow')}</button>` : p.open ? `<button class="sm pri" onclick="openJob('${p.open}')">${t('openJob')}</button>` : '';
-      h += `<div class="prob">${jobRow(j)}<div class="probacts">${fix}<button class="sm" onclick="jobLogs('${j.id}')">${t('view')}</button>
-        ${hideBox(j.id)}</div></div>`;
+      const [act, label] = p.key ? [`goSettings('${j.id}','${p.key}')`, t('fixS')] : p.open ? [`openJob('${p.open}')`, t('openS')] : [`togJob('${j.id}')`, t('reviewS')];
+      a += probRow(j.id, 'job-' + j.id, j.id, esc(j.last.status), jn(j), p.text, act, label, OPEN_JOB === j.id ? jobIn(j) : '');
     });
-    h += `</div>`;
+    a += `</div>`;
   }
+  const pn = STATE.payNext, ns = nextSched(jobs, STATE.now);
+  if (pn || ns){
+    const row = (k, act, b, small, amt) => `<button class="li" onclick="${act}">${tile(k)}<span class="tx wrap"><b>${esc(b)}</b><small>${esc(small)}</small></span>${amt ? `<span class="amt">${amt}</span>` : '<span class="chev"></span>'}</button>`;
+    a += `<h2 class="sub-h">${t('nextTitle')}</h2><div class="list" id="nextUp">` + (pn ? row('payroll', `showTab('payroll')`, pn.due ? t('payDueNow') : t('payOf', monthName(pn.date.slice(0, 7))), `${t('itemsN', pn.count)} · ${pn.due && pn.date < STATE.now.slice(0, 10) ? t('sinceD', dayName(pn.date)) : dayName(pn.date)}`, fmt(pn.total)) : '') +
+      (ns ? row(ns.id, `openJob('${ns.id}')`, jn(jobs.find(j => j.id === ns.id)), `${dayName(ns.time)} ${clock(ns.time)}`) : '') + `</div>`;
+  }
+  if (a) h += `<div>${a}</div>`;
   const rest = jobs.filter(j => !bad.includes(j));
-  if (rest.length) h += `<div class="kv"><h2 class="sub-h">${t(rest.every(j => j.last && j.last.status === 'ok') ? 'okTitle' : 'restTitle')}</h2><span>${hidHtml}</span></div><div class="list">${rest.map(jobRow).join('')}</div>`;
+  if (rest.length) h += `<div><div class="kv"><h2 class="sub-h">${t(rest.every(j => j.last && j.last.status === 'ok') ? 'okTitle' : 'restTitle')}</h2><span>${hidHtml}</span></div><div class="list">${rest.map(jobRow).join('')}</div></div>`;
+  h += `</div>`;
 
   if (STATE.others.length){
     h += `<h2 class="section-h">${t('othersTitle')}</h2><div class="card"><div class="desc">${t('othersDesc')}</div>`;
@@ -969,6 +1049,11 @@ function agoHtml(time){
   const ms = x => Date.parse(String(x).replace(' ', 'T') + 'Z'), m = Math.round((ms(STATE.now) - ms(time)) / 60000);
   const txt = !(m >= 0) ? time : m < 1 ? t('agoNow') : m < 60 ? t('agoMin', m) : m < 1440 ? t('agoHour', Math.round(m / 60)) : m < 43200 ? t('agoDay', Math.round(m / 1440)) : time;
   return `<span class="badge" title="${esc(time)}">${esc(txt)}</span>`;
+}
+// اللي ورا الـ ⋮ في كل مشكلة
+function alertMenu(id){
+  const j = STATE.jobs.find(x => x.id === id), row = (b, small, act) => `<button class="li" onclick="closeModal();${act}"><span class="tx wrap"><b>${esc(b)}</b>${small ? `<small>${esc(small)}</small>` : ''}</span><span class="chev"></span></button>`;
+  openModal(j ? jn(j) : t('healthTitle'), '', '', `${j ? `<div dir="auto">${esc(problem(id, j.last).text)}</div>` : ''}<div class="list">${j ? row(t('mLog'), '', `jobLogs('${id}')`) : row(t('openConn'), '', `showTab('conn')`)}${row(t('alertDone'), t('mDone'), `hideAlert('${id}','done')`)}${row(t('alertForget'), t('mForget'), `hideAlert('${id}','forget')`)}</div>`);
 }
 async function hideAlert(id, mode){
   const time = id === 'health' ? STATE.health.time : STATE.jobs.find(x => x.id === id).last.time;
@@ -1068,7 +1153,7 @@ async function loadLogs(){
   }
   if (PENDING_LOG_JOB !== null){ sel.value = PENDING_LOG_JOB; PENDING_LOG_JOB = null; }
   if (STATE && STATE.logUrl){ $('logSheet').href = STATE.logUrl; $('logSheet').textContent = t('openSheet'); }
-  $('logsBody').innerHTML = `<div class="badge">${t('loading')}</div>`;
+  $('logsBody').innerHTML = skList(6);
   try{
     const rows = await call('api_logs', TOKEN, sel.value, 200);
     if (seq !== LOG_SEQ) return;
@@ -1086,13 +1171,13 @@ function renderLogRows(){
   rows.forEach(r => { const d = String(r.time).slice(0, 10); if (!days.length || days[days.length - 1].d !== d) days.push({ d, rows: [] }); days[days.length - 1].rows.push(r); });
   $('logsBody').innerHTML = days.map(g => `<h2 class="sub-h">${esc(dayName(g.d))}</h2><div class="list">` + g.rows.map(r => {
     const sub = [clock(r.time), r.source === 'schedule' ? '' : r.source === 'manual' ? actionLabel(r.job, r.action) : src(r.source), isProblem(r) ? problem(r.job, r).text : human(r.summary)].filter(Boolean).join(' · ');
-    return `<button class="li" onclick="showLog('${esc(r.id)}')">${tile(r.job, esc(r.status))}<span class="tx"><b>${esc(names[r.job]||r.job)}</b><small>${esc(sub)}</small></span>${r.status === 'ok' ? '<span class="chev"></span>' : pill(r.status)}</button>`;
+    return `<button class="li" data-sel="${esc(r.id)}" onclick="showLog('${esc(r.id)}')">${tile(r.job, esc(r.status))}<span class="tx"><b>${esc(names[r.job]||r.job)}</b><small>${esc(sub)}</small></span>${r.status === 'ok' ? '<span class="chev"></span>' : pill(r.status)}</button>`;
   }).join('') + `</div>`).join('') + `<div class="badge">${t('shownOf', rows.length, rowsAll.length)}</div>`;
 }
 async function showLog(id){
   try{
     const r = await call('api_logDetail', TOKEN, id);
-    openModal(actionLabel(r.job, r.action) + ' — ' + r.time, `${pill(r.status)} ${esc(src(r.source))} · ${esc(r.secs)} ${t('secs')} · ${esc(human(r.summary))}`, r.log);
+    openModal(actionLabel(r.job, r.action) + ' — ' + r.time, `${pill(r.status)} ${esc(src(r.source))} · ${esc(r.secs)} ${t('secs')} · ${esc(human(r.summary))}`, r.log); markSel(id);
   }catch(e){ toast(errMsg(e), 6000, 'err'); }
 }
 function openModal(title, metaHtml, log, bodyHtml){
@@ -1101,12 +1186,19 @@ function openModal(title, metaHtml, log, bodyHtml){
   $('mLog').classList.toggle('hidden', isBody); $('mBody').classList.toggle('hidden', !isBody);
   if (isBody) $('mBody').innerHTML = bodyHtml; else $('mLog').textContent = cleanLog(log) || t('noLog');
   $('mMeta').classList.toggle('hidden', !metaHtml);
-  EDIT = null; $('modal').classList.remove('hidden'); $('mBody').scrollTop = 0; navOpen();
+  EDIT = null; SHEET = ''; markSel(''); $('modal').classList.remove('hidden'); $('modal').firstElementChild.setAttribute('aria-modal', !docked()); $('mBody').scrollTop = 0; navOpen();
+}
+// السطر اللي تفاصيله مفتوحة في اللوحة الجانبية
+function markSel(k){ SEL = k; document.querySelectorAll('[data-sel]').forEach(x => x.classList.toggle('sel', !!k && x.dataset.sel === k)); }
+// قبل ما نفتح بند تاني جنب القايمة: متضيعش تعديل، ومتقاطعش دفع شغال
+async function canSwap(){
+  if (PAYING){ toast(t('busy')); return false; }
+  return !(EDIT && EDIT.dirty) || await ask(t('unsavedEdit'), {kind:'warn', title:t('dlgUnsaved'), ok:t('dlgLeave')});
 }
 // بترجع true لو النافذة اتقفلت (لو فيه تعديل مش محفوظ بتسأل الأول)
 async function closeModal(){
   if (EDIT && EDIT.dirty && !await ask(t('unsavedEdit'), {kind:'warn', title:t('dlgUnsaved'), ok:t('dlgLeave')})) return false;
-  EDIT = null; $('modal').classList.add('hidden'); return true;
+  EDIT = null; SHEET = ''; markSel(''); $('modal').classList.add('hidden'); return true;
 }
 /* نافذة تأكيد ببراندينج بتفريند بدل confirm() / branded confirm dialog */
 let DLG = null;
@@ -1132,12 +1224,13 @@ function dlgDone(v){ if (DLG) DLG.res(v); }
 
 /* ---------- الإعدادات / Settings ---------- */
 async function loadSettings(){
-  if (!$('sec-dry')) $('settingsBody').innerHTML = `<div class="badge">${t('loading')}</div>`;   // بعد الحفظ الأقسام المفتوحة بتفضل مفتوحة
+  if (!$('sec-dry')) $('settingsBody').innerHTML = skList(6);   // بعد الحفظ الأقسام المفتوحة بتفضل مفتوحة
   try{ SETTINGS = await call('api_settings', TOKEN); renderSettings(); if (PENDING_SEC){ jumpSettings(PENDING_SEC.id, PENDING_SEC.key); PENDING_SEC = null; } }
   catch(e){ $('settingsBody').innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; }
 }
 let PENDING_SEC = null;
 function jumpSettings(id, key){
+  if ($('setQ').value){ $('setQ').value = ''; filterSettings(); }
   const inp = key && $('p-' + key), el = (inp && inp.closest('.sect')) || $('sec-' + id); if (!el) return;
   if (el.tagName === 'DETAILS') el.open = true;
   if (inp){ inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus({preventScroll:true}); } else el.scrollIntoView({behavior:'smooth', block:'start'});
@@ -1294,15 +1387,15 @@ function updatePending(){
 }
 
 function propRow(p, canDelete){
-  const hint = helpFor(p.key), bad = (STATE ? STATE.jobs : []).some(j => j.last && ['error','warn','stopped'].includes(j.last.status) && problem(j.id, j.last).key === p.key);
+  const hint = helpFor(p.key), bad = badProp(p);
   const flag = bad ? `<span class="pill error">${t('rejected')}</span>` : p.type === 'secret' && p.set ? `<span class="pill ok">${t('saved')}</span>` : '';
   return `<div class="prop"><div class="kcell">${LABEL[p.key] ? `<div class="lab">${esc(keyLabel(p.key))}${flag}</div>` : ''}<div class="key">${esc(p.key)}</div>${hint?`<div class="hint">${esc(hint)}</div>`:''}</div>${propInput(p)}<div>${canDelete?`<button class="sm danger" onclick="delProp('${esc(p.key)}')">${t('del')}</button>`:(p.set?'':`<span class="badge">${t('empty')}</span>`)}</div></div>`;
 }
 // وضع التجربة: السيرفر بيقول شغال ولا لأ (p.dry). بيتحفظ فوراً ومش بيلمس باقي التعديلات اللي لسه متحفظتش
 const dryProps = () => SETTINGS.sections.flatMap(s => s.items.filter(p => p.type === 'bool').map(p => ({ s, p })));
 function dryHtml(){
-  return `<div class="desc">${t('dryDesc')}</div><div>` + dryProps().map(({ s, p }) =>
-    `<div class="dryrow"><label><input type="checkbox" class="switch" ${p.dry?'checked':''} onchange="toggleDry('${esc(p.key)}')"> ${esc(jn(s))}</label><span class="${p.dry?'drytag':'pill ok'}">${p.dry?t('dry'):t('live')}</span><button class="sm" onclick="runTest('${esc(s.id)}')">${t('dryTry')}</button></div>`).join('') + `</div>`;
+  return dryProps().map(({ s, p }) =>
+    `<div class="dryrow"><label><input type="checkbox" class="switch" ${p.dry?'checked':''} onchange="toggleDry('${esc(p.key)}')"><span><b>${esc(jn(s))}</b><small class="${p.dry?'on':''}">${p.dry?t('dryOnS'):t('live')}</small></span></label><button class="sm" onclick="runTest('${esc(s.id)}')" aria-label="${esc(t('dryTry') + ' ' + jn(s))}">${t('dryTry')}</button></div>`).join('');
 }
 async function runTest(id){
   if (RUNNING){ toast(t('busy')); return; }
@@ -1322,7 +1415,7 @@ async function toggleDry(key){
   document.querySelectorAll('#dryBody input').forEach(x => x.disabled = true);
   try{ await call('api_saveSettings', TOKEN, { [key]: v }); p.value = v; p.set = true; p.dry = !off; toast(off ? t('dryOffDone') : t('dryOnDone'), 3500, 'ok'); }
   catch(e){ toast(errMsg(e), 6000, 'err'); }
-  redraw();
+  redraw(); filterSettings();
 }
 function hookRow(url){
   return `<div class="prop"><div class="kcell"><div>${t('hookTitle')}</div><div class="hint">${t('hookHint')}</div></div>` + (url
@@ -1338,7 +1431,7 @@ async function copyHook(){
 // بيانات الاتصال الأول، وبعدها حسابات QuickBooks
 function propGroups(items){
   const acc = items.filter(p => p.type === 'account'), conn = items.filter(p => p.type !== 'account' && p.type !== 'bool'), rows = a => a.map(p => propRow(p, false)).join('');
-  return acc.length && conn.length ? `<h3 class="sub-h">${t('grpConn')}</h3>${rows(conn)}<h3 class="sub-h">${t('grpAcc')}</h3>${rows(acc)}` : rows(items.filter(p => p.type !== 'bool'));
+  return acc.length && conn.length ? `<h3 class="sub-h">${t('grpConn')}</h3>${rows(conn)}<div class="kv" style="align-items:center"><h3 class="sub-h">${t('grpAcc')}</h3>${ACCOUNTS ? '' : `<button class="sm" onclick="loadAccounts()">${t('loadAccounts')}</button>`}</div>${rows(acc)}` : rows(items.filter(p => p.type !== 'bool'));
 }
 // الإعداد ده تبع أنهي اتصال (نفس أرقام api_healthCheck)
 function connOf(k){
@@ -1355,17 +1448,44 @@ async function testSaved(keys){
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ HEALTH_RUNNING = false; if (STATE) renderConn(); }
 }
-function renderSettings(){
-  let h = '';
+const badProp = p => (STATE ? STATE.jobs : []).some(j => j.last && ['error','warn','stopped'].includes(j.last.status) && problem(j.id, j.last).key === p.key);
+// حالة القسم في سطر. الاختياري هو اللي شرحه بيقول إنه ينفع يفضل فاضي
+function sectStatus(items){
+  const bad = items.find(badProp), miss = items.filter(p => p.type !== 'bool' && !p.set && !/فاضي|اختياري/.test((HELP[p.key] || [''])[0])).length;
+  return bad ? ['error', t('setBad', keyLabel(bad.key))] : miss ? ['warn', t('setMiss', miss)] : ['ok', t('setOk')];
+}
+function renderSettings(keep){
+  const kept = keep ? pendingChanges() : {};
   const open = new Set([...document.querySelectorAll('#settingsBody .sect[open]')].map(d => d.id));
-  const sect = (id, title, body) => `<details class="card sect" id="sec-${esc(id)}" ${open.has('sec-' + id)?'open':''}><summary>${tile(ICON[id] ? id : 'shared')}${esc(title)}</summary><div class="in">${body}`;
-  h += `<div class="card" id="sec-dry"><h3>${t('dryTitle')}</h3><div id="dryBody" style="display:grid;gap:10px">${dryHtml()}</div></div>`;
-  SETTINGS.sections.forEach(s => { h += sect(s.id, jn(s), propGroups(s.items) + (s.webhook != null ? hookRow(s.webhook) : '')) + `</div></details>`; });
-  h += sect('others', t('othersProps'), SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`);
-  h += `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div></div></details>`;
-  h += `<div class="badge">${t('stateNote', SETTINGS.stateCount)}</div>`;
+  const sect = (id, title, body, [cls, line]) => `<details class="sect" id="sec-${esc(id)}" ${open.has('sec-' + id)?'open':''}><summary>${tile(ICON[id] ? id : 'shared', cls)}<span class="tx"><b>${esc(title)}</b>${line ? `<small class="${cls}">${esc(line)}</small>` : ''}</span></summary><div class="in">${body}</div></details>`;
+  let h = `<h2 class="sub-h">${t('setConnT')}</h2><div class="list" id="sectList">` + SETTINGS.sections.map(s => sect(s.id, jn(s), propGroups(s.items) + (s.webhook != null ? hookRow(s.webhook) : ''), sectStatus(s.items))).join('');
+  h += sect('others', t('othersProps'), (SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`) +
+    `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div>`, ['', '']) + `</div>`;
+  h += `<div id="sec-dry" style="display:grid;gap:12px"><h2 class="sub-h">${t('dryTitle')}</h2><div class="list" id="dryBody">${dryHtml()}</div><details class="more"><summary>${t('dryHow')}</summary><div class="desc">${t('dryDesc')}</div></details></div>`;
+  h += `<div class="badge" id="setState">${t('stateNote', SETTINGS.stateCount)}</div>`;
   $('settingsBody').innerHTML = h;
-  updatePending();
+  Object.keys(kept).forEach(k => { const el = $('p-' + k); if (el) el.value = kept[k]; });
+  updatePending(); PRE_Q = null; filterSettings();
+}
+// البحث بيخفي بس، فأي تعديل لسه متحفظش بيفضل مكانه
+let PRE_Q = null;
+const norm = x => String(x || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+function filterSettings(){
+  const q = norm($('setQ').value).trim(), sects = [...document.querySelectorAll('#sectList .sect')]; if (!sects.length) return;
+  if (q && !PRE_Q) PRE_Q = new Set(sects.filter(d => d.open).map(d => d.id));
+  const show = (el, on) => { el.classList.toggle('sh', !on); return on; };
+  let n = 0;
+  sects.forEach(d => {
+    const title = norm(d.querySelector('summary b').textContent).includes(q); let hit = 0;
+    d.querySelectorAll('.prop').forEach(r => { const k = r.querySelector('.kcell'); if (show(r, title || !!(k && norm(k.textContent).includes(q)))) hit++; });
+    d.querySelectorAll('.in>.sub-h,.in>.kv').forEach(x => show(x, title));
+    if (show(d, title || hit > 0)) n++;
+    if (q) d.open = !title && hit > 0; else if (PRE_Q) d.open = PRE_Q.has(d.id);
+  });
+  if (!q) PRE_Q = null;
+  show($('sectList'), n > 0); show($('sectList').previousElementSibling, n > 0);
+  const dry = [...document.querySelectorAll('.dryrow')].filter(r => show(r, norm(r.querySelector('b').textContent).includes(q))).length;
+  show($('sec-dry'), dry > 0); show($('setTools'), !q); show($('setState'), !q); $('setNone').classList.toggle('hidden', n + dry > 0);
 }
 async function saveSettings(){
   const ch = pendingChanges();
@@ -1388,7 +1508,7 @@ async function delProp(k){
 }
 async function loadAccounts(){
   toast(t('loadingAcc'), 0);
-  try{ ACCOUNTS = await call('api_qboAccounts', TOKEN); toast(t('accountsN', ACCOUNTS.length)); if (SETTINGS) renderSettings(); }
+  try{ ACCOUNTS = await call('api_qboAccounts', TOKEN); toast(t('accountsN', ACCOUNTS.length)); if (SETTINGS) renderSettings(true); }
   catch(e){ toast(errMsg(e), 8000, 'err'); }
 }
 async function testConn(){
@@ -1421,18 +1541,25 @@ async function importProps(){
 }
 
 /* ---------- الرواتب والإيجارات / Payroll ---------- */
-let PAYROLL = null, EDIT = null, PAY_MONTH = '';   // EDIT: البند المفتوح للتعديل {i, dirty}
+let PAYROLL = null, EDIT = null, PAY_MONTH = '', SHEET = '', SEL = '', PAYING = false, PAY_STOP = false;   // EDIT: البند المفتوح للتعديل {i, dirty} · SHEET: رقم البند المفتوحة تفاصيله
 const payPeriodSel = () => PAY_MONTH && PAY_MONTH === PAYROLL.prevPeriod ? PAY_MONTH : PAYROLL.period;
 const payPaid = () => (payPeriodSel() === PAYROLL.period ? PAYROLL.paid : PAYROLL.prevPaid) || {};
-function setPayMonth(p){ PAY_MONTH = p; renderPayroll(); }
+function setPayMonth(p){ const id = SHEET; PAY_MONTH = p; renderPayroll(); if (docked() && !EDIT && !PAYING) dockPay(id); }
+// الكمبيوتر: اللوحة الجانبية متفضلش فاضية ولا على شهر قديم
+function dockPay(id){
+  const I = PAYROLL.items, paid = payPaid(); let i = I.findIndex(x => x.id === id);
+  if (i < 0) i = I.findIndex(x => x.amount > 0 && !paid[x.id]);
+  if (i < 0 && I.length) i = 0;
+  if (i >= 0) paySheet(i); else closeModal();
+}
 function payDed(it){
   const d = it.deduction || {}; if (it.type !== 'salary' || !d.kind || d.kind === 'none') return 0;
   const x = Math.min(d.amount || 0, it.amount || 0); return d.kind === 'advance' ? Math.min(x, it.advanceBalance || 0) : x;
 }
 const fmt = n => Number(n||0).toLocaleString('en-US', {maximumFractionDigits:2});
 async function loadPayroll(){
-  if (!PAYROLL) $('payBody').innerHTML = `<div class="badge">${t('loading')}</div>`;
-  try{ PAYROLL = await call('api_payroll', TOKEN); renderPayroll(); }
+  if (!PAYROLL) $('payBody').innerHTML = skList(5);
+  try{ PAYROLL = await call('api_payroll', TOKEN); renderPayroll(); if (docked() && CUR === 'payroll' && !EDIT && !PAYING && (!modalOpen() || SHEET)) dockPay(SHEET); }
   catch(e){ $('payBody').innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; }
 }
 function opt(v, cur, label){ return `<option value="${v}" ${v===cur?'selected':''}>${esc(label)}</option>`; }
@@ -1448,8 +1575,9 @@ function renderPayroll(){
 
   const monthly = items.filter(it => it.recurrence === 'monthly' && it.amount > 0), done = monthly.filter(it => paid[it.id]).length;
   const left = monthly.filter(it => !paid[it.id]).reduce((n, it) => n + Number(it.amount || 0) - payDed(it), 0);
+  const due = dueItems();
   $('paySum').innerHTML = items.length ? `<div class="paysum"><div class="kv"><span class="badge">${t('payLeft')}${P.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</span><span class="badge">${t('payDone', done, monthly.length)}</span></div>
-    <div class="big">${fmt(left)}</div><div class="pbar"><i style="width:${monthly.length ? Math.round(done / monthly.length * 100) : 0}%"></i></div></div>` : '';
+    <div class="big">${fmt(left)}</div><div class="pbar"><i style="width:${monthly.length ? Math.round(done / monthly.length * 100) : 0}%"></i></div></div>` + (due.length > 1 ? `<button class="pri duebtn" onclick="dueSheet()">${t('dueBtn', due.length)}</button>` : '') : '';
   let h = items.length ? '' : `<div class="card">${t('payEmpty')}</div>`;
   [['salary','salaries'],['rent','rents']].forEach(([type, title]) => {
     const list = items.map((it, i) => [it, i]).filter(([it]) => it.type === type); if (!list.length) return;
@@ -1457,14 +1585,15 @@ function renderPayroll(){
       const d = payDed(it), isPaid = paid[it.id];
       const sub = [d && !isPaid ? t('dedOf', t(it.deduction.kind === 'advance' ? 'dedAdvance' : 'dedPenalty'), fmt(d)) : t('fromX', t(it.payFrom === 'bank' ? 'accBank' : 'accCash')),
         isPaid ? '' : it.recurrence === 'monthly' ? t('dueOn', it.day) : t('manualOnly')].filter(Boolean).join(' · ');
-      return `<div class="li"><button class="li" style="padding:0;flex:1;width:auto;min-width:0;min-height:44px" onclick="paySheet(${i})">${type === 'rent' ? tile('rent') : tile([...String(it.name).trim()][0] || '؟')}<span class="tx"><b dir="auto">${esc(it.name)}</b><small>${esc(sub)}</small></span><span class="amt">${fmt(isPaid ? it.amount : it.amount - d)}</span></button>` +
+      return `<div class="li" data-sel="${esc(it.id)}"><button class="li" style="padding:0;flex:1;width:auto;min-width:0;min-height:44px" onclick="paySheet(${i})">${type === 'rent' ? tile('rent') : tile([...String(it.name).trim()][0] || '؟')}<span class="tx"><b dir="auto">${esc(it.name)}</b><small>${esc(sub)}</small></span><span class="amt">${fmt(isPaid ? it.amount : it.amount - d)}</span></button>` +
         (isPaid ? `<span class="pill ok">${t('paid')}</span>` : `<button class="pri go ${P.dry ? '' : 'qbpost'}" onclick="paySheet(${i})" aria-label="${esc(t('payNow') + ' ' + it.name)}">${t('payNow')}</button>`) + `</div>`;
     }).join('') + `</div>`;
   });
-  $('payBody').innerHTML = h;
+  $('payBody').innerHTML = h; markSel(SEL);
 }
 // تفاصيل البند قبل الدفع: الإجمالي والخصم والصافي، وزرار الدفع نفسه هو التأكيد
-function paySheet(i){
+async function paySheet(i){
+  if (!await canSwap()) return;
   const P = PAYROLL, it = P.items[i], period = payPeriodSel(), id = payPaid()[it.id], d = payDed(it), sal = it.type === 'salary';
   const adv = Number(it.advanceBalance || 0), fromAdv = d && it.deduction.kind === 'advance', from = t(it.payFrom === 'bank' ? 'accBank' : 'accCash');
   let h = id ? `<div><span class="pill ok">${esc(t('paidQb', id))}</span></div>` :
@@ -1474,11 +1603,76 @@ function paySheet(i){
   if (sal && adv) h += `<div class="badge">${fromAdv && !id ? t('advAfter', fmt(adv - d)) : t('advNow', fmt(adv))}</div>`;
   if (!id) h += `<button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" ${it.amount > 0 ? '' : 'disabled'} onclick="payNow('${esc(it.id)}','${esc(period)}')">${P.dry ? t('payDoDry') : t('payDo', fmt(it.amount - d))}</button>`;
   h += `<div class="sheet-acts">${sal ? `<button onclick="closeModal();newAdvance('${esc(it.id)}')">${t('newAdv')}</button><button onclick="advStatement('${esc(it.id)}')">${t('stmt')}</button>` : ''}<button onclick="editPay(${i})">${t('edit')}</button></div>`;
-  openModal(it.name + ' · ' + monthName(period), '', '', h);
+  openModal(it.name + ' · ' + monthName(period), '', '', h); SHEET = it.id; markSel(it.id);
+}
+/* ---------- ادفع المستحق مرة واحدة ----------
+ * كل بند بيتبعت لوحده لـ api_payrollPay (نفس زرار "ادفع")، فكل واحد ليه قيده وسجله، والسيرفر بيرفض أي بند اتدفع قبل كده. */
+// المستحق: الشهري اللي لسه متدفعش وميعاده جه. الشهر اللي فات كله مستحق
+function dueItems(){
+  const P = PAYROLL, paid = payPaid(), today = String(P.today || ''), cur = payPeriodSel() === P.period;
+  return ['salary','rent'].flatMap(k => P.items.filter(x => x.type === k)).filter(x => x.id && x.recurrence === 'monthly' && x.amount > 0 && !paid[x.id] && (!cur || (today && x.day <= Number(today.slice(8, 10)))));
+}
+const dueRow = (it, lead, small, amt) => `<${lead.startsWith('<input') ? 'label' : 'div'} class="due">${lead}<span class="tx"><b dir="auto">${esc(it.name)}</b><small>${esc(small)}</small></span><span class="amt">${amt}</span></${lead.startsWith('<input') ? 'label' : 'div'}>`;
+async function dueSheet(){
+  if (!await canSwap()) return;
+  const P = PAYROLL, list = dueItems(), period = payPeriodSel(), early = !P.dry && P.goLive && P.today < P.goLive;
+  if (!list.length){ closeModal(); return; }
+  openModal(t('dueTitle') + ' · ' + monthName(period), '', '', `<div id="dueList">${list.map(it => { const d = payDed(it);
+      return dueRow(it, `<input type="checkbox" checked data-id="${esc(it.id)}">`, [d ? t('dedOf', t(it.deduction.kind === 'advance' ? 'dedAdvance' : 'dedPenalty'), fmt(d)) : '', t('fromX', t(it.payFrom === 'bank' ? 'accBank' : 'accCash'))].filter(Boolean).join(' · '), fmt(it.amount - d)); }).join('')}</div>
+    <div class="card" style="box-shadow:none;padding:14px;gap:8px" id="dueSum" aria-live="polite"></div>${early ? `<div class="warnbox">${esc(t('dueLive', P.goLive))}</div>` : ''}
+    <button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" id="dueGo"></button><div class="badge">${t('dueHint')}</div>`);
+  const picked = () => list.filter(it => $('dueList').querySelector(`[data-id="${it.id}"]`).checked);
+  const sync = () => {
+    const on = picked(), sum = f => on.filter(f).reduce((n, it) => n + it.amount - payDed(it), 0), kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`, all = sum(() => true);
+    $('dueSum').innerHTML = kv(t('fromX', t('accCash')), fmt(sum(x => x.payFrom !== 'bank'))) + kv(t('fromX', t('accBank')), fmt(sum(x => x.payFrom === 'bank'))) +
+      `<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('total')}</b><b style="font-size:24px">${fmt(all)}</b></div>`;
+    $('dueGo').disabled = !on.length || early; $('dueGo').textContent = !on.length ? t('dueNone') : P.dry ? t('dueDry') : t('dueDo', on.length, fmt(all));
+  };
+  $('dueList').addEventListener('change', sync); $('dueGo').onclick = () => payAll(picked().map(x => x.id), period); sync();
+}
+async function payAll(ids, period){
+  if (RUNNING){ toast(t('busy')); return; }
+  const rows = ids.map(id => ({ it: PAYROLL.items.find(x => x.id === id), state:'', text:'', net:0 })).filter(r => r.it), dry = PAYROLL.dry; if (!rows.length) return;
+  const lead = r => r.state === 'ok' ? tile('check', 'ok') : r.state === 'bad' ? tile('!', 'error') : tile(r.state === 'run' ? '…' : '·', r.state === 'run' ? 'running' : '');
+  const draw = () => rows.map(r => dueRow(r.it, lead(r), r.text, fmt(r.state === 'ok' ? r.net : r.it.amount - payDed(r.it)))).join('');
+  const paidMap = s => (period === s.period ? s.paid : s.prevPaid) || {};
+  RUNNING = PAYING = true; PAY_STOP = false; let auth = false;
+  openModal(t('dueTitle') + ' · ' + monthName(period), '', '', `<div id="dueNow" role="status" style="font-weight:700"></div><div class="pbar"><i id="dueBar" style="width:0"></i></div><div id="dueList"></div><button id="dueStop" onclick="PAY_STOP=true;this.disabled=true">${t('dueStop')}</button><div class="badge">${t('dueKeep')}</div>`);
+  const show = n => { if (!$('dueNow')) return; $('dueNow').textContent = t('dueRun', n + 1, rows.length); $('dueBar').style.width = Math.round(n / rows.length * 100) + '%'; $('dueList').innerHTML = draw(); };
+  try{
+    for (let n = 0; n < rows.length && !PAY_STOP; n++){
+      const r = rows[n]; r.state = 'run'; show(n);
+      try{
+        const x = await call('api_payrollPay', TOKEN, r.it.id, period), o = paidResult(x), id = paidMap(x.state)[r.it.id];
+        PAYROLL = x.state;
+        if (o){ r.state = 'ok'; r.net = o.net; r.mine = true; r.text = t('entryN', o.id); }
+        else if (id){ r.state = 'ok'; r.net = r.it.amount - payDed(r.it); r.text = t('dueAlready', id); }
+        else if (dry && x.status === 'ok'){ r.state = 'ok'; r.net = r.it.amount - payDed(r.it); r.text = human(x.summary); }
+        else { r.state = 'bad'; r.text = human(x.summary); }
+      }catch(e){
+        if (errMsg(e) === 'AUTH'){ auth = true; return; }
+        // الرد ضاع: القيد ممكن يكون اتسجل. نسأل السيرفر، ومنكملش الباقي
+        r.state = 'bad'; r.text = t('dueLost');
+        try{ PAYROLL = await call('api_payroll', TOKEN); const id = paidMap(PAYROLL)[r.it.id]; if (id){ r.state = 'ok'; r.net = r.it.amount - payDed(r.it); r.mine = true; r.text = t('entryN', id); } else r.text = errMsg(e); }
+        catch(e2){ if (errMsg(e2) === 'AUTH'){ auth = true; return; } }
+        break;
+      }
+    }
+  }finally{
+    RUNNING = PAYING = false;
+    if (!auth){
+      rows.filter(r => !r.state).forEach(r => { r.text = t('dueSkip'); });
+      const ok = rows.filter(r => r.state === 'ok').length, sum = rows.filter(r => r.mine).reduce((n, r) => n + r.net, 0);
+      renderPayroll();
+      openModal(dry ? t('dueDryDone') : ok === rows.length ? t('dueAll', ok) : t('dueSome', ok, rows.length), '', '', `<div id="dueDone">${draw()}</div>` +
+        (dry ? '' : `<div class="kv"><b>${t('dueTotal')}</b><b style="font-size:24px">${fmt(sum)}</b></div>`) +
+        `<div class="sheet-acts">${!dry && ok < rows.length && dueItems().length ? `<button class="pri" onclick="dueSheet()">${t('dueRest')}</button>` : ''}<button onclick="closeModal();loadPayroll()">${t('backList')}</button></div>`);
+    }
+  }
 }
 // إضافة (i = -1) أو تعديل بند. بيتحفظ على طول، فمفيش تعديلات معلقة في الصفحة
-function editPay(i){
-  if (!PAYROLL) return;
+async function editPay(i){
+  if (!PAYROLL || !await canSwap()) return;
   const it = i < 0 ? {type:'salary', name:'', amount:'', payFrom:'cash', recurrence:'monthly', day:1, advanceBalance:0, deduction:{}} : PAYROLL.items[i], d = it.deduction || {};
   const sel = (f, cur, o) => `<select data-f="${f}">${o.map(([v, l]) => opt(v, cur, t(l))).join('')}</select>`;
   const num = (f, v, x) => `<input data-f="${f}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(v)}" ${x || ''}>`;
@@ -1491,7 +1685,7 @@ function editPay(i){
     <label data-if="ded">${t('pAmount')} · ${t('pDed1')}${num('damount', d.amount || 0)}</label><label data-if="ded">${t('dedNote')}<input data-f="dnote" dir="auto" value="${esc(d.note || '')}"></label>
     <label data-if="salary" class="w">${t('pAdv')}${num('adv', it.advanceBalance || 0)}<span class="badge">${t('advHint')}</span></label></div>
     <button class="pri bigbtn" id="paySaveBtn" onclick="saveEdit()">${t('save')}</button>${i < 0 ? '' : `<button class="danger" onclick="delPay(${i})">${t('del')}</button>`}`);
-  EDIT = { i, dirty:false, base: it };
+  EDIT = { i, dirty:false, base: it }; markSel(it.id || '');
   const f = $('payForm'), v = k => f.querySelector(`[data-f="${k}"]`).value;
   const sync = () => { const on = { monthly: v('recurrence') === 'monthly', salary: v('type') === 'salary', ded: v('type') === 'salary' && v('dkind') !== 'none' }; f.querySelectorAll('[data-if]').forEach(x => x.classList.toggle('hidden', !on[x.dataset.if])); };
   f.addEventListener('input', () => { if (EDIT) EDIT.dirty = true; sync(); }); sync();
@@ -1512,7 +1706,7 @@ async function saveEdit(){
   if (!(it.amount > 0)){ toast(t('needAmount'), 4000, 'err'); return; }
   const items = PAYROLL.items.slice(); if (E.i < 0) items.push(it); else items[E.i] = it;
   $('paySaveBtn').disabled = true;
-  if (await savePayItems(items)){ if (EDIT === E){ EDIT = null; closeModal(); } }
+  if (await savePayItems(items)){ if (EDIT === E){ EDIT = null; closeModal(); if (docked()) paySheet(E.i < 0 ? PAYROLL.items.length - 1 : E.i); } }
   else if ($('paySaveBtn')) $('paySaveBtn').disabled = false;
 }
 async function delPay(i){
@@ -1548,7 +1742,7 @@ async function savePayAccounts(){
 }
 async function loadAccountsFor(where){
   toast(t('loadingAcc'), 0);
-  try{ ACCOUNTS = await call('api_qboAccounts', TOKEN); toast(t('accountsN', ACCOUNTS.length)); if (where === 'pay' && PAYROLL) renderPayAccounts(); if (SETTINGS) renderSettings(); }
+  try{ ACCOUNTS = await call('api_qboAccounts', TOKEN); toast(t('accountsN', ACCOUNTS.length)); if (where === 'pay' && PAYROLL) renderPayAccounts(); if (SETTINGS) renderSettings(true); }
   catch(e){ toast(errMsg(e), 8000, 'err'); }
 }
 async function quickAddPayroll(){
@@ -1570,6 +1764,7 @@ async function quickAddPayroll(){
   $('payQuickText').value = ''; $('payQuick').classList.add('hidden'); toast(t('quickAdded', add.length), 6000, 'ok');
 }
 async function payPreview(){
+  if (!await canSwap()) return;
   if (RUNNING){ toast(t('busy')); return; }
   RUNNING = true; toast(t('runningToast', t('payPreview')), 0);
   try{
@@ -1603,50 +1798,41 @@ async function sendReceipt(){
 async function payNow(id, period){
   if (RUNNING){ toast(t('busy')); return; }
   const it = PAYROLL.items.find(x => x.id === id); if (!it) return;
-  RUNNING = true; document.querySelectorAll('#mBody button').forEach(b => b.disabled = true); toast(t('runningToast', it.name), 0);
+  RUNNING = PAYING = true; document.querySelectorAll('#mBody button').forEach(b => b.disabled = true); toast(t('runningToast', it.name), 0);
   try{ const r = await call('api_payrollPay', TOKEN, id, period); PAYROLL = r.state; renderPayroll();
        const o = paidResult(r);
        if (o){ $('toast').classList.add('hidden'); payReceipt(it, period, o); }
        else { toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs')); openModal(it.name, `${pill(r.status)} ${esc(human(r.summary))}`, r.log); } }
   catch(e){ if (errMsg(e) !== 'AUTH'){ closeModal(); toast(errMsg(e), 8000, 'err'); loadPayroll(); } }   // الدفع ممكن يكون اتسجل والرد ضاع: نعرض الحالة من السيرفر
-  finally{ RUNNING = false; }
+  finally{ RUNNING = PAYING = false; }
 }
 /* ---------- صندوق إسكندرية / Alex cash box ---------- */
 let ALEX = null;
 async function loadAlex(){
-  $('alexBody').innerHTML = `<div class="badge">${t('loading')}</div>`;
+  if (!ALEX) $('alexBody').innerHTML = `<div class="hero">${sk(110, 14)}${sk(150, 34)}</div>${skList(4)}`;
   try{ ALEX = await call('api_alexBox', TOKEN); renderAlex(); }
-  catch(e){ $('alexBody').innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; }
+  catch(e){ if (errMsg(e) !== 'AUTH') $('alexBody').innerHTML = `<div class="card"><div class="err" role="alert">${esc(errMsg(e))}</div><div class="row"><button class="pri" onclick="loadAlex()">${t('retry')}</button></div></div>`; }
 }
 function renderAlex(){
-  const A = ALEX, b = A.batch;
-  const sh = $('alexSheet');
-  if (A.sheetId){ sh.href = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(A.sheetId) + '/edit'; sh.classList.remove('hidden'); } else sh.classList.add('hidden');
-  $('alexInfo').innerHTML = (A.dry ? `<span class="drytag">${t('dry')}</span> ` : '') + esc(A.tab);
-  const ready = b && !b.postedId && !b.problems.length && !A.missing.length;
-  const btn = $('alexPostBtn'); btn.disabled = !ready; btn.classList.toggle('qbpost', !A.dry);
-  let h = '';
-  if (A.missing.length) h += `<div class="warnbox">${esc(t('alexMissing', A.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('alex')">${t('openPaySettings')}</button></div>`;
+  const A = ALEX, b = A.batch, H = A.hist, ready = b && !b.postedId && !b.problems.length && !A.missing.length;
+  const st1 = !b ? `<span class="pill warn">${t('alexNoBatch')}</span>` : b.postedId ? `<span class="pill ok">${esc(t('entryN', b.postedId))}</span>` : ready ? `<span class="pill ok">${t('alexReady')}</span>` : `<span class="pill error">${t('alexStop')}</span>`;
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t(b && b.postedId ? 'alexInDone' : 'alexIn')}${A.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small>${st1}</div><div class="paysum"><div class="big">${b ? fmt(b.net) : '—'}</div></div>
+    ${b ? `<div class="kv" style="flex-wrap:wrap"><small>${esc(t('alexC', fmt(b.total)))}</small><small>${t('alexS', `<bdi dir="ltr">−${fmt(b.shipping)}</bdi>`)}</small><small>${t('ordersN', b.orders.length)}</small></div>` : ''}</div>`;
+  if (A.missing.length) h += `<div class="warnbox">${esc(t('alexMissing', A.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('alex','${esc(A.missing[0])}')">${t('openPaySettings')}</button></div>`;
   if (A.batchError) h += `<div class="card"><div class="err">${esc(A.batchError)}</div></div>`;
-  if (b){
-    h += `<div class="card" style="display:grid;gap:12px"><div class="card-h"><h3>${t('alexBatch')}</h3>${b.postedId ? `<span class="pill">QBO ${esc(b.postedId)}</span>` : b.problems.length ? `<span class="pill error">!</span>` : A.missing.length ? `<span class="pill warn">!</span>` : `<span class="pill ok">${t('alexReady')}</span>`}</div>`;
-    if (b.postedId) h += `<div class="warnbox">${esc(t('alexPosted', b.postedId))}</div>`;
-    else if (b.problems.length) h += `<div class="warnbox">${t('alexNotReady')}<ul style="margin:6px 0 0;padding-inline-start:18px">${b.problems.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul></div>`;
-    h += `<div class="stmt-sum">
-      <div class="stmt-big"><span>${t('alexNet')}</span><b class="num">${fmt(b.net)}</b></div>
-      <div><span>${t('alexTotal')}</span><b class="num">${fmt(b.total)}</b></div>
-      <div><span>${t('alexShip')}</span><b class="num">${fmt(b.shipping)}</b></div></div>
-      <div class="badge">${t('alexCount')}: <b>${b.orders.length}</b></div>
-      <div class="tablewrap"><table><thead><tr><th>${t('alexOrder')}</th><th>${t('alexValue')}</th><th>${t('alexService')}</th><th>${t('alexAddr')}</th></tr></thead><tbody>` +
-      b.orders.map(o => `<tr><td class="num"><b>${esc(o.order)}</b></td><td class="num">${fmt(o.value)}</td><td dir="auto">${esc(o.service)}</td><td dir="auto" style="min-width:110px">${esc(o.address)}</td></tr>`).join('') +
-      `</tbody></table></div></div>`;
-  }
-  const H = A.hist;
-  h += `<div class="card" style="display:grid;gap:12px"><div class="card-h"><h3>${t('alexHist')}</h3>${H.length ? `<span class="badge">${t('alexCum')}: <b class="num">${fmt(H[0].cum)}</b></span>` : ''}</div>`;
-  if (!H.length) h += `<div class="badge">${t('alexHistNone')}</div>`;
-  else h += `<div class="list" style="box-shadow:none">` + H.map(x => `<div class="li"><span class="tx"><b>${esc(dayName(x.d))}</b><small style="white-space:normal" title="${esc(x.o||'')}">${t('alexCount')}: ${esc(x.n)} · ${t('alexTotal')}: ${fmt(x.total)} · ${t('alexShip')}: ${fmt(x.ship)} · ${t('alexCum')}: ${fmt(x.cum)} · QBO ${esc(x.q)}</small></span><span class="amt">${fmt(x.net)}</span></div>`).join('') +
-    `</div>` + (H.length >= A.histMax ? `<div class="badge">${t('alexHistMax', A.histMax)}</div>` : '');
-  $('alexBody').innerHTML = h + '</div>';
+  if (b && b.postedId) h += `<div class="warnbox">${esc(t('alexPosted', b.postedId))}</div>`;
+  else if (b && b.problems.length) h += `<div class="warnbox">${t('alexNotReady')}<ul style="margin:6px 0 0;padding-inline-start:18px">${b.problems.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul></div>`;
+  if (b && !b.postedId) h += `<div class="stick"><button id="alexPostBtn" class="pri ${A.dry ? '' : 'qbpost'}" ${ready ? '' : 'disabled'} onclick="alexPostUi()">${t('alexDo', fmt(b.net))}</button><button onclick="alexPreviewUi()">${t('alexTry')}</button></div>`;
+  h += `<div class="hcols"><div><div class="kv" style="align-items:center"><h2 class="sub-h">${t('alexOrders')}</h2><span class="row">${A.sheetId ? `<a class="badge" target="_blank" rel="noopener" title="${esc(A.tab)}" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(A.sheetId)}/edit">${t('alexOpenSheet')}</a>` : ''}<button class="ghost sm" onclick="loadAlex()">${t('refresh')}</button></span></div>` +
+    (b && b.orders.length ? `<div class="list" id="alexOrders">${b.orders.map(o => `<div class="li">${tile('alex')}<span class="tx wrap"><b><bdi>${esc(o.order)}</bdi></b><small dir="auto">${esc([o.address, o.service].filter(Boolean).join(' · '))}</small></span><span class="amt">${fmt(o.value)}</span></div>`).join('')}</div>` : `<div class="card">${t('alexNoBatch')}</div>`) + `</div>
+    <div><div class="kv"><h2 class="sub-h">${t('alexHist')}</h2>${H.length ? `<span class="badge">${t('alexCum')}: <b>${fmt(H[0].cum)}</b></span>` : ''}</div>` +
+    (H.length ? `<div class="list" id="alexHist">${H.map((x, i) => `<button class="li" onclick="alexHistSheet(${i})">${tile('check', 'ok')}<span class="tx"><b>${esc(dayName(x.d))}</b><small>${esc(t('ordersN', x.n) + ' · ' + t('entryN', x.q))}</small></span><span class="amt">${fmt(x.net)}</span><span class="chev"></span></button>`).join('')}</div>` + (H.length >= A.histMax ? `<div class="badge">${t('alexHistMax', A.histMax)}</div>` : '') : `<div class="card">${t('alexHistNone')}</div>`) + `</div></div>`;
+  $('alexBody').innerHTML = h;
+}
+function alexHistSheet(i){
+  const x = ALEX.hist[i], kv = (k, v) => `<div class="kv"><span>${t(k)}</span><b>${v}</b></div>`;
+  openModal(t('alexTitle') + ' · ' + dayName(x.d), '', '', `<div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv('alexTotal', fmt(x.total))}${kv('alexShip', `<bdi dir="ltr">−${fmt(x.ship)}</bdi>`)}<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('alexInDone')}</b><b style="font-size:24px">${fmt(x.net)}</b></div></div>
+    <div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv('alexCount', esc(x.n))}${kv('qbEntry', esc(x.q))}${kv('alexCum', fmt(x.cum))}</div>${x.o ? `<div class="badge" dir="auto">${esc(x.o)}</div>` : ''}`);
 }
 async function alexRun(fn, title){
   if (RUNNING){ toast(t('busy')); return; }
@@ -1667,6 +1853,7 @@ async function alexPostUi(){
 }
 
 async function advStatement(id){
+  if (!await canSwap()) return;
   toast(t('loading'), 0);
   try{
     const s = await call('api_payrollStatement', TOKEN, id); $('toast').classList.add('hidden');
@@ -1732,7 +1919,7 @@ document.addEventListener('keydown', e => {
 $('settingsBody').addEventListener('input', updatePending);
 $('settingsBody').addEventListener('change', updatePending);
 window.addEventListener('beforeunload', e => {
-  if ((SETTINGS && !$('tab-settings').classList.contains('hidden') && Object.keys(pendingChanges()).length) || (EDIT && EDIT.dirty)){ e.preventDefault(); e.returnValue = ''; }
+  if ((SETTINGS && !$('tab-settings').classList.contains('hidden') && Object.keys(pendingChanges()).length) || (EDIT && EDIT.dirty) || PAYING){ e.preventDefault(); e.returnValue = ''; }
 });
 
 /* ---------- تطبيق (PWA) / App ---------- */
