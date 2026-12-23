@@ -200,11 +200,14 @@ function kashierSyncPayouts_() {
 
     const results = [];
     payouts.forEach((raw, i) => {
-      if (i === 0) return;                                   // needs a previous payout for its window
       const po = kashierMapPayout_(raw);
       if (po.date < start) return;
       const key = 'KASHIER_PAYOUT_' + po.id;
       if (P.getProperty(key)) return;                        // already booked
+      if (i === 0) {                                         // needs a previous payout for its window
+        results.push({ payout: po.id, error: noPrevPayout_(po.id, po.date, po.net) });
+        return;
+      }
 
       try {
         const prev = payouts[i - 1];

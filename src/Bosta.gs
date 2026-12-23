@@ -54,10 +54,13 @@ function syncBostaPayouts_() {
 
     const results = [];
     payouts.forEach((po, i) => {
-      if (i === 0) return; // needs a previous payout to define its window
       if (po.transaction_date.slice(0, 10) < start) return;
       const key = 'BOSTA_PAYOUT_' + po.transaction_id;
       if (P.getProperty(key)) return; // already booked
+      if (i === 0) {   // needs a previous payout to define its window
+        results.push({ payout: po.transaction_id, error: noPrevPayout_(po.transaction_id, po.transaction_date.slice(0, 10), po.amount) });
+        return;
+      }
 
       try {
         const prev = payouts[i - 1];
@@ -84,6 +87,11 @@ function syncBostaPayouts_() {
   } finally {
     // nothing to release
   }
+}
+
+// أقدم تحويل في البيانات المقروءة: مفيش قبله تحويل يحدد بدايته، فمش بيترحّل لوحده (مشتركة مع كاشير)
+function noPrevPayout_(id, day, amount) {
+  return 'أقدم تحويل اتقرا (' + id + '، ' + day + '، ' + amount + ') ومش متسجل، ومفيش تحويل قبله يحدد بدايته. راجعه وسجّله يدوي في QuickBooks. / Oldest payout read: record it by hand.';
 }
 
 // ---------- Bosta API ----------
@@ -191,9 +199,19 @@ function buildBostaPayoutJournal_(po, extras, orders) {
     }
   }
 
-  if (Math.abs(dr - cr) > 0.01) {
+  // رسوم مش تابعة لأوردر (زي رسم الاستلام): بتدخل بس لو مجموعها هو بالظبط اللي ناقص من التحويل
+  const other = (extras || []).map(t => ({ amt: Number(t.amount), desc: 'Bosta fee ' + (t.transaction_id || t.transaction_date) + ' (category ' + t.category + ')' }));
+  const gap = r2(cr - dr);
+  const sameSign = other.every(x => x.amt >= 0) || other.every(x => x.amt <= 0);
+  if (gap > 0.01 && sameSign && Math.abs(Math.abs(r2(other.reduce((s, x) => s + x.amt, 0))) - gap) <= 0.01) {
+    other.forEach(x => add('Debit', FEES, Math.abs(x.amt), x.desc));
+    dr = r2(sum('Debit'));
+  }
+
+  if (!(Math.abs(dr - cr) <= 0.01)) {
     throw new Error('Payout ' + po.transaction_id + ' does not match its orders: Dr ' + dr +
-      ' vs Cr ' + cr + ' (diff ' + r2(cr - dr) + ')');
+      ' vs Cr ' + cr + ' (diff ' + r2(cr - dr) + ')' +
+      (other.length ? ' | other Bosta items: ' + other.map(x => x.desc + ' = ' + x.amt).join(', ') : ''));
   }
 
   return {

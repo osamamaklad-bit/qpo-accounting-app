@@ -20,6 +20,8 @@ const APP = {
   TZ: 'Africa/Cairo',
   SHOPIFY_VERSION: '2026-10',   // متاحة لحد 16 أكتوبر 2027 (لكل ملفات شوبيفاي)
   META_VERSION: 'v26.0',
+  CURRENCY: 'EGP',         // عملة الشركة في QBO
+  LATE_HOURS: 26,          // موعد يومي عدّى عليه أكتر من كده = متشتغلش
   SESSION_SEC: 6 * 3600,   // 6 ساعات (الحد الأقصى للكاش)
   LOG_TAB: 'Runs',
   LOG_KEEP: 1500,          // عدد صفوف السجل المحفوظة
@@ -197,8 +199,39 @@ function cron_kashier() { cronRun_('kashier', 'kashierPayoutDaily'); }
 function cron_pqDaily() { cronRun_('products', 'pqSyncAll'); }
 function cron_payroll() { cronRun_('payroll', 'payrollRunDue'); }
 
+// فحص الاتصالات كل يوم الصبح (قراية بس). بيتفعّل لوحده أول مرة، وبيتقفل من تاب الاتصالات.
+const HEALTH_TRIGGER = { fn: 'cron_health', type: 'daily', hour: 8 };
+function cron_health() {
+  try { healthRun_(); } catch (err) { out_('ERROR', 'Health check failed: ' + err); }
+}
+function healthAuto_(P, all, trig) {
+  const on = trig.some(function (x) { return x.getHandlerFunction() === HEALTH_TRIGGER.fn; });
+  if (on || all.APP_HEALTH_AUTO) return on;
+  try {
+    ScriptApp.newTrigger(HEALTH_TRIGGER.fn).timeBased().everyDays(1).atHour(HEALTH_TRIGGER.hour).inTimezone(APP.TZ).create();
+    P.setProperty('APP_HEALTH_AUTO', '1');
+    return true;
+  } catch (err) { out_('ERROR', 'Health trigger: ' + err); return false; }
+}
+
+/* آخر مرة جوجل شغّل كل موعد فعلًا (APP_CRON_<fn>)، سواء التشغيل نجح أو لأ.
+ * موعد متفعّل ومعندوش وقت متسجل بيبدأ العد من أول مرة الواجهة تتفتح. */
+function cronSeen_(fn) { PropertiesService.getScriptProperties().setProperty('APP_CRON_' + fn, nowStr_()); }
+function lateSince_(job, all, trig) {
+  const limit = nowStr_(new Date(Date.now() - APP.LATE_HOURS * 36e5));
+  let since = '';
+  job.triggers.forEach(function (tr) {
+    if (tr.type !== 'daily' || !trig.some(function (x) { return x.getHandlerFunction() === tr.fn; })) return;
+    const seen = all['APP_CRON_' + tr.fn];
+    if (!seen) cronSeen_(tr.fn);
+    else if (seen < limit) since = seen;
+  });
+  return since;
+}
+
 // الخطأ بيتسجل في السجل بس. مش بنرمي exception عشان جوجل ما يبعتش إيميل فشل.
 function cronRun_(jobId, fn) {
+  JOBS.forEach(function (j) { if (j.id === jobId) j.triggers.forEach(function (tr) { cronSeen_(tr.fn); }); });
   runLogged_(jobId, 'schedule', fn, function () { return globalThis[fn](); });
 }
 
@@ -563,6 +596,18 @@ function webhookUrl_(kind) {
   return '';
 }
 
+// اللي بيظهر للسكريبت في الرئيسية: آخر تشغيل، أو تنبيه إن موعده اليومي متشتغلش
+function jobLast_(job, all, trig) {
+  const since = lateSince_(job, all, trig);
+  if (since) return { time: since, status: 'late', action: '', source: 'schedule', summary: 'الموعد اليومي متشتغلش من ' + since + ' / Daily schedule has not run since then' };
+  return lastRun_(all['APP_LAST_' + job.id]);
+}
+// مشكلة في الاتصالات من آخر فحص (الأخطاء بس، التحذيرات بتفضل في تاب الاتصالات)
+function healthLast_(all) {
+  const H = JSON.parse(all.APP_HEALTH || 'null');
+  const bad = ((H && H.checks) || []).filter(function (c) { return c.status === 'error'; }).map(function (c) { return c.id; });
+  return bad.length ? { time: H.time, status: 'error', summary: bad.join(',') } : null;
+}
 function lastRun_(json) {
   const L = JSON.parse(json || 'null');
   if (L && L.status === 'running' && isStale_(L.time)) { L.status = 'stopped'; L.summary = 'اتوقف: عدّى حد الـ 6 دقايق بتاع جوجل'; }
@@ -583,14 +628,16 @@ function hiddenSet_(jobId, v) {
 }
 function isHidden_(h, L) {
   if (!h || !L) return false;
-  return h.mode === 'forget' ? h.status === L.status && h.summary === L.summary : h.time === L.time;
+  return h.mode === 'forget' ? h.status === L.status && h.summary === L.summary
+    : h.time === L.time && (L.status !== 'late' || h.day === todayCairo_());   // موعد لسه واقف بيظهر تاني يوم
 }
 function api_hideAlert(t, jobId, time, mode) {
   auth_(t);
-  const L = lastRun_(PropertiesService.getScriptProperties().getProperty('APP_LAST_' + findJob_(jobId).id));
+  const all = PropertiesService.getScriptProperties().getProperties();
+  const L = jobId === 'health' ? healthLast_(all) : jobLast_(findJob_(jobId), all, ScriptApp.getProjectTriggers());
   if (mode === 'show') hiddenSet_(jobId, null);
   else if (L && L.time === time) {   // لو حصل تشغيل أحدث من اللي ظاهر على الشاشة، مش بنخفيه
-    hiddenSet_(jobId, mode === 'forget' ? { mode: 'forget', status: L.status, summary: L.summary } : { mode: 'done', time: L.time });
+    hiddenSet_(jobId, mode === 'forget' ? { mode: 'forget', status: L.status, summary: L.summary } : { mode: 'done', time: L.time, day: todayCairo_() });
   }
   return api_state(t);
 }
@@ -601,9 +648,10 @@ function api_state(t) {
   const all = P.getProperties();
   const trig = ScriptApp.getProjectTriggers();
   const known = {}, hidden = hiddenAll_();
+  known[HEALTH_TRIGGER.fn] = 1;
 
   const jobs = JOBS.map(function (j) {
-    const last = lastRun_(all['APP_LAST_' + j.id]);
+    const last = jobLast_(j, all, trig);
     return {
       id: j.id, group: j.group, name: j.name, name_en: j.name_en || '', desc: j.desc || '', desc_en: j.desc_en || '',
       actions: j.actions,
@@ -625,7 +673,7 @@ function api_state(t) {
 
   return {
     now: nowStr_(), groups: GROUPS, jobs: jobs, others: others, goLive: all.GO_LIVE_DATE || '',
-    health: JSON.parse(all.APP_HEALTH || 'null'),
+    health: JSON.parse(all.APP_HEALTH || 'null'), healthHidden: isHidden_(hidden.health, healthLast_(all)), healthAuto: healthAuto_(P, all, trig),
     security: secSummary_(),
     logUrl: all.APP_LOG_SHEET_ID ? 'https://docs.google.com/spreadsheets/d/' + all.APP_LOG_SHEET_ID : ''
   };
@@ -644,13 +692,16 @@ function api_runAction(t, jobId, fn) {
 
 function api_setTrigger(t, fn, enabled, hour) {
   auth_(t);
-  let def = null;
+  let def = fn === HEALTH_TRIGGER.fn ? HEALTH_TRIGGER : null;
   JOBS.forEach(function (j) { j.triggers.forEach(function (tr) { if (tr.fn === fn) def = tr; }); });
   if (!def) throw new Error('Unknown trigger: ' + fn);
 
   ScriptApp.getProjectTriggers().forEach(function (x) {
     if (x.getHandlerFunction() === fn) ScriptApp.deleteTrigger(x);
   });
+
+  PropertiesService.getScriptProperties().deleteProperty('APP_CRON_' + fn);   // العد بيبدأ من جديد
+  if (def === HEALTH_TRIGGER) { PropertiesService.getScriptProperties().setProperty('APP_HEALTH_AUTO', '1'); hour = def.hour; }
 
   const h = Math.max(0, Math.min(23, Number(hour) || 0));
   if (def.type === 'daily') PropertiesService.getScriptProperties().setProperty('APP_TRG_' + fn, String(h));   // الساعة بتتحفظ حتى لو الموعد مقفول
@@ -812,6 +863,9 @@ function hcFix_(r, ar, en) { if (r.status !== 'ok') { r.fix = r.fix || ar; r.fix
 
 function api_healthCheck(t) {
   auth_(t);
+  return healthRun_();
+}
+function healthRun_() {
   const P = PropertiesService.getScriptProperties();
   const all = P.getProperties();
   const out = [];
@@ -875,7 +929,7 @@ function api_healthCheck(t) {
   }), 'اتأكد من SPREAD_SHEET_ID و SPREAD_SHEET_ID2 وإن الحساب ليه صلاحية عليهم.', 'Check SPREAD_SHEET_ID and SPREAD_SHEET_ID2 and that this account can open them.'));
 
   out.push(hc_('setup', 'الإعدادات العامة', 'General setup', function () {
-    const trig = ScriptApp.getProjectTriggers().length;
+    const trig = ScriptApp.getProjectTriggers().filter(function (x) { return x.getHandlerFunction() !== HEALTH_TRIGGER.fn; }).length;
     const dry = BOOL_KEYS.filter(dryRun_);
     const msg = 'GO_LIVE_DATE: ' + (all.GO_LIVE_DATE || '—') + ' · schedules: ' + trig + (dry.length ? ' · dry: ' + dry.join(', ') : '');
     if (!all.GO_LIVE_DATE) return { status: 'warn', msg: msg, fix: 'حدد GO_LIVE_DATE في الإعدادات المشتركة.', fix_en: 'Set GO_LIVE_DATE in the shared settings.' };
@@ -919,7 +973,7 @@ function api_testConnections(t) {
 // بيتمسح أي مفتاح مش في الإعدادات (المشتركة + إعدادات كل سكريبت) ومش من بيانات الحالة.
 // بيانات الحالة (اللي اترحّل قبل كده، الجلسات، السجل) عمرها ما بتتمسح عشان القيود ما تتكررش.
 const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'META_CHARGES_PROCESSED',
-  'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST'];
+  'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST'];
 
 function keepProp_(k) {
   if (/^APP_/.test(k)) return true;                                   // كلمة السر والجلسات والسجل والمواعيد

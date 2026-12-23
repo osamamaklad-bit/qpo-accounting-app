@@ -41,10 +41,22 @@ function dailyRun() {
     .filter(t => processed.indexOf(t.id) === -1)
     .reverse();
 
-  const done = [], failed = [];
+  const done = [], failed = [], oldReceived = [];
 
   received.forEach(t => {
     try {
+      const day = getTransferReceivedDay_(props, token, t.id);
+      // اتستلم قبل تاريخ البدء بس اتقرا بعده: زي أي حركة قديمة، مش بيترحّل (زرار التجربة قبل البدء بيعرضه عادي)
+      if (day && beforeGoLive_(day) && !beforeGoLive_(todayCairo_())) {
+        out_('WARN', 'WARN: ' + t.name + ' اتستلم ' + day + ' قبل تاريخ البدء ' + goLive_() + ': متعملوش Bill. لو مش في دفاترك القديمة سجّله يدوي.');
+        if (!dry) {
+          processed.push(t.id);
+          props.setProperty('PROCESSED', fitJson_(processed.slice(-300)));
+        }
+        oldReceived.push(t.name);
+        return;
+      }
+
       const supplierName = suppliers[t.id];
 
       if (!supplierName) {
@@ -54,7 +66,7 @@ function dailyRun() {
       }
 
       processTransfer_(
-        props, token, t.id, t.name, supplierName
+        props, token, t.id, t.name, supplierName, day
       );
 
       if (!dry) {
@@ -69,15 +81,18 @@ function dailyRun() {
     }
   });
 
-  return { ok: !failed.length, dryRun: dry, processed: done, failed: failed };
+  const out = { ok: !failed.length, dryRun: dry, processed: done, failed: failed };
+  if (oldReceived.length) out.oldReceived = oldReceived;
+  return out;
 }
 function poDry() { return withDry_(dailyRun); }
 
 // ===== PROCESS TRANSFER =====
-function processTransfer_(props, token, id, ref, supplierName) {
+// day = تاريخ الاستلام (yyyy-MM-dd)، وهو تاريخ الـ Bill
+function processTransfer_(props, token, id, ref, supplierName, day) {
   const items = getTransferItems_(props, token, id);
   if (!items.length) return;
-  if (dryRun_('PO_DRY_RUN')) { createQboBill_(props, items, ref, supplierName); return; }   // من غير ما يكتب في تاب PO
+  if (dryRun_('PO_DRY_RUN')) { createQboBill_(props, items, ref, supplierName, day); return; }   // من غير ما يكتب في تاب PO
 
   const ss = SpreadsheetApp.openById(
     props.getProperty('SPREAD_SHEET_ID')
@@ -96,7 +111,7 @@ function processTransfer_(props, token, id, ref, supplierName) {
   sh.getRange(1, 1, rows.length, 5).setValues(rows);
   SpreadsheetApp.flush();
 
-  createQboBill_(props, items, ref, supplierName);
+  createQboBill_(props, items, ref, supplierName, day);
 }
 
 // ===== ONE-TIME SETUP =====
@@ -315,6 +330,17 @@ function getOlderReceivedTransfers_(props, token) {
   }).map(t => ({ id: t.id, name: t.name, status: t.status }));
 }
 
+// آخر يوم اتستلمت فيه شحنة من التحويل، بتوقيت القاهرة. '' = شوبيفاي مرجّعش تاريخ
+function getTransferReceivedDay_(props, token, id) {
+  const data = shopifyGql_(props, token, `
+    query($id: ID!) {
+      inventoryTransfer(id: $id) { shipments(first: 100) { nodes { dateReceived } } }
+    }`, { id: id });
+  if (!data.inventoryTransfer) throw new Error('Transfer not found: ' + id);
+  return data.inventoryTransfer.shipments.nodes.filter(s => s.dateReceived)
+    .map(s => Utilities.formatDate(new Date(s.dateReceived), TIMEZONE, 'yyyy-MM-dd')).sort().pop() || '';
+}
+
 // ===== GET TRANSFER ITEMS =====
 const PO_LINE_FIELDS = `
   pageInfo { hasNextPage endCursor }
@@ -473,7 +499,11 @@ function poOffsetAcc_() {
 }
 
 // ===== CREATE QUICKBOOKS BILL =====
-function createQboBill_(props, items, ref, supplierName) {
+function createQboBill_(props, items, ref, supplierName, day) {
+  if (!day) {
+    day = todayCairo_();
+    out_('WARN', 'WARN: ' + ref + ' من غير تاريخ استلام في شوبيفاي، فتاريخ الـ Bill هو النهارده ' + day);
+  }
   const token = getQboToken_(props);
   const vendorId = getQboVendorId_(props, token, supplierName);
   const docNumber = String(ref).substring(0, 21);
@@ -489,6 +519,11 @@ function createQboBill_(props, items, ref, supplierName) {
     const b = existing.Bill[0];
     ensureReclassJournal_(props, token, docNumber, b.TxnDate, b.TotalAmt);
     return;
+  }
+
+  const noCost = items.filter(i => !(i.cost > 0)).map(i => i.title + (i.sku ? ' [' + i.sku + ']' : ''));
+  if (noCost.length) {
+    throw new Error('Items without a cost in Shopify: ' + noCost.join(', '));
   }
 
   const lines = [];
@@ -525,7 +560,7 @@ function createQboBill_(props, items, ref, supplierName) {
 
   if (dryRun_('PO_DRY_RUN')) {
     const total = Math.round(lines.reduce((s, l) => s + l.Amount, 0) * 100) / 100;
-    Logger.log('DRY Bill ' + docNumber + ' | ' + supplierName + ' | ' + lines.length + ' lines | ' + total);
+    Logger.log('DRY Bill ' + docNumber + ' | ' + day + ' | ' + supplierName + ' | ' + lines.length + ' lines | ' + total);
     return;
   }
 
@@ -539,6 +574,7 @@ function createQboBill_(props, items, ref, supplierName) {
       payload: JSON.stringify({
         VendorRef: { value: vendorId },
         DocNumber: docNumber,
+        TxnDate: day,
         Line: lines
       }),
       muteHttpExceptions: true
@@ -692,12 +728,15 @@ function testOne() {
     );
   }
 
+  const day = getTransferReceivedDay_(props, token, t.id);
+  if (day && beforeGoLive_(day)) throw new Error(t.name + ' اتستلم ' + day + ' قبل تاريخ البدء ' + goLive_() + ' / received before GO_LIVE_DATE');
+
   Logger.log(
     'Testing transfer: ' + t.name +
     ', supplier: ' + supplierName
   );
 
   processTransfer_(
-    props, token, t.id, t.name, supplierName
+    props, token, t.id, t.name, supplierName, day
   );
 }
