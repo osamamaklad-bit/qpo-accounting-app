@@ -91,7 +91,7 @@ function syncBostaPayouts_() {
 
 // أقدم تحويل في البيانات المقروءة: مفيش قبله تحويل يحدد بدايته، فمش بيترحّل لوحده (مشتركة مع كاشير)
 function noPrevPayout_(id, day, amount) {
-  return 'أقدم تحويل اتقرا (' + id + '، ' + day + '، ' + amount + ') ومش متسجل، ومفيش تحويل قبله يحدد بدايته. راجعه وسجّله يدوي في QuickBooks. / Oldest payout read: record it by hand.';
+  return 'أقدم تحويل تمت قراءته (' + id + '، ' + day + '، ' + amount + ') غير مسجّل، ولا يوجد تحويل قبله يحدد بدايته. راجعه وسجّله يدويًا في QuickBooks. / Oldest payout read: record it by hand.';
 }
 
 // ---------- Bosta API ----------
@@ -296,11 +296,11 @@ function qboGuardDup_(entity, payload) {
   const totalOf = function (x) { return Number(x.TotalAmt) || qboPayloadTotal_(entity, x); };
   const same = found.filter(function (x) { return Math.abs(totalOf(x) - tot) < 0.01; })[0];
   if (same) {
-    out_('WARN', 'WARN: ' + doc + ' موجود بالفعل في QBO (Id ' + same.Id + ', ' + same.TxnDate + ') بنفس المبلغ ' + tot + ': مش هيترحّل تاني، واتسجّل إنه اترحّل.');
+    out_('WARN', 'WARN: ' + doc + ' موجود بالفعل في QBO (Id ' + same.Id + ', ' + same.TxnDate + ') بالمبلغ نفسه ' + tot + ': لن يُرحَّل مرة أخرى، وسُجّل أنه مُرحَّل.');
     return same;
   }
   throw new Error('رقم المستند ' + doc + ' موجود في QBO بمبلغ مختلف (Id ' + found.map(function (x) { return x.Id + ' = ' + totalOf(x); }).join('، ') +
-    '، والجديد ' + tot + '). مش هيترحّل لحد ما تراجعه. / DocNumber already in QBO with a different amount.');
+    '، والجديد ' + tot + '). لن يُرحَّل حتى تراجعه. / DocNumber already in QBO with a different amount.');
 }
 
 function qboPost_(entity, payload) {

@@ -10,7 +10,7 @@ function app(opts) {
     QBO_REALM_ID: '1', SHOP: 's.myshopify.com', PAYROLL_DRY_RUN: 'false', APP_PASSWORD: 'correct horse battery',
     QBO_RENT_EXPENSE_ACCOUNT_ID: '1', QBO_SALARY_EXPENSE_ACCOUNT_ID: '2', QBO_CASH_ACCOUNT_ID: '3', QBO_BANK_ACCOUNT_ID: '4', QBO_ADVANCES_ACCOUNT_ID: '5',
     PAYROLL_ITEMS: JSON.stringify([{ id: 'e1', type: 'salary', name: 'X', amount: 5000, payFrom: 'cash', recurrence: 'monthly', day: 1, advanceBalance: 0, deduction: { kind: 'none' } }])
-  }, opts.props), cache: { QBO_ACCESS_TOKEN: 'q', APP_S_tok: '1' }, journals: [], urls: [], shopify: opts.shopify };
+  }, opts.props), cache: { QBO_ACCESS_TOKEN: 'q', APP_S_tok: '1' }, journals: [], qbo: {}, urls: [], shopify: opts.shopify };
   let log = [];
   const res = o => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(o) });
   const p2 = n => String(n).padStart(2, '0');
@@ -28,6 +28,8 @@ function app(opts) {
     UrlFetchApp: { fetch: (u, o) => {
       w.urls.push(u);
       if (/graphql\.json/.test(u)) { const b = JSON.parse(o.payload); return res({ data: w.shopify(b.query, b.variables) }); }
+      if (/query\?/.test(u) && !/DocNumber/.test(u)) { const q = decodeURIComponent(u), e = q.match(/from (\w+)/)[1], id = q.match(/ Id = '(\w+)'/);
+        return res({ QueryResponse: { [e]: (w.qbo[e] || []).filter(x => (!id || x.Id === id[1])) } }); }
       if (/query\?/.test(u)) { const m = decodeURIComponent(u).match(/DocNumber = '([^']*)'/); const f = w.journals.filter(j => m && j.DocNumber === m[1]);
         return res({ QueryResponse: f.length ? { JournalEntry: f } : {} }); }
       const j = Object.assign(JSON.parse(o.payload), { Id: String(100 + w.journals.length) }); w.journals.push(j); return res({ JournalEntry: j });   // من غير TotalAmt عن قصد
@@ -36,7 +38,7 @@ function app(opts) {
   const RealDate = Date;
   g.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(w.now); } static now() { return w.now.getTime(); } };
   vm.createContext(g);
-  ['Alex', 'Bosta', 'Core', 'GoogleAds', 'Kashier', 'MetaAds', 'PO', 'Payroll', 'Products'].forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f + '.gs'), 'utf8'), g, { filename: f + '.gs' }));
+  ['Alex', 'Backup', 'Bosta', 'Cash', 'Core', 'GoogleAds', 'Kashier', 'MetaAds', 'PO', 'Payroll', 'Products', 'Suppliers'].forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f + '.gs'), 'utf8'), g, { filename: f + '.gs' }));
   vm.runInContext('writeLog_ = finishLog_ = function () {};', g);
   w.g = g; w.run = c => vm.runInContext(c, g);
   w.item = () => JSON.parse(w.props.PAYROLL_ITEMS)[0];
@@ -215,7 +217,7 @@ test('every setting has a readable name in both languages', () => {
   a.run('JOBS.concat(GROUPS)').forEach(j => (j.props || []).filter(k => k !== j.dryKey).forEach(k => {
     assert.ok(named[k] && named[k][0] && named[k][1], k); assert.notEqual(run(`keyLabel('${k}')`), k);
   }));
-  assert.match(p_(run, 'Missing script property: ALEX_SHEET_ID'), /شيت مندوب إسكندرية/);
+  assert.match(p_(run, 'Missing script property: ALEX_SHEET_ID'), /جدول مندوب إسكندرية/);
   assert.equal(run("keyLabel('SOMETHING_NEW')"), 'SOMETHING_NEW');
 });
 const p_ = (run, summary) => run(`problem('alex', ${JSON.stringify({ summary, status: 'error' })}).text`);
@@ -237,7 +239,7 @@ test('the dashboard shows Latin digits and Cairo days', () => {
   const run = ui();
   assert.equal(run('fmt(19500.5)'), '19,500.5');
   assert.equal(run("clock('2027-01-02 15:05:00')"), '3:05 م'); assert.equal(run("clock('2027-01-02 00:05:00')"), '12:05 ص');
-  assert.equal(run("dayName('2027-01-02')"), 'النهارده'); assert.equal(run("dayName('2027-01-01 23:59:00')"), 'امبارح');
+  assert.equal(run("dayName('2027-01-02')"), 'اليوم'); assert.equal(run("dayName('2027-01-01 23:59:00')"), 'أمس');
   assert.match(run("dayName('2026-12-20')"), /^20 .*2026$/); assert.match(run("monthName('2026-12')"), /2026$/);
 });
 
@@ -273,7 +275,7 @@ test('scripts that were live before stay live until dry run is switched on', () 
   });
 });
 test('every script has a dry-run key among its settings and one test action', () => {
-  app().run('JOBS').forEach(j => {
+  app().run('JOBS').filter(j => j.id !== 'backup' && j.id !== 'suppliers').forEach(j => {   // النسخة الاحتياطية والموردون لا يكتبون في QBO
     assert.ok(j.props.includes(j.dryKey), j.id); assert.equal(j.actions.filter(x => x.dry).length, 1, j.id);
   });
 });
@@ -295,7 +297,7 @@ test('Meta: dry run posts nothing', () => {
   a.props.META_DRY_RUN = 'false'; a.g.metaSpendPost(); assert.equal(a.journals.length, 1);
 });
 function poApp(props) {   // تحويل واحد مستلم، ومورد وصنف موجودين في QBO
-  const a = app({ props: Object.assign({ PROCESSED: '[]' }, props) }), posts = [];
+  const a = app({ props: Object.assign({ PROCESSED: '[]', QBO_INVENTORY_ASSET_ACCOUNT_ID: '60', QBO_INVENTORY_OFFSET_ACCOUNT_ID: '61' }, props) }), posts = [];
   a.run(`getShopifyToken_ = () => 't'; getSuppliersByTransfer_ = () => ({ T: 'Sup' }); getReceivedTransfers_ = () => [{ id: 'T', name: '#T1' }];
     getOlderReceivedTransfers_ = () => []; getTransferItems_ = () => [{ title: 'P', sku: 'S', qty: 2, cost: 5 }]; getTransferReceivedDay_ = () => '2027-01-08';
     qboQuery_ = (p, t, q) => /from Vendor/.test(q) ? { Vendor: [{ Id: '1' }] } : /from Item/.test(q) ? { Item: [{ Id: '7' }] } : {};`);
@@ -374,7 +376,7 @@ test('Meta: a changed day warns until the QuickBooks entry is corrected', () => 
   a.row.spend = '70.5'; assert.equal(a.g.metaSpendPost().changed, undefined);
   a.row.spend = '90';
   const r = a.g.api_runAction('tok', 'meta', 'metaSpendPost');
-  assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /اتعدّل في ميتا/);
+  assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /تغيّر مصروفها في ميتا/);
   assert.equal(a.g.metaSpendPost().changed[0].booked, 70); assert.equal(a.journals.length, 1);
   a.journals[0].Line.forEach(l => { l.Amount = 90; });
   assert.equal(a.g.metaSpendPost().changed, undefined); assert.equal(JSON.parse(a.props.META_DAY_AMOUNTS)['2027-01-05'], 90);
@@ -383,8 +385,8 @@ test('Meta: a changed day warns until the QuickBooks entry is corrected', () => 
 /* ---------- المواعيد وفحص الاتصالات ---------- */
 function trigApp(fns, props) {
   const a = app({ props }); a.trg = fns.slice();
-  const b = fn => { const o = { timeBased: () => o, everyDays: () => o, atHour: () => o, inTimezone: () => o, create: () => { a.trg.push(fn); } }; return o; };
-  a.g.ScriptApp = { getProjectTriggers: () => a.trg.map(fn => ({ fn, getHandlerFunction: () => fn, getUniqueId: () => fn, getEventType: () => 'CLOCK' })),
+  const b = fn => { const o = { timeBased: () => o, everyDays: () => o, onWeekDay: () => o, atHour: () => o, inTimezone: () => o, create: () => { a.trg.push(fn); } }; return o; };
+  a.g.ScriptApp = { WeekDay: { FRIDAY: 'FRI' }, getProjectTriggers: () => a.trg.map(fn => ({ fn, getHandlerFunction: () => fn, getUniqueId: () => fn, getEventType: () => 'CLOCK' })),
     newTrigger: b, deleteTrigger: x => { a.trg = a.trg.filter(f => f !== x.fn); } };
   a.job = (s, id) => (s || a.g.api_state('tok')).jobs.find(j => j.id === id);
   return a;
@@ -395,7 +397,7 @@ test('a daily schedule that stopped running is reported', () => {
   a.now = new Date('2027-01-11T11:00:00Z'); assert.equal(a.job(null, 'gads').last.status, 'ok');
   a.now = new Date('2027-01-11T13:00:00Z'); const L = a.job(null, 'gads').last; assert.equal(L.status, 'late');
   assert.equal(a.job(null, 'meta').last, null);                       // موعده مقفول
-  assert.match(ui()(`problem('gads', ${JSON.stringify(L)}).text`), /متشتغلش/);
+  assert.match(ui()(`problem('gads', ${JSON.stringify(L)}).text`), /لم يعمل الموعد/);
   assert.equal(a.job(a.g.api_hideAlert('tok', 'gads', L.time, 'done'), 'gads').hidden, true);
   a.now = new Date('2027-01-12T13:00:00Z'); assert.equal(a.job(null, 'gads').hidden, false);   // لسه واقف: يظهر تاني يوم
   a.run('gadsSync50Post = () => "x"; cron_gads()'); assert.equal(a.job(null, 'gads').last.status, 'ok');
@@ -403,7 +405,7 @@ test('a daily schedule that stopped running is reported', () => {
   assert.equal(a.job(a.g.api_setTrigger('tok', 'cron_gads', true, 5), 'gads').last.status, 'ok');
 });
 test('the daily connection check turns itself on once and stays off when switched off', () => {
-  const a = trigApp([]), s = a.g.api_state('tok');
+  const a = trigApp([], { APP_BACKUP_AUTO: '1' }), s = a.g.api_state('tok');
   assert.equal(s.healthAuto, true); assert.deepEqual(a.trg, ['cron_health']); assert.equal(a.g.api_state('tok').others.length, 0);
   assert.equal(a.g.api_setTrigger('tok', 'cron_health', false).healthAuto, false);
   assert.equal(a.g.api_state('tok').healthAuto, false); assert.deepEqual(a.trg, []);
@@ -442,4 +444,102 @@ test('done hides one run, forget hides the same problem until it changes or is f
   last('2027-01-10 04:00:00', 'error', 'B'); assert.equal(hidden(), false);
   a.g.fake = () => 'fine'; a.run("runLogged_('gads','manual','gadsSync50Post',fake)"); assert.equal(a.props.APP_HIDDEN, '{}');
   assert.throws(() => a.g.api_hideAlert('bad', 'gads', 'x', 'done'), /AUTH/);
+});
+
+/* ---------- المشتريات: مفيش رقم حساب افتراضي ---------- */
+test('purchase orders: a missing inventory account stops before any bill is created', () => {
+  const a = poApp({ QBO_INVENTORY_OFFSET_ACCOUNT_ID: '' }), r = a.g.dailyRun();
+  assert.match(r.failed[0].error, /QBO_INVENTORY_OFFSET_ACCOUNT_ID/); assert.equal(a.posts.length, 0);
+});
+
+/* ---------- الشركة والحسابات المحفوظة ---------- */
+const ACC = (Id, Name, AccountType, CurrentBalance) => ({ Id, Name, AccountType, CurrentBalance });
+test('the account review finds IDs that are missing or belong to another kind of account', () => {
+  const a = app();
+  a.qbo.Account = [ACC('1', 'Rent', 'Expense'), ACC('2', 'Sales', 'Income'), ACC('3', 'Cash', 'Bank'), ACC('4', 'Bank', 'Bank')];
+  const by = {}; a.g.api_accountsCheck('tok').forEach(x => { by[x.key] = x; });
+  assert.equal(by.QBO_RENT_EXPENSE_ACCOUNT_ID.status, 'ok'); assert.equal(by.QBO_SALARY_EXPENSE_ACCOUNT_ID.status, 'type'); assert.equal(by.QBO_SALARY_EXPENSE_ACCOUNT_ID.name, 'Sales');
+  assert.equal(by.QBO_ADVANCES_ACCOUNT_ID.status, 'missing'); assert.equal(by.QBO_PENALTIES_ACCOUNT_ID.status, 'empty');
+  assert.ok(by.KASHIER_FEES_ACC_ID && !by.META_AD_ACCOUNT_ID);
+});
+
+/* ---------- الخزنة ---------- */
+const CASHP = { CASH_DRY_RUN: 'false', QBO_CASH_DIFF_ACCOUNT_ID: '9' };
+const cashApp = (props, now) => { const a = app({ now, props: Object.assign({}, CASHP, props) }); a.qbo.Account = [ACC('3', 'Cash', 'Bank', 1000)]; return a; };
+const sides = j => j.Line.map(l => [l.JournalEntryLineDetail.PostingType[0], l.JournalEntryLineDetail.AccountRef.value, l.Amount].join(' ')).join(' | ');
+const plain = x => JSON.parse(JSON.stringify(x));
+test('cash count: dry by default, blocked before go-live, and refuses bad input', () => {
+  const a = cashApp({ CASH_DRY_RUN: '' }); a.g.api_cashCount('tok', 940, REQ); const r = a.g.api_cashAdjust('tok', REQ);
+  assert.equal(r.recorded, true); assert.equal(r.qboId, ''); assert.equal(r.state.counts[0].q, '');
+  const b = cashApp({ GO_LIVE_DATE: '2027-02-01' }); b.g.api_cashCount('tok', 940, REQ); assert.throws(() => b.g.api_cashAdjust('tok', REQ), /2027-02-01/);
+  assert.throws(() => a.g.api_cashCount('tok', 'x', REQ2)); assert.throws(() => a.g.api_cashCount('tok', 5, 'x')); assert.throws(() => a.g.api_cashCount('bad', 5, REQ2), /AUTH/);
+  assert.equal(a.journals.length + b.journals.length, 0);
+});
+test('the app cannot record expenses, partner movements or supplier payments', () => {
+  const a = app(), api = a.run('UI_API'), names = Array.isArray(api) ? api : Object.keys(api);
+  assert.deepEqual(plain(names.filter(n => /cash|suppl/i.test(n)).sort()), ['api_cashAdjust', 'api_cashBox', 'api_cashCount', 'api_suppliers']);
+  ['api_cashMove', 'api_cashSetup', 'api_supplierPay'].forEach(n => assert.equal(a.g[n], undefined, n));
+});
+test('cash count: the difference is computed, posted once, and only while the balance is unchanged', () => {
+  const a = cashApp(); let s = a.g.api_cashCount('tok', 940, REQ); a.g.api_cashCount('tok', 940, REQ);
+  assert.equal(JSON.parse(a.props.CASH_COUNTS).length, 1); assert.equal(s.counts[0].x, -60); assert.equal(a.journals.length, 0);
+  a.qbo.Account[0].CurrentBalance = 900; let r = a.g.api_cashAdjust('tok', REQ); assert.equal(r.recorded, false); assert.match(r.error, /أعد العدّ/);
+  a.qbo.Account[0].CurrentBalance = 1000; r = a.g.api_cashAdjust('tok', REQ); assert.equal(r.recorded, true);
+  assert.equal(sides(a.journals[0]), 'D 9 60 | C 3 60'); assert.equal(r.state.counts[0].q, '100');
+  assert.throws(() => a.g.api_cashAdjust('tok', REQ)); assert.equal(a.journals.length, 1);
+  a.g.api_cashCount('tok', 1010, REQ2); assert.throws(() => a.g.api_cashAdjust('tok', REQ)); a.g.api_cashAdjust('tok', REQ2); assert.equal(sides(a.journals[1]), 'D 3 10 | C 9 10');
+  assert.throws(() => a.g.api_cashCount('tok', '', 'c'.repeat(16))); a.g.api_cashCount('tok', 0, 'c'.repeat(16));
+});
+test('cash count: a posted difference whose reply was lost is not posted twice', () => {
+  const a = cashApp(); a.g.api_cashCount('tok', 940, REQ); a.g.api_cashAdjust('tok', REQ);
+  const l = JSON.parse(a.props.CASH_COUNTS); l[0].q = ''; a.props.CASH_COUNTS = JSON.stringify(l); a.qbo.Account[0].CurrentBalance = 940;
+  assert.equal(a.g.api_cashAdjust('tok', REQ).recorded, true); assert.equal(a.journals.length, 1);
+});
+
+/* ---------- الموردين ---------- */
+const bill = (Id, v, TxnDate, TotalAmt, Balance) => ({ Id, DocNumber: 'T' + Id, VendorRef: { value: v }, TxnDate, TotalAmt, Balance });
+const supApp = () => { const a = app();
+  a.qbo.Vendor = [{ Id: '1', DisplayName: 'أ', Balance: 350 }, { Id: '2', DisplayName: 'ب', Balance: 500 }, { Id: '3', DisplayName: 'صفر', Balance: 0 }];
+  a.qbo.Bill = [bill('12', '1', '2027-01-05', 200, 200), bill('11', '1', '2027-01-02', 300, 100), bill('13', '2', '2027-01-03', 400, 400)]; return a; };
+test('suppliers: lists open balances with the oldest bill first, and writes nothing', () => {
+  const a = supApp(), l = a.g.api_suppliers('tok').list;
+  assert.deepEqual(plain(l.map(v => [v.id, v.bal, v.open, v.bills.map(b => b.id).join()])), [['2', 500, 400, '13'], ['1', 350, 300, '11,12']]);
+  a.g.suppliersCheck(); assert.equal(a.journals.length, 0); assert.throws(() => a.g.api_suppliers('bad'), /AUTH/);
+});
+
+/* ---------- النسخة الاحتياطية ---------- */
+function backupApp(props) {
+  const a = app({ props }); a.tabs = [];
+  const tab = name => { const s = { name, rows: [], getName: () => name, setFrozenRows() {}, getLastRow: () => s.rows.length,
+    getRange: (r, c, n) => ({ setNumberFormat() {}, setValues: v => { s.rows = v.map(x => x.map(String)); }, getDisplayValues: () => s.rows.slice(r - 1, r - 1 + n) }) }; return s; };
+  const ss = { getId: () => 'BK', getUrl: () => 'u', getSheets: () => a.tabs, getSheetByName: n => a.tabs.find(s => s.name === n) || null,
+    insertSheet: (n, i) => { const s = tab(n); a.tabs.splice(i, 0, s); return s; }, deleteSheet: s => { a.tabs = a.tabs.filter(x => x !== s); } };
+  a.g.SpreadsheetApp = { create: () => { a.made = (a.made || 0) + 1; return ss; }, openById: id => { if (id !== 'BK') throw new Error('x'); return ss; } };
+  a.g.DriveApp = { searchFiles: () => ({ hasNext: () => !!a.made, next: () => ({ getId: () => 'BK' }) }) };
+  return a;
+}
+test('backup: holds payroll and markers but no secret, session or unknown key', () => {
+  const a = backupApp({ QBO_CLIENT_SECRET: 'SEC1', QBO_REFRESH_TOKEN: 'SEC2', META_TOKEN: 'SEC3', OLD_API_THING: 'SEC4', APP_PASSWORD_HASH: 'SEC5', KASHIER_API_URL: 'https://x/?token=SEC6', PROCESSED: '["T"]', GO_LIVE_DATE: '2027-01-01' });
+  a.run('SECRET_KEYS').forEach(k => { a.props[k] = a.props[k] || 'SEC7'; });
+  a.g.backupNow(); const txt = JSON.stringify(a.tabs[0].rows);
+  assert.ok(!/SEC\d|battery/.test(txt), txt); ['PAYROLL_ITEMS', 'PROCESSED', 'GO_LIVE_DATE', 'QBO_CASH_ACCOUNT_ID'].forEach(k => assert.ok(txt.includes(k), k));
+  for (let i = 0; i < 14; i++) a.g.backupNow(); assert.equal(a.tabs.length, 12); assert.equal(a.made, 1);
+  delete a.props.APP_BACKUP_SHEET_ID; assert.equal(a.g.api_backups('tok').list.length, 12);   // بيلاقي الشيت بالاسم
+});
+test('backup: restoring brings payroll back, never drops a posted marker and fills only empty settings', () => {
+  const a = backupApp({ PROCESSED: '["A","B"]', PAYROLL_POSTED: '{"2027-01:e1":"7"}', GO_LIVE_DATE: '2027-01-01', BOSTA_PAYOUT_9: '55' });
+  const name = a.g.backupNow().backup, items = a.props.PAYROLL_ITEMS;
+  Object.assign(a.props, { PAYROLL_ITEMS: '[]', PROCESSED: '["B","C"]', PAYROLL_POSTED: '{"2027-02:e1":"8"}', GO_LIVE_DATE: '2027-01-02', QBO_BANK_ACCOUNT_ID: '' }); delete a.props.BOSTA_PAYOUT_9;
+  const p = plain(a.g.api_backupPreview('tok', name)); assert.deepEqual(p.pay.map(x => x.k), ['back']); assert.deepEqual(p.settings, ['QBO_BANK_ACCOUNT_ID']);
+  a.props.PAYROLL_REV = '4'; const r = a.g.api_backupRestore('tok', name);
+  assert.equal(a.props.PAYROLL_ITEMS, items); assert.equal(a.props.PAYROLL_REV, '5'); assert.equal(a.props.PROCESSED, '["A","B","C"]'); assert.deepEqual(JSON.parse(a.props.PAYROLL_POSTED), { '2027-01:e1': '7', '2027-02:e1': '8' });
+  assert.equal(a.props.BOSTA_PAYOUT_9, '55'); assert.equal(a.props.GO_LIVE_DATE, '2027-01-02'); assert.equal(a.props.QBO_BANK_ACCOUNT_ID, '4');
+  assert.ok(a.tabs.find(s => s.name === r.before).rows.some(x => x[0] === 'PAYROLL_ITEMS' && x[1] === '[]'));
+  assert.equal(a.g.api_backupPreview('tok', name).changes, 0); assert.throws(() => a.g.api_backupRestore('tok', 'x')); assert.throws(() => a.g.api_backupRestore('bad', name), /AUTH/);
+});
+test('the weekly backup turns itself on once and is late only after a week', () => {
+  const a = trigApp([]); a.g.api_state('tok'); assert.deepEqual(a.trg, ['cron_health', 'cron_backup']);
+  a.now = new Date('2027-01-16T10:00:00Z'); assert.equal(a.job(null, 'backup').last, null);
+  a.now = new Date('2027-01-18T10:00:00Z'); assert.equal(a.job(null, 'backup').last.status, 'late');
+  a.g.api_setTrigger('tok', 'cron_backup', false, 5); a.g.api_state('tok'); assert.deepEqual(a.trg, ['cron_health']);
 });

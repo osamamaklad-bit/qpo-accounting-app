@@ -50,7 +50,7 @@ function gadsSync50(dryRun) {
     events.push({kind: 'EXP', day: day, amt: Math.round(byDay[day] * 100) / 100, signed: 1, key: day, text: 'spend'});
   });
 
-  if (badDates) out_('WARN', 'WARN: ' + badDates + ' صف اتخطّى لأن التاريخ مش مفهوم. خلي عمود Date تاريخ حقيقي أو بصيغة yyyy-MM-dd.');
+  if (badDates) out_('WARN', 'WARN: ' + badDates + ' صف تم تخطيه لأن التاريخ غير مفهوم. اجعل عمود Date تاريخًا حقيقيًا أو بصيغة yyyy-MM-dd.');
 
   // 2) أحدث 50 حركة
   events.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; });
@@ -58,7 +58,7 @@ function gadsSync50(dryRun) {
     if (!beforeGoLive_(e.day)) return true;
     return false;                                   // قبل GO_LIVE_DATE: مش بيترحّل
   }).slice(0, 50);
-  if (goLive_()) Logger.log('GO_LIVE_DATE ' + goLive_() + ': الحركات قبله مش بتترحّل');
+  if (goLive_()) Logger.log('GO_LIVE_DATE ' + goLive_() + ': لا تُرحَّل الحركات التي قبله');
 
   const doneDays = JSON.parse(p.getProperty('GADS_DAYS_PROCESSED') || '[]');
   const doneTx = JSON.parse(p.getProperty('GADS_TX_PROCESSED') || '[]');

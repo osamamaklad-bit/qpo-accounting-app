@@ -19,7 +19,7 @@ function dailyRun() {
   // (بيتعلّم حتى في وضع التجربة، وإلا بعد البدء هيتعمل Bill للقديم. زرار التجربة بس اللي مش بيعلّم حاجة)
   if (!FORCE_DRY && beforeGoLive_(todayCairo_())) {
     markExistingAsProcessed();
-    return { ok: true, beforeGoLive: goLive_(), note: 'قبل تاريخ البدء: التحويلات المستلمة اتعلّمت إنها اتعالجت من غير Bill' };
+    return { ok: true, beforeGoLive: goLive_(), note: 'قبل تاريخ البدء: عُلّمت التحويلات المستلمة بأنها مُعالجة دون Bill' };
   }
 
   if (!dry && !props.getProperty('PROCESSED')) {
@@ -48,7 +48,7 @@ function dailyRun() {
       const day = getTransferReceivedDay_(props, token, t.id);
       // اتستلم قبل تاريخ البدء بس اتقرا بعده: زي أي حركة قديمة، مش بيترحّل (زرار التجربة قبل البدء بيعرضه عادي)
       if (day && beforeGoLive_(day) && !beforeGoLive_(todayCairo_())) {
-        out_('WARN', 'WARN: ' + t.name + ' اتستلم ' + day + ' قبل تاريخ البدء ' + goLive_() + ': متعملوش Bill. لو مش في دفاترك القديمة سجّله يدوي.');
+        out_('WARN', 'WARN: ' + t.name + ' استُلم ' + day + ' قبل تاريخ البدء ' + goLive_() + ': لم يُنشأ له Bill. إذا لم يكن في دفاترك القديمة فسجّله يدويًا.');
         if (!dry) {
           processed.push(t.id);
           props.setProperty('PROCESSED', fitJson_(processed.slice(-300)));
@@ -393,7 +393,7 @@ function getTransferLines_(props, token, id) {
       const sum = got.reduce((n, l) => n + (l.acceptedQuantity || 0), 0);
       if (sum !== s.totalAcceptedQuantity) {
         throw new Error('Shipment ' + s.name + ': read ' + sum + ' of ' + s.totalAcceptedQuantity +
-          ' accepted units / الأصناف اللي اتقرت مش كاملة، ومفيش Bill اتعمل');
+          ' accepted units / الأصناف التي قُرئت غير كاملة، ولم يُنشأ أي Bill');
       }
       got.forEach(l => lines.push(l));
     });
@@ -491,18 +491,20 @@ function getQboVendorId_(props, token, supplierName) {
 // ===== INVENTORY ACCOUNTS (قابلة للتغيير من الإعدادات) =====
 const OFFSET_START_DATE = '2026-10-12'; // bills dated before this posted to Inventory Asset directly
 
+// مفيش رقم افتراضي: نفس الرقم في شركة تانية ممكن يكون حساب مختلف خالص
 function poAssetAcc_() {
-  return PropertiesService.getScriptProperties().getProperty('QBO_INVENTORY_ASSET_ACCOUNT_ID') || '121';
+  return req_('QBO_INVENTORY_ASSET_ACCOUNT_ID');
 }
 function poOffsetAcc_() {
-  return PropertiesService.getScriptProperties().getProperty('QBO_INVENTORY_OFFSET_ACCOUNT_ID') || '315';
+  return req_('QBO_INVENTORY_OFFSET_ACCOUNT_ID');
 }
 
 // ===== CREATE QUICKBOOKS BILL =====
 function createQboBill_(props, items, ref, supplierName, day) {
+  poAssetAcc_(); poOffsetAcc_();   // لو ناقصين نقف قبل الـ Bill، مش بعده
   if (!day) {
     day = todayCairo_();
-    out_('WARN', 'WARN: ' + ref + ' من غير تاريخ استلام في شوبيفاي، فتاريخ الـ Bill هو النهارده ' + day);
+    out_('WARN', 'WARN: ' + ref + ' دون تاريخ استلام في شوبيفاي، لذلك تاريخ الـ Bill هو اليوم ' + day);
   }
   const token = getQboToken_(props);
   const vendorId = getQboVendorId_(props, token, supplierName);
@@ -708,7 +710,7 @@ function debugShopifyToken() {
 
 // ===== TEST ONE TRANSFER =====
 function testOne() {
-  if (beforeGoLive_(todayCairo_())) throw new Error('قبل تاريخ البدء ' + goLive_() + ': مفيش ترحيل / before GO_LIVE_DATE');
+  if (beforeGoLive_(todayCairo_())) throw new Error('قبل تاريخ البدء ' + goLive_() + ': لا ترحيل / before GO_LIVE_DATE');
   const props = PropertiesService.getScriptProperties();
   const token = getShopifyToken_(props);
 
@@ -729,7 +731,7 @@ function testOne() {
   }
 
   const day = getTransferReceivedDay_(props, token, t.id);
-  if (day && beforeGoLive_(day)) throw new Error(t.name + ' اتستلم ' + day + ' قبل تاريخ البدء ' + goLive_() + ' / received before GO_LIVE_DATE');
+  if (day && beforeGoLive_(day)) throw new Error(t.name + ' استُلم ' + day + ' قبل تاريخ البدء ' + goLive_() + ' / received before GO_LIVE_DATE');
 
   Logger.log(
     'Testing transfer: ' + t.name +

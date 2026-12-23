@@ -53,7 +53,7 @@ function payHistAdd_(id, e) {
       h[longest].shift(); s = JSON.stringify(h);
     }
     PropertiesService.getScriptProperties().setProperty(PAY_HIST, s);
-  } catch (err) { out_('WARN', 'WARN: كشف السلف متسجلش: ' + err); }
+  } catch (err) { out_('WARN', 'WARN: لم يُحفظ كشف السلف: ' + err); }
 }
 
 function payUpdateItem_(id, fn) {
@@ -195,7 +195,7 @@ function payrollPreview() {
       (c.ded ? ' - ' + (c.kind === 'penalty' ? 'جزاء ' : 'سلفة ') + c.ded : '') + ' = ' + c.net + ' | ' + (it.payFrom === 'bank' ? 'بنك' : 'صندوق') +
       ' | ' + (it.recurrence === 'monthly' ? 'شهري يوم ' + it.day : 'يدوي'));
   });
-  if (missing.length) out_('WARN', 'حسابات ناقصة في الإعدادات (التجربة شغالة، بس الترحيل محتاجها): ' + missing.join(', '));
+  if (missing.length) out_('WARN', 'حسابات ناقصة في الإعدادات (التجربة تعمل، لكن الترحيل يحتاجها): ' + missing.join(', '));
   Object.keys(tot).forEach(function (k) { tot[k] = payR2_(tot[k]); });
   return { ok: true, period: period, lines: items.length, totals: tot };
 }
@@ -206,7 +206,7 @@ function payrollPreview() {
 function api_payrollStatement(t, id) {
   auth_(t);
   const it = payItems_().filter(function (x) { return x.id === id; })[0];
-  if (!it) throw new Error('الموظف مش موجود / Employee not found');
+  if (!it) throw new Error('الموظف غير موجود / Employee not found');
   const list = payHist_()[id] || [];
   const moved = list.reduce(function (s, e) { return s + (Number(e.a) || 0); }, 0);
   return { name: it.name, balance: it.advanceBalance || 0, opening: payR2_((it.advanceBalance || 0) - moved), entries: list, max: PAY_HIST_MAX };
@@ -257,11 +257,11 @@ function api_payroll(t) {
 
 function api_payrollSave(t, items, rev) {
   auth_(t);
-  if (!Array.isArray(items) || items.length > 60) throw new Error('قايمة غير صحيحة');
+  if (!Array.isArray(items) || items.length > 60) throw new Error('قائمة غير صحيحة');
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
   if (rev !== undefined && rev !== null && Number(rev) !== payRev_()) {
-    throw new Error('البنود اتغيرت من وقت ما فتحت الصفحة (دفعة أو سلفة اتسجلت). اعمل تحديث للتاب، وعدّل تاني، واحفظ. / The lines changed since you opened this tab. Reload, re-apply your edits and save.');
+    throw new Error('تغيّرت البنود منذ أن فتحت الصفحة (سُجّلت دفعة أو سلفة). حدّث الصفحة، وأعد التعديل، ثم احفظ. / The lines changed since you opened this tab. Reload, re-apply your edits and save.');
   }
   const clean = items.map(payClean_).filter(function (x) { return x.name; });
   const ids = {};
@@ -283,9 +283,9 @@ function api_payrollPay(t, id, period) {
   auth_(t);
   const now = payPeriod_();
   period = period || now;
-  if (period !== now && period !== payPrevPeriod_(now)) throw new Error('الدفع للشهر الحالي أو اللي قبله بس / Only this month or last month');
+  if (period !== now && period !== payPrevPeriod_(now)) throw new Error('الدفع متاح للشهر الحالي أو السابق فقط / Only this month or last month');
   const it = payItems_().filter(function (x) { return x.id === id; })[0];
-  if (!it) throw new Error('البند مش موجود');
+  if (!it) throw new Error('البند غير موجود');
   const r = runLogged_('payroll', 'manual', 'payrollPay:' + it.name + ' ' + period, function () {
     const res = payPostOne_(it, period, payPosted_());
     if (res.skipped) throw new Error(res.skipped);
@@ -301,7 +301,7 @@ function api_payrollAdvance(t, id, amount, req) {
   amount = payR2_(amount);
   if (!(amount > 0)) throw new Error('اكتب مبلغ السلفة');
   const it = payItems_().filter(function (x) { return x.id === id && x.type === 'salary'; })[0];
-  if (!it) throw new Error('الموظف مش موجود');
+  if (!it) throw new Error('الموظف غير موجود');
   req = String(req || Utilities.getUuid()).toLowerCase().replace(/[^0-9a-f]/g, '').substring(0, 16);
   if (req.length < 16) throw new Error('رقم الطلب غير صحيح');
   const r = runLogged_('payroll', 'manual', 'payrollAdvance:' + it.name, function () {
