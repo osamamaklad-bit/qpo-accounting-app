@@ -264,7 +264,7 @@ function refreshQboToken_(cache) {
  *  - موجود بنفس المبلغ  ← مش بيترحّل تاني، وبيرجع القيد الموجود كأنه اترحّل (فالعلامة تتسجّل).
  *  - موجود بمبلغ مختلف ← خطأ ومفيش ترحيل، لحد ما حد يراجعه.
  * ده بيحمي لو علامة "اترحّل قبل كده" ضاعت، أو المشروع القديم رحّل نفس الحركة. */
-const QBO_ENTITY_NAME = { journalentry: 'JournalEntry', bill: 'Bill', purchase: 'Purchase', deposit: 'Deposit', salesreceipt: 'SalesReceipt' };
+const QBO_ENTITY_NAME = { journalentry: 'JournalEntry', bill: 'Bill', purchase: 'Purchase', deposit: 'Deposit', salesreceipt: 'SalesReceipt', billpayment: 'BillPayment' };
 
 function qboFindByDoc_(entity, doc) {
   const name = QBO_ENTITY_NAME[entity];

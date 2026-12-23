@@ -491,15 +491,17 @@ function getQboVendorId_(props, token, supplierName) {
 // ===== INVENTORY ACCOUNTS (قابلة للتغيير من الإعدادات) =====
 const OFFSET_START_DATE = '2026-10-12'; // bills dated before this posted to Inventory Asset directly
 
+// مفيش رقم افتراضي: نفس الرقم في شركة تانية ممكن يكون حساب مختلف خالص
 function poAssetAcc_() {
-  return PropertiesService.getScriptProperties().getProperty('QBO_INVENTORY_ASSET_ACCOUNT_ID') || '121';
+  return req_('QBO_INVENTORY_ASSET_ACCOUNT_ID');
 }
 function poOffsetAcc_() {
-  return PropertiesService.getScriptProperties().getProperty('QBO_INVENTORY_OFFSET_ACCOUNT_ID') || '315';
+  return req_('QBO_INVENTORY_OFFSET_ACCOUNT_ID');
 }
 
 // ===== CREATE QUICKBOOKS BILL =====
 function createQboBill_(props, items, ref, supplierName, day) {
+  poAssetAcc_(); poOffsetAcc_();   // لو ناقصين نقف قبل الـ Bill، مش بعده
   if (!day) {
     day = todayCairo_();
     out_('WARN', 'WARN: ' + ref + ' من غير تاريخ استلام في شوبيفاي، فتاريخ الـ Bill هو النهارده ' + day);

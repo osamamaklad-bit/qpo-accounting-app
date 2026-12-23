@@ -15,7 +15,7 @@ var DARK_MQ = window.matchMedia('(prefers-color-scheme: dark)');
 function paintTheme() {
   var dark = THEME === 'dark' || (THEME === 'auto' && DARK_MQ.matches), root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
-  var app = document.getElementById('app'), hero = app && !app.classList.contains('hidden') && /^(home|payroll|alex)$/.test(app.dataset.tab || '');
+  var app = document.getElementById('app'), hero = app && !app.classList.contains('hidden') && /^(home|payroll|alex|cash|suppliers)$/.test(app.dataset.tab || '');
   root.classList.toggle('hero-top', !!hero);
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = hero ? (dark ? '#2b201b' : '#ffeee6') : (dark ? '#1e1d1b' : '#ffffff');
 }
@@ -243,6 +243,9 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .kv{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--track);border-radius:14px;padding:3px;max-width:420px;width:100%}
 .seg button{border:0;border-radius:11px;background:none;color:var(--mute);min-height:44px;padding:6px 10px}
+.modal .seg button:not(.on){color:var(--ink)}
+[dir=ltr] .li .tx b{text-align:left}[dir=rtl] .li .tx b{text-align:right}
+@media (min-width:1100px) and (max-width:1420px){header nav button{padding-inline:10px;font-size:14px}}
 .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chips button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
@@ -284,6 +287,10 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .due{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 2px;cursor:pointer}.due+.due{border-top:1px solid var(--line)}
 .due input{width:26px;height:26px;flex:none;accent-color:var(--qb);margin:0}.due .tx{flex:1;min-width:0;display:grid}.due small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 .due .amt{font-weight:700;font-variant-numeric:tabular-nums}.due .ic{width:32px;height:32px;border-radius:10px}.due .ic.error{color:var(--red-dark)}.due .ic svg{width:18px;height:18px}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.quick button{display:grid;justify-items:center;gap:4px;border-radius:16px;padding:10px 4px;font-size:13px;min-height:78px;line-height:1.3}.quick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.quick button.pri svg{color:inherit}.bigin{font-size:28px!important;font-weight:700;text-align:center;min-height:60px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}.picks button{border-radius:12px}.picks button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}.picks button.no{border-style:dashed;color:var(--mute)}
+.strow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
 .stick{display:flex;gap:10px;max-width:860px}.stick .pri{flex:1;min-height:50px;border-radius:14px;font-size:16px}.stick button:not(.pri){border-radius:14px}
 #dockPh{display:none}
 #savebar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;font-weight:600;white-space:nowrap}
@@ -384,10 +391,10 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   #modal{align-items:flex-end;padding:0}
   #modal .box{border-radius:22px 22px 0 0;max-height:92vh;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
-@media(min-width:761px){.hero,#payBody,#logsBody,#alexBody,#homeBody,#settingsBody,#setQ{max-width:860px}}
+@media(min-width:761px){.hero,#payBody,#logsBody,#alexBody,#cashBody,#supBody,#homeBody,#settingsBody,#setQ{max-width:860px}}
 /* الكمبيوتر: التفاصيل جنب القايمة بدل نافذة فوقها. نفس الشرط في docked() */
 @media(min-width:1100px){
-  #homeBody,#alexBody,#tab-home .hero,#tab-alex .hero{max-width:none}
+  #homeBody,#alexBody,#cashBody,#supBody,#tab-home .hero,#tab-alex .hero,#tab-cash .hero,#tab-suppliers .hero{max-width:none}
   .hcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}.hcols>div:only-child{grid-column:1/-1}
   body{--dock:min(500px,42vw);--dockx:calc((100% - min(100%,1240px))/2 + 16px)}
   #tab-payroll,#tab-logs{padding-inline-end:calc(var(--dock) + 22px)}
@@ -426,8 +433,10 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
       <h1 id="pageT"></h1>
       <nav>
         <button data-tab="home" onclick="showTab('home')" data-i="tabHome"></button>
-        <button data-tab="payroll" onclick="showTab('payroll')" data-i="tabPayroll"></button>
-        <button data-tab="alex" onclick="showTab('alex')" data-i="tabAlex"></button>
+        <button data-tab="cash" onclick="showTab('cash')" data-i="tabCash"></button>
+        <button data-tab="suppliers" onclick="showTab('suppliers')" data-i="tabSup"></button>
+        <button data-tab="payroll" onclick="showTab('payroll')" data-i="navPayroll"></button>
+        <button data-tab="alex" onclick="showTab('alex')" data-i="navAlex"></button>
         <button data-tab="conn" onclick="showTab('conn')" data-i="tabConn"></button>
         <button data-tab="logs" onclick="showTab('logs')" data-i="tabLogs"></button>
         <button data-tab="settings" onclick="showTab('settings')" data-i="tabSettings"></button>
@@ -466,6 +475,9 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
       <div id="alexBody" style="display:grid;gap:16px;min-width:0"></div>
     </section>
 
+    <section id="tab-cash" class="hidden"><div id="cashBody" style="display:grid;gap:16px;min-width:0"></div></section>
+    <section id="tab-suppliers" class="hidden"><div id="supBody" style="display:grid;gap:16px;min-width:0"></div></section>
+
     <section id="tab-conn" class="hidden"></section>
 
     <section id="tab-logs" class="hidden" style="display:grid;gap:16px">
@@ -492,6 +504,10 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
         <span id="connRes" class="badge"></span>
       </div>
       <div class="list">
+      <details class="sect" id="bkSect" ontoggle="if(this.open)loadBackups()"><summary data-i="bkTitle"></summary><div class="in">
+        <div class="desc" data-i="bkDesc"></div><div id="bkBody" style="display:grid;gap:10px"></div>
+      </div></details>
+
       <details class="sect"><summary data-i="cleanTitle"></summary><div class="in">
         <div class="desc" data-i="cleanDesc"></div>
         <div class="row"><button class="danger" onclick="cleanupProps()" data-i="cleanBtn"></button></div>
@@ -532,9 +548,9 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   <footer data-i="tm"></footer>
   <nav id="bnav">
     <button data-tab="home" onclick="showTab('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i="tabHome"></span></button>
+    <button data-tab="cash" onclick="showTab('cash')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/></svg><span data-i="tabCash"></span></button>
     <button data-tab="payroll" onclick="showTab('payroll')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/></svg><span data-i="navPayroll"></span></button>
     <button data-tab="alex" onclick="showTab('alex')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg><span data-i="navAlex"></span></button>
-    <button data-tab="logs" onclick="showTab('logs')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i="tabLogs"></span></button>
     <button data-tab="more" onclick="openMore()"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="3"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span data-i="navMore"></span></button>
   </nav>
 </div>
@@ -561,6 +577,16 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
 /* ---------- اللغة / Language ---------- */
 const I18N = {
   ar: {
+    tabCash:'الخزنة', tabSup:'الموردين', accReview:'راجع الحسابات', accReviewD:'اسم الحساب اللي ورا كل إعداد في الشركة المربوطة. لو الاسم مش هو المقصود، دوس عليه وغيّره.', accGone:id => `رقم ${id} مش موجود في الشركة دي`, accEmpty:'لسه متحددش', acc_missing:'مش موجود', acc_type:'نوعه غلط', acc_empty:'فاضي', acc_ok:'موجود',
+    cashBal:'رصيد الخزنة في QuickBooks', cashLast:(d,x) => `آخر عدّ ${d} · ${x}`, cashNever:'لسه متعدّتش', noDiff:'مظبوطة', short:a => `عجز ${a}`, over:a => `زيادة ${a}`, cashNeg:'الرصيد بالسالب، وده مينفعش في خزنة فعلية. غالبًا فيه فلوس دخلت ومتسجلتش.',
+    exp:'مصروف', partner:'شريك', count:'عدّ الخزنة', payOne:'سداد مورد', moves:'آخر الحركات', movesNone:'لسه مفيش حركات. ابدأ بأول مصروف.', movesHint:n => `بتظهر آخر ${n} حركة اتسجلت من الشاشة دي.`, setupT:'الأنواع والشركاء', counts:'سجل العدّ',
+    cashEarly:d => `التسجيل الفعلي بيبدأ من تاريخ البدء ${d}.`, expQ:'صرفت على إيه؟', noAccH:'النوع ده محتاج حساب في QuickBooks. افتح "الأنواع والشركاء" واختاره.', noPartner:'ضيف الشركاء الأول، واختار حساب كل واحد.', openSetup:'افتح الأنواع والشركاء', mDay:'التاريخ', mNote:'ملاحظة (اختياري)',
+    pOut:'سحب', pIn:'أودع', outF:'المسحوب من', inF:'الإيداع في', saveMove:(a,x) => `سجّل ${a} ${x}`, moveOver:b => `الخزنة فيها ${b} بس في الدفاتر. لو سجّلت المبلغ ده، الرصيد هيبقى سالب.`, movedOk:id => `اتسجل · قيد ${id}`, movedDry:'تجربة: مفيش حاجة اتسجلت', kOut:'مسحوبات', kIn:'إيداع',
+    cntQ:'عدّيت كام؟', cntBook:'الرصيد في الدفاتر', cntDiff:'الفرق', cntMine:'اللي عدّيته', cntSave:'احفظ العدّ', cntOk:'الخزنة مظبوطة', cntTip:'راجع الأول: فيه مصروف متسجلش؟ لو سجّلته، عدّ تاني. لو مش لاقي السبب، سجّل الفرق.', cntPost:a => `سجّل ${a} على فروق الخزنة`, cntNoAcc:'عشان تسجّل الفرق، اختار حساب "فروق الخزنة" من الإعدادات.', cntDone:id => `الفرق متسجل · قيد ${id}`, cntHint:'العدّ نفسه مش بيكتب حاجة في QuickBooks.',
+    stCats:'أنواع المصروف', stParts:'الشركاء', stName:'الاسم', stAcc:'الحساب', stAddC:'ضيف نوع', stAddP:'ضيف شريك', stHint:'امسح الاسم عشان تشيل السطر. اللي اتسجل قبل كده في QuickBooks مش بيتغير.', stPartH:'حساب الشريك: لو بيسحب من نصيبه اختار حساب مسحوبات أو جاري الشريك (Equity). لو قرض هيرجعه، اختار حساب قرض. اسأل المحاسب لو مش متأكد.', pickAcc:'اختار الحساب',
+    supOwe:'عليك للموردين', supN:n => n === 1 ? 'مورد واحد' : n === 2 ? 'موردين اتنين' : n <= 10 ? `${n} موردين` : `${n} مورد`, supNone:'مفيش أرصدة مفتوحة للموردين.', supPaid:'آخر السداد', supOld:d => `أقدم فاتورة ${d}`, billsN:n => n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتين' : n <= 10 ? `${n} فواتير` : `${n} فاتورة`, supBills:'الفواتير المفتوحة', billNo:n => `فاتورة ${n}`, billOf:a => `من أصل ${a}`,
+    supOther:a => `فيه ${a} كمان من رصيد المورد مش على فواتير (رصيد افتتاحي مثلًا)، وده سداده من QuickBooks نفسه.`, supCredit:a => `ليك عند المورد ${a} (مرتجع أو دفعة مقدمة). راجعه في QuickBooks قبل ما تسدد الفواتير كلها.`, supPay:a => `سجّل سداد ${a}`, supAmt:'هتسدد كام؟', supMax:a => `أكبر من الفواتير المفتوحة (${a})`, supClose:(n,l) => (n ? `هيقفل ${n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتين' : n + ' فواتير'}` : 'مش هيقفل فواتير') + (l ? `، وهيفضل ${l}.` : '.'), supHint:'بيسدد الأقدم الأول. ده تسجيل بس، مفيش فلوس بتتحول من التطبيق.', supDoneB:'سداد مورد',
+    bkTitle:'النسخ الاحتياطية', bkDesc:'كل جمعة بتتحفظ نسخة من الرواتب والسلف وأنواع الخزنة وعلامات الترحيل والإعدادات، في شيت خاص بيك ومن غير المفاتيح السرية.', bkNow:'اعمل نسخة دلوقتي', bkOpen:'افتح الشيت ↗', bkNone:'لسه مفيش نسخ.', bkBack:'رجّع', bkItems:n => `${n} عنصر`, bkSame:'النسخة دي زي الموجود دلوقتي، مفيش حاجة ترجع.', bkAsk:n => `ترجيع نسخة ${n}`, bkSafe:'قبل ما يرجّع، هياخد نسخة من الوضع الحالي.', bkPay:'بنود الرواتب:', bkIn:(n,a) => `${n}: هيرجع (${a})`, bkCh:(n,a,b) => `${n}: المبلغ ${a[0]} ← ${a[1]}، السلفة ${b[0]} ← ${b[1]}`, bkGone:n => `${n}: هيتشال`, bkCash:'أنواع المصروف والشركاء هيرجعوا زي النسخة.', bkMarks:'علامات الترحيل القديمة هتتضاف للموجود، ومفيش علامة هتتشال.', bkSet:k => `إعدادات فاضية هتتملي: ${k}`, bkCare:'السلف والخصومات اللي اتسجلت بعد النسخة مش هتبقى في الأرصدة. راجعها بعد ما ترجع.', bkDone:n => `رجع ${n} عنصر`,
     healthTitle:'حالة الاتصالات', healthRun:'افحص الآن', healthNever:'لسه متعملش فحص. دوس "افحص الآن" (مش بيرحّل أي حاجة).',
     healthChecking:'جاري الفحص... (حوالي 20 ثانية)', healthAt:x => `آخر فحص: ${x}`, hOk:'شغال', hWarn:'محتاج انتباه', hErr:'مش شغال',
     tabPayroll:'الرواتب والإيجارات', tabAlex:'صندوق إسكندرية', alexPost:'رحّل الدفعة للصندوق', alexPreview:'تجربة الدفعة', alexOpenSheet:'فتح الشيت ↗',
@@ -603,7 +629,7 @@ const I18N = {
     setQ:'دوّر على إعداد: توكن، بنك، بوسطة', setNone:'مفيش إعداد بالاسم ده.', setConnT:'الاتصالات والحسابات', toolsT:'أدوات', dryHow:'يعني إيه وضع التجربة؟', dryOnS:'تجربة: مش بيكتب في QuickBooks', setOk:'كله محفوظ', setMiss:n => n === 1 ? 'ناقص إعداد واحد' : n === 2 ? 'ناقص إعدادين' : `ناقص ${n} إعدادات`, setBad:k => `${k}: محتاج تغيير`,
     dockPh:'اختار من القايمة والتفاصيل هتظهر هنا.',
     fxMissing:k => `فيه إعداد ناقص: ${k}`, fxToken:x => `توكن ${x} انتهى أو مرفوض. حط توكن جديد.`, fxQbo:'الربط مع QuickBooks وقف. لازم تجيب رمز ربط جديد وتحطه في QBO_REFRESH_TOKEN.', fxShopify:'شوبيفاي رفض الاتصال. راجع CLIENT_ID و CLIENT_SECRET.',
-    fxSku:k => `أصناف مش موجودة في QuickBooks: ${k}. زامن المنتجات الأول، وبعدها شغّل أوامر الشراء.`, fxCost:k => `أصناف من غير تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك وشغّل أوامر الشراء تاني.`, fxLate:x => `الموعد اليومي متشتغلش من ${x}. شغّله دلوقتي، واقفل الموعد وافتحه تاني.`, fxStopped:'السكريبت طوّل وجوجل وقفه قبل ما يخلص. شغّله تاني عشان يكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
+    fxSku:k => `أصناف مش موجودة في QuickBooks: ${k}. زامن المنتجات الأول، وبعدها شغّل أوامر الشراء.`, fxCost:k => `أصناف من غير تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك وشغّل أوامر الشراء تاني.`, fxLate:x => `الموعد متشتغلش من ${x}. شغّله دلوقتي، واقفل الموعد وافتحه تاني.`, fxStopped:'السكريبت طوّل وجوجل وقفه قبل ما يخلص. شغّله تاني عشان يكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
     moreTools:'شرح وأدوات أكتر', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
     writesQb:'الزرار ده بيكتب في QuickBooks',
     tm:'QuickBooks علامة تجارية مملوكة لـ Intuit Inc. التطبيق ده أداة داخلية لـ PetFriend ومش تابع لـ Intuit.', pw:'كلمة السر', signIn:'دخول', signOut:'خروج',
@@ -643,6 +669,16 @@ const I18N = {
     pwNote:'12 حرف على الأقل. بعد التغيير هيتعمل خروج من كل الأجهزة.', secTitle:'الأمان', secLastOk:'آخر دخول ناجح', secFails:'محاولات دخول غلط (آخر 24 ساعة)', secHooks:'طلبات ويب هوك مرفوضة (آخر 24 ساعة)', secIdle:'لو سبت التطبيق 30 دقيقة من غير استخدام، هيعمل خروج لوحده.', secWarn:'فيه محاولات دخول غلط. لو مش انت، غيّر كلمة السر.', pwLen:'كلمة السر لازم تكون 12 حرف على الأقل', idleOut:'اتعمل خروج تلقائي بعد 30 دقيقة من غير استخدام.', pwMismatch:'التأكيد مش مطابق', pwDone:'تم تغيير كلمة السر، ادخل بالجديدة'
   },
   en: {
+    tabCash:'Cash box', tabSup:'Suppliers', accReview:'Review accounts', accReviewD:'The account behind each setting in the connected company. If a name isn’t the one you meant, press it and change it.', accGone:id => `ID ${id} isn’t in this company`, accEmpty:'Not set', acc_missing:'Missing', acc_type:'Wrong type', acc_empty:'Empty', acc_ok:'Found',
+    cashBal:'Cash box balance in QuickBooks', cashLast:(d,x) => `Last count ${d} · ${x}`, cashNever:'Not counted yet', noDiff:'Matches', short:a => `Short ${a}`, over:a => `Over ${a}`, cashNeg:'The balance is negative, which a real cash box can’t be. Money probably came in without being recorded.',
+    exp:'Expense', partner:'Partner', count:'Count cash', payOne:'Pay supplier', moves:'Latest movements', movesNone:'No movements yet. Start with your first expense.', movesHint:n => `Shows the last ${n} movements recorded on this screen.`, setupT:'Categories and partners', counts:'Count history',
+    cashEarly:d => `Real posting starts on the go-live date, ${d}.`, expQ:'What was it for?', noAccH:'This category needs a QuickBooks account. Open “Categories and partners” and pick one.', noPartner:'Add the partners first and pick an account for each.', openSetup:'Open categories and partners', mDay:'Date', mNote:'Note (optional)',
+    pOut:'Withdrew', pIn:'Deposited', outF:'Taken from', inF:'Paid into', saveMove:(a,x) => `Record ${a} ${x}`, moveOver:b => `The books show only ${b} in the cash box. Recording this makes the balance negative.`, movedOk:id => `Recorded · entry ${id}`, movedDry:'Dry run: nothing recorded', kOut:'Withdrawal', kIn:'Deposit',
+    cntQ:'How much did you count?', cntBook:'Balance in the books', cntDiff:'Difference', cntMine:'You counted', cntSave:'Save count', cntOk:'The cash box matches', cntTip:'Check first: is an expense missing? If you record one, count again. If you can’t find the cause, post the difference.', cntPost:a => `Post ${a} to cash over/short`, cntNoAcc:'To post the difference, pick the “Cash over/short” account in Settings.', cntDone:id => `Difference posted · entry ${id}`, cntHint:'The count itself writes nothing to QuickBooks.',
+    stCats:'Expense categories', stParts:'Partners', stName:'Name', stAcc:'Account', stAddC:'Add category', stAddP:'Add partner', stHint:'Clear a name to remove its line. Entries already in QuickBooks don’t change.', stPartH:'Partner account: for withdrawals from their share, pick a drawings or current account (Equity). For a loan they will repay, pick a loan account. Ask your accountant if unsure.', pickAcc:'Pick an account',
+    supOwe:'You owe suppliers', supN:n => `${n} supplier${n === 1 ? '' : 's'}`, supNone:'No open supplier balances.', supPaid:'Latest payments', supOld:d => `oldest bill ${d}`, billsN:n => `${n} bill${n === 1 ? '' : 's'}`, supBills:'Open bills', billNo:n => `Bill ${n}`, billOf:a => `of ${a}`,
+    supOther:a => `${a} more of this balance isn’t on bills (an opening balance, for example). Pay that part in QuickBooks itself.`, supCredit:a => `You have ${a} in credit with this supplier (a return or prepayment). Check it in QuickBooks before paying every bill.`, supPay:a => `Record payment of ${a}`, supAmt:'How much are you paying?', supMax:a => `More than the open bills (${a})`, supClose:(n,l) => (n ? `Closes ${n} bill${n === 1 ? '' : 's'}` : 'Closes no bills') + (l ? `, leaving ${l}.` : '.'), supHint:'Pays the oldest first. This only records the payment; the app moves no money.', supDoneB:'Supplier payment',
+    bkTitle:'Backups', bkDesc:'Every Friday a copy of payroll, advances, cash box setup, posted markers and settings is saved to a private sheet of yours, without secret keys.', bkNow:'Back up now', bkOpen:'Open sheet ↗', bkNone:'No backups yet.', bkBack:'Restore', bkItems:n => `${n} items`, bkSame:'This backup matches what you have now, so there is nothing to restore.', bkAsk:n => `Restore ${n}`, bkSafe:'The current state is backed up first.', bkPay:'Payroll lines:', bkIn:(n,a) => `${n}: comes back (${a})`, bkCh:(n,a,b) => `${n}: amount ${a[0]} → ${a[1]}, advance ${b[0]} → ${b[1]}`, bkGone:n => `${n}: is removed`, bkCash:'Expense categories and partners go back to the backup.', bkMarks:'Old posted markers are added to the current ones; none are removed.', bkSet:k => `Empty settings to fill: ${k}`, bkCare:'Advances and deductions recorded after this backup won’t be in the balances. Check them after restoring.', bkDone:n => `Restored ${n} items`,
     healthTitle:'Connection health', healthRun:'Check now', healthNever:'Not checked yet. Press “Check now” (it posts nothing).',
     healthChecking:'Checking… (about 20 seconds)', healthAt:x => `Last checked: ${x}`, hOk:'Working', hWarn:'Needs attention', hErr:'Not working',
     tabPayroll:'Payroll & rent', tabAlex:'Alex cash box', alexPost:'Post batch to cash box', alexPreview:'Preview batch', alexOpenSheet:'Open sheet ↗',
@@ -685,7 +721,7 @@ const I18N = {
     setQ:'Find a setting: token, bank, Bosta', setNone:'No setting matches.', setConnT:'Connections and accounts', toolsT:'Tools', dryHow:'What is dry run?', dryOnS:'Dry run: writes nothing to QuickBooks', setOk:'All saved', setMiss:n => `${n} setting${n === 1 ? '' : 's'} missing`, setBad:k => `${k}: needs changing`,
     dockPh:'Pick a line and its details show here.',
     fxMissing:k => `A setting is missing: ${k}`, fxToken:x => `The ${x} token expired or was rejected. Paste a new one.`, fxQbo:'The QuickBooks connection stopped. Get a new connection token and paste it into QBO_REFRESH_TOKEN.', fxShopify:'Shopify refused the connection. Check CLIENT_ID and CLIENT_SECRET.',
-    fxSku:k => `Items missing in QuickBooks: ${k}. Sync products first, then run purchase orders.`, fxCost:k => `Items without a cost in Shopify: ${k}. Add the cost there and run purchase orders again.`, fxLate:x => `The daily schedule has not run since ${x}. Run it now, then turn the schedule off and on.`, fxStopped:'The run took too long and Google stopped it. Run it again to continue.', nMeta:'Meta', nBosta:'Bosta', nKashier:'Kashier',
+    fxSku:k => `Items missing in QuickBooks: ${k}. Sync products first, then run purchase orders.`, fxCost:k => `Items without a cost in Shopify: ${k}. Add the cost there and run purchase orders again.`, fxLate:x => `The schedule has not run since ${x}. Run it now, then turn the schedule off and on.`, fxStopped:'The run took too long and Google stopped it. Run it again to continue.', nMeta:'Meta', nBosta:'Bosta', nKashier:'Kashier',
     moreTools:'About and more tools', install:'Install app', otherLang:'عربي', tagline:'Journals & sync control panel', cobrand:'PetFriend for QuickBooks Online',
     writesQb:'This button writes to QuickBooks',
     tm:'QuickBooks is a trademark of Intuit Inc. This is an internal PetFriend tool and is not affiliated with Intuit.', pw:'Password', signIn:'Sign in', signOut:'Sign out',
@@ -727,16 +763,19 @@ const I18N = {
 };
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k, v){ try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }
-const TAB_T = { home:'tabHome', payroll:'tabPayroll', alex:'tabAlex', conn:'tabConn', logs:'tabLogs', settings:'tabSettings', account:'tabAccount' };
+const TAB_T = { home:'tabHome', payroll:'tabPayroll', cash:'tabCash', suppliers:'tabSup', alex:'tabAlex', conn:'tabConn', logs:'tabLogs', settings:'tabSettings', account:'tabAccount' };
 let CUR = 'home', LOG_BAD = false, LOG_ROWS = [];
 let LANG = lsGet('qboLang') === 'en' ? 'en' : 'ar';
 function t(k, ...a){ const v = I18N[LANG][k]; return typeof v === 'function' ? v(...a) : (v == null ? k : v); }
 // أسماء قصيرة للسكريبتات في الواجهة (الاسم الكامل بيفضل في السيرفر)
 const SHORT = { po:['أوامر الشراء','Purchase orders'], gads:['إعلانات جوجل','Google Ads'], meta:['إعلانات ميتا','Meta Ads'], bosta:['تحويلات بوسطة','Bosta payouts'],
-  kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'] };
+  kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'],
+  cash:['الخزنة اليومية','Cash box'], suppliers:['الموردين','Suppliers'], backup:['نسخة احتياطية','Backup'] };
 const ICON = { po:'<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>', gads:'<path d="M3 10v4h4l9 5V5L7 10zM20 9v6"/>', bosta:'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
   kashier:'<path d="M2 6h20v13H2zM2 10h20M6 15h4"/>', products:'<path d="M20 11l-9-8H4v7l9 9zM8 7h.01"/>', alex:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', payroll:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
-  rent:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', shared:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', check:'<path d="M5 13l5 5L20 7"/>' };
+  rent:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', shared:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', check:'<path d="M5 13l5 5L20 7"/>',
+  cash:'<path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/>', suppliers:'<path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/>', backup:'<path d="M4 6c0-4 16-4 16 0s-16 4-16 0zM4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>', down:'<path d="M12 5v14M6 13l6 6 6-6"/>' };
 ICON.meta = ICON.gads; ICON.others = ICON.shared;
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const tile = (k, cls) => `<span class="ic ${cls || ''}" aria-hidden="true">${ICON[k] ? svg(k) : esc(k)}</span>`;
@@ -762,6 +801,9 @@ function toggleLang(){
     if (docked() && !EDIT && !PAYING) closeModal();
     if (PAYROLL) renderPayroll();
     if (ALEX) renderAlex();
+    if (CASHBOX) renderCash();
+    if (SUPS) renderSup();
+    if (BACKUPS) renderBackups();
     $('logJob').innerHTML = '';
     if (!$('tab-logs').classList.contains('hidden')) loadLogs();
   }
@@ -839,6 +881,10 @@ function human(s){
   }
   if (o.qboId) return (en ? 'Posted to QuickBooks #' : 'اترحّل في QuickBooks رقم ') + o.qboId;
   if (o.dry) return en ? 'Dry run: nothing posted.' : 'تجربة: مفيش ترحيل.';
+  if ('balance' in o) return (en ? `Cash box balance ${n(o.balance)}` : `رصيد الخزنة ${n(o.balance)}`) + (o.noAccount ? (en ? ` · ${o.noAccount} without an account` : ` · ${o.noAccount} من غير حساب`) : '');
+  if ('suppliers' in o) return en ? `${o.suppliers} suppliers · you owe ${n(o.total)}` : `${o.suppliers} مورد · عليك ${n(o.total)}`;
+  if (o.saved) return en ? `Backed up ${o.saved} items` : `اتحفظ ${o.saved} عنصر`;
+  if ('restored' in o) return en ? `Restored ${o.restored} items` : `رجع ${o.restored} عنصر`;
   if (o.ok === true) return en ? 'Done.' : 'تم.';
   return s;
 }
@@ -873,7 +919,7 @@ function actionLabel(jobId, fn){
   const j = STATE && STATE.jobs.find(x => x.id === jobId);
   const a = j && j.actions.find(x => x.fn === base);
   if (a) return pick(a, 'label');
-  const extra = { payrollPay: LANG === 'en' ? 'Pay' : 'دفع', payrollAdvance: LANG === 'en' ? 'Advance' : 'سلفة', handleBostaWebhook_: 'Webhook',
+  const extra = { payrollPay: LANG === 'en' ? 'Pay' : 'دفع', payrollAdvance: LANG === 'en' ? 'Advance' : 'سلفة', cashMove: LANG === 'en' ? 'Cash box' : 'حركة خزنة', cashAdjust: LANG === 'en' ? 'Count difference' : 'فرق العدّ', supplierPay: LANG === 'en' ? 'Payment' : 'سداد', backupRestore: LANG === 'en' ? 'Restore' : 'استرجاع', handleBostaWebhook_: 'Webhook',
     dailySync: LANG === 'en' ? 'Daily run' : 'تشغيل يومي', kashierPayoutDaily: LANG === 'en' ? 'Daily run' : 'تشغيل يومي' }[base];
   return extra ? extra + (fn.includes(':') ? ' · ' + fn.split(':').slice(1).join(':') : '') : fn;
 }
@@ -927,7 +973,7 @@ window.addEventListener('popstate', async e => {
 function openMore(){
   const row = (label, act) => `<button class="li" onclick="${act}"><span class="tx"><b>${esc(label)}</b></span><span class="chev"></span></button>`;
   const go = n => `closeModal();showTab('${n}')`;
-  openModal(t('navMore'), '', '', `<div class="list">${row(t('tabConn'), go('conn'))}${row(t('tabSettings'), go('settings'))}${row(t('tabAccount'), go('account'))}</div>
+  openModal(t('navMore'), '', '', `<div class="list">${row(t('tabSup'), go('suppliers'))}${row(t('tabLogs'), go('logs'))}${row(t('tabConn'), go('conn'))}${row(t('tabSettings'), go('settings'))}${row(t('tabAccount'), go('account'))}</div>
     <div class="list">${INSTALL_PROMPT ? row(t('install'), 'closeModal();installApp()') : ''}${row(t('themeTitle') + ': ' + t('th_' + THEME), `setTheme('${{auto:'dark', dark:'light', light:'auto'}[THEME]}');openMore()`)}${row(t('otherLang'), 'closeModal();toggleLang()')}${row(t('signOut'), 'closeModal();logout()')}</div>`);
 }
 
@@ -938,12 +984,14 @@ async function showTab(name){
   const moved = CUR !== name; CUR = name; navTab();
   $('app').dataset.tab = document.body.dataset.tab = name; $('pageT').textContent = t(TAB_T[name]);
   paintTheme();
-  const inMore = ['conn','settings','account'].includes(name);
+  const inMore = ['suppliers','logs','conn','settings','account'].includes(name);
   document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.tab === name || (b.dataset.tab === 'more' && inMore); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  ['home','payroll','alex','conn','logs','settings','account'].forEach(n => $('tab-'+n).classList.toggle('hidden', n!==name));
+  ['home','cash','suppliers','payroll','alex','conn','logs','settings','account'].forEach(n => $('tab-'+n).classList.toggle('hidden', n!==name));
   if (moved) window.scrollTo(0, 0);
   if(name==='payroll') loadPayroll();
   if(name==='alex') loadAlex();
+  if(name==='cash') loadCash();
+  if(name==='suppliers') loadSup();
   if(name==='home') loadHome();
   if(name==='conn') loadConn();
   if(name==='logs') loadLogs();
@@ -981,10 +1029,10 @@ function renderHome(){
   const activeSched = jobs.reduce((n, j) => n + j.triggers.filter(x => x.enabled).length, 0);
   const hidN = hid.length + (STATE.healthHidden ? 1 : 0);
   const hidHtml = hidN ? `<span class="badge">${t('hiddenN', hidN)}</span><button class="sm ghost" onclick="showHidden()">${t('showHidden')}</button>` : '';
-  const good = jobs.filter(j => j.last && j.last.status === 'ok').length, never = jobs.filter(j => !j.last).length;
-  const arc = 2 * Math.PI * 31, allGood = good === jobs.length;
-  let h = `<div class="hero"><div class="kv" style="align-items:center"><div><h2>${allGood ? t('allFine') : t('okOf', good, jobs.length)}</h2><small>${bad.length + (badConn.length ? 1 : 0) ? t('needN', bad.length + (badConn.length ? 1 : 0)) : never ? t('neverN', never) : t('allOk')}</small></div>
-    <svg class="ring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="31"/>${good ? `<circle class="v" cx="38" cy="38" r="31" stroke-dasharray="${(arc * good / jobs.length).toFixed(1)} 999" transform="rotate(-90 38 38)"/>` : ''}<text x="38" y="45" text-anchor="middle">${good}/${jobs.length}</text></svg></div>
+  const good = jobs.filter(j => j.last && j.last.status === 'ok').length, count = jobs.filter(j => j.last || j.triggers.length).length, never = jobs.filter(j => !j.last && j.triggers.length).length;   // اليدوي اللي لسه متستخدمش مش محسوب
+  const arc = 2 * Math.PI * 31, allGood = good === count;
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><div><h2>${allGood ? t('allFine') : t('okOf', good, count)}</h2><small>${bad.length + (badConn.length ? 1 : 0) ? t('needN', bad.length + (badConn.length ? 1 : 0)) : never ? t('neverN', never) : t('allOk')}</small></div>
+    <svg class="ring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="31"/>${good ? `<circle class="v" cx="38" cy="38" r="31" stroke-dasharray="${(arc * good / count).toFixed(1)} 999" transform="rotate(-90 38 38)"/>` : ''}<text x="38" y="45" text-anchor="middle">${good}/${count}</text></svg></div>
     <small>${t('schedN', activeSched)} · ${esc(t('startsOn', STATE.goLive || t('notSet')))}</small></div>`;
 
   const jobRow = j => {
@@ -1001,7 +1049,7 @@ function renderHome(){
       h += `<div class="sched">` + (j.triggers.length ? '' : `<div class="srow badge">${t('noAuto')}</div>`);
       j.triggers.forEach((tr, ti) => {
         h += `<div class="srow"><label><input type="checkbox" class="switch" id="tg-${ji}-${ti}" ${tr.enabled?'checked':''} onchange="setTrig(${ji},${ti})"> ${esc(pick(tr,'label'))}</label>`;
-        h += tr.type==='daily' ? `<select id="th-${ji}-${ti}" onchange="setTrig(${ji},${ti})" aria-label="hour">${hours(tr.hour)}</select>` : `<span class="badge">${t('everyMin', tr.every)}</span>`;
+        h += tr.type!=='minutes' ? `<select id="th-${ji}-${ti}" onchange="setTrig(${ji},${ti})" aria-label="hour">${hours(tr.hour)}</select>` : `<span class="badge">${t('everyMin', tr.every)}</span>`;
         h += `</div>`;
       });
       h += `</div><div class="acts">`;
@@ -1091,7 +1139,18 @@ function healthHtml(){
       (pick(c,'fix') ? `<span class="fix ${esc(c.status)}">${esc(pick(c,'fix'))}</span><span class="msg mono tech" dir="auto" title="${esc(c.msg)}">${esc(c.msg)}</span>`
                      : `<span class="msg mono okmsg" dir="auto">${esc(c.msg)}</span>`) + `</div>`;
   });
-  return h + `</div>`;
+  return h + `<div class="srow"><button onclick="accSheet()">${t('accReview')}</button></div></div>`;
+}
+// كل إعداد حساب واسمه في الشركة المربوطة. الاسم هو الدليل: رقم من شركة قديمة ممكن يطلع حساب تاني
+async function accSheet(){
+  toast(t('loadingAcc'), 0);
+  try{
+    const L = await call('api_accountsCheck', TOKEN), order = { missing:0, type:1, empty:2, ok:3 }; $('toast').classList.add('hidden');
+    const q = STATE && STATE.health && STATE.health.checks.find(c => c.id === 'qbo');
+    const act = a => a.key ? `goSettings('${a.job}','${esc(a.key)}')` : `openCashSetup()`;
+    openModal(t('accReview'), '', '', `${q ? `<div dir="auto"><b>${esc(q.msg)}</b></div>` : ''}<div class="desc">${t('accReviewD')}</div><div class="list" id="accList">` +
+      L.sort((a, b) => order[a.status] - order[b.status]).map(a => `<button class="li" onclick="closeModal();${act(a)}"><span class="tx wrap"><b dir="auto">${esc(a.key ? keyLabel(a.key) : a.label)}</b><small dir="auto">${esc([SHORT[a.job] ? SHORT[a.job][LANG === 'en' ? 1 : 0] : '', a.name ? `${a.name} (${a.id})` : a.id ? t('accGone', a.id) : t('accEmpty')].filter(Boolean).join(' · '))}</small></span><span class="pill ${{missing:'error', type:'warn', empty:'none', ok:'ok'}[a.status]}">${t('acc_' + a.status)}</span></button>`).join('') + `</div>`);
+  }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
 }
 async function runHealth(){
   if (HEALTH_RUNNING) return;
@@ -1304,6 +1363,7 @@ const HELP = {
   ALEX_SHEET_ID:['شيت "Orders Flow" اللي فيه مستند صرف المندوب (الـ ID من الرابط).','The "Orders Flow" sheet with the rider’s cash-out document (ID from its URL).'],
   ALEX_TAB:['اسم التاب (فاضي = Alex orders).','Tab name (empty = Alex orders).'],
   QBO_ALEX_SHIPPING_ACCOUNT_ID:['حساب مصروف شحن مندوب إسكندرية. الفلوس بتروح حساب الصندوق اللي في إعدادات الرواتب.','Alexandria rider shipping expense account. Money goes to the cash box account set in Payroll.'],
+  QBO_CASH_DIFF_ACCOUNT_ID:['حساب فروق الخزنة: العجز والزيادة في العدّ بيتسجلوا عليه.','Cash over/short account: count differences are posted here.'],
   SHEET_ID:['شيت مشاكل المزامنة (فاضي = شيت أوامر الشراء).','Sheet for sync issues (empty = the purchase-order sheet).']
 };
 // اسم مفهوم لكل إعداد. الاسم التقني بيظهر صغير تحته
@@ -1360,6 +1420,7 @@ const LABEL = {
   QBO_BANK_ACCOUNT_ID:['البنك','Bank'],
   QBO_PENALTIES_ACCOUNT_ID:['الجزاءات','Penalties'],
   QBO_ADVANCES_ACCOUNT_ID:['سلف الموظفين','Employee advances'],
+  QBO_CASH_DIFF_ACCOUNT_ID:['فروق الخزنة','Cash over/short'],
   ALEX_SHEET_ID:['شيت مندوب إسكندرية','Alexandria rider sheet'],
   ALEX_TAB:['اسم التاب','Tab name'],
   QBO_ALEX_SHIPPING_ACCOUNT_ID:['مصروف شحن المندوب','Rider shipping expense']
@@ -1431,7 +1492,7 @@ async function copyHook(){
 // بيانات الاتصال الأول، وبعدها حسابات QuickBooks
 function propGroups(items){
   const acc = items.filter(p => p.type === 'account'), conn = items.filter(p => p.type !== 'account' && p.type !== 'bool'), rows = a => a.map(p => propRow(p, false)).join('');
-  return acc.length && conn.length ? `<h3 class="sub-h">${t('grpConn')}</h3>${rows(conn)}<div class="kv" style="align-items:center"><h3 class="sub-h">${t('grpAcc')}</h3>${ACCOUNTS ? '' : `<button class="sm" onclick="loadAccounts()">${t('loadAccounts')}</button>`}</div>${rows(acc)}` : rows(items.filter(p => p.type !== 'bool'));
+  return acc.length && (conn.length || !ACCOUNTS) ? `${conn.length ? `<h3 class="sub-h">${t('grpConn')}</h3>${rows(conn)}` : ''}<div class="kv" style="align-items:center"><h3 class="sub-h">${t('grpAcc')}</h3>${ACCOUNTS ? '' : `<button class="sm" onclick="loadAccounts()">${t('loadAccounts')}</button>`}</div>${rows(acc)}` : rows(items.filter(p => p.type !== 'bool'));
 }
 // الإعداد ده تبع أنهي اتصال (نفس أرقام api_healthCheck)
 function connOf(k){
@@ -1850,6 +1911,194 @@ async function alexPostUi(){
   const ok = ALEX.dry ? await ask(t('alexConfirmDry', b.orders.length), {title:t('alexPost')})
                       : await ask(t('alexConfirm', b.orders.length, fmt(b.net)), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')});
   if (ok) alexRun('alexPost', t('alexPost'));
+}
+
+/* ---------- الخزنة اليومية والشركاء / Cash box ---------- */
+const toNum = v => { const n = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').replace(/[,٬\s]/g, '') || NaN); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+let CASHBOX = null, SUPS = null, BACKUPS = null;
+async function loadBox(fn, body, set){
+  try{ set(await call(fn, TOKEN)); }
+  catch(e){ if (errMsg(e) !== 'AUTH') $(body).innerHTML = `<div class="card"><div class="err" role="alert">${esc(errMsg(e))}</div><div class="row"><button class="pri" onclick="showTab(CUR)">${t('retry')}</button></div></div>`; }
+}
+function loadCash(){
+  if (!CASHBOX) $('cashBody').innerHTML = `<div class="hero">${sk(110, 14)}${sk(150, 34)}</div>${skList(4)}`;
+  return loadBox('api_cashBox', 'cashBody', r => { CASHBOX = r; renderCash(); });
+}
+const diffText = x => !x ? t('noDiff') : x < 0 ? t('short', fmt(-x)) : t('over', fmt(x));
+const whenDay = x => `${dayName(x)} ${clock(x)}`;
+function renderCash(){
+  const C = CASHBOX, last = C.counts[0], early = !C.dry && C.goLive && C.today < C.goLive;
+  const q = (k, act, label, pri) => `<button class="${pri ? 'pri' : ''}" onclick="${act}" ${C.missing.length ? 'disabled' : ''}>${svg(k)}<span>${label}</span></button>`;
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('cashBal')}${C.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small><button class="ghost sm" onclick="loadCash()">${t('refresh')}</button></div><div class="paysum"><div class="big"><bdi dir="ltr">${C.balance == null ? '—' : fmt(C.balance)}</bdi></div></div>
+    <small>${esc(last ? t('cashLast', whenDay(last.t), diffText(last.x)) : t('cashNever'))}</small></div>`;
+  if (C.missing.length) h += `<div class="warnbox">${esc(t('fxMissing', C.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('payroll','${esc(C.missing[0])}')">${t('openPaySettings')}</button></div>`;
+  if (C.balanceError) h += `<div class="card"><div class="err" role="alert">${esc(C.balanceError)}</div></div>`;
+  if (C.balance < 0) h += `<div class="warnbox">${t('cashNeg')}</div>`;
+  if (early) h += `<div class="warnbox">${esc(t('cashEarly', C.goLive))}</div>`;
+  h += `<div class="quick">${q('down', `moveSheet('exp')`, t('exp'), true)}${q('payroll', `moveSheet('out')`, t('partner'))}${q('suppliers', `showTab('suppliers')`, t('payOne'))}${q('cash', 'countSheet()', t('count'))}</div>`;
+  const kind = { exp:'', out:t('kOut'), 'in':t('kIn') };
+  h += `<div class="hcols"><div><div class="kv" style="align-items:center"><h2 class="sub-h">${t('moves')}</h2><button class="ghost sm" onclick="cashSetupSheet()">${t('setupT')}</button></div>` +
+    (C.log.length ? `<div class="list" id="cashLog">${C.log.map(x => `<div class="li">${tile(x.k === 'in' ? 'down' : 'up', x.k === 'in' ? 'ok' : '')}<span class="tx wrap"><b dir="auto">${esc(x.n)}</b><small>${esc([kind[x.k], x.m, dayName(x.d), x.f === 'bank' ? t('bank') : '', t('entryN', x.q)].filter(Boolean).join(' · '))}</small></span><span class="amt"><bdi dir="ltr">${x.k === 'in' ? '+' : '−'}${fmt(x.a)}</bdi></span></div>`).join('')}</div>${C.log.length >= C.max ? `<div class="badge">${t('movesHint', C.max)}</div>` : ''}` : `<div class="card">${t('movesNone')}</div>`) + `</div>
+    <div>${C.counts.length ? `<h2 class="sub-h">${t('counts')}</h2><div class="list" id="cashCounts">${C.counts.slice(0, 10).map((x, i) => `<button class="li" onclick="countResult(${i})">${tile(x.x && !x.q ? '!' : 'check', x.x && !x.q ? 'warn' : 'ok')}<span class="tx"><b>${esc(whenDay(x.t))}</b><small>${esc(diffText(x.x) + (x.q ? ' · ' + t('entryN', x.q) : ''))}</small></span><span class="amt">${fmt(x.c)}</span><span class="chev"></span></button>`).join('')}</div>` : ''}</div></div>`;
+  $('cashBody').innerHTML = h;
+}
+const minDay = S => { const d = new Date(Date.parse(S.today + 'T00:00:00Z') - S.backDays * 864e5).toISOString().slice(0, 10); return !S.dry && S.goLive && S.goLive > d && S.goLive <= S.today ? S.goLive : d; };
+const dayInput = S => `<label>${t('mDay')}<input id="mvDay" type="date" value="${esc(S.today)}" min="${minDay(S)}" max="${esc(S.today)}"></label>`;
+const picks = (id, list, cur) => `<div class="picks" id="${id}" role="group">${list.map(x => `<button type="button" class="${x.id === cur ? 'on' : ''} ${x.off ? 'no' : ''}" aria-pressed="${x.id === cur}" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`;
+function onPick(id, fn){ const el = $(id); if (el) el.onclick = e => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.v); }; }
+// مصروف (exp) أو حركة شريك (out سحب / in إيداع)
+function moveSheet(k){
+  const C = CASHBOX, isExp = k === 'exp', list = (isExp ? C.setup.cats : C.setup.partners).map(x => ({ ...x, off: !x.acc })), early = !C.dry && C.goLive && C.today < C.goLive;
+  const m = { k, id: (list.find(x => x.acc) || {}).id || '', from:'cash' };
+  if (!isExp && !list.length){ openModal(t('partner'), '', '', `<div>${t('noPartner')}</div><button class="pri bigbtn" onclick="cashSetupSheet()">${t('openSetup')}</button>`); return; }
+  openModal(t(isExp ? 'exp' : 'partner'), '', '', `${isExp ? '' : `<div class="seg" id="mvKind" role="group"><button data-v="out" class="on" aria-pressed="true">${t('pOut')}</button><button data-v="in" aria-pressed="false">${t('pIn')}</button></div>`}
+    <input id="mvAmt" class="bigin" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${t('pAmount')}">
+    <b>${isExp ? t('expQ') : ''}</b>${picks('mvWho', list, m.id)}<div id="mvNoAcc" class="warnbox hidden">${t('noAccH')} <button class="sm" onclick="cashSetupSheet()">${t('openSetup')}</button></div>
+    <div class="form">${dayInput(C)}${isExp || !C.bank ? '' : `<label><span id="mvFromL"></span><select id="mvFrom">${opt('cash', 'cash', t('cash'))}${opt('bank', 'cash', t('bank'))}</select></label>`}<label class="w">${t('mNote')}<input id="mvNote" maxlength="80" dir="auto" autocomplete="off"></label></div>
+    <div id="mvWarn" class="warnbox hidden"></div>${early ? `<div class="warnbox">${esc(t('cashEarly', C.goLive))}</div>` : ''}<button class="pri bigbtn ${C.dry ? '' : 'qbpost'}" id="mvGo"></button>`);
+  const sync = () => {
+    const a = toNum($('mvAmt').value), who = list.find(x => x.id === m.id), from = $('mvFrom') ? $('mvFrom').value : 'cash';
+    if ($('mvFromL')) $('mvFromL').textContent = t(m.k === 'in' ? 'inF' : 'outF');
+    $('mvNoAcc').classList.toggle('hidden', !(who ? who.off : list.length && !list.some(x => x.acc)));
+    const neg = m.k !== 'in' && from === 'cash' && a > 0 && C.balance != null && a > C.balance;
+    $('mvWarn').classList.toggle('hidden', !neg); $('mvWarn').textContent = neg ? t('moveOver', fmt(C.balance)) : '';
+    $('mvGo').disabled = !(a > 0) || !who || who.off || early; $('mvGo').textContent = C.dry ? t('payDoDry') : t('saveMove', a > 0 ? fmt(a) : '', who ? '· ' + who.name : '');
+  };
+  onPick('mvWho', v => { m.id = v; sync(); }); onPick('mvKind', v => { m.k = v; sync(); });
+  $('mBody').oninput = () => { if ($('mvGo')) sync(); }; sync(); setTimeout(() => { if ($('mvAmt')) $('mvAmt').focus(); }, 60);
+  $('mvGo').onclick = () => sendMove('api_cashMove', { k:m.k, id:m.id, amount:toNum($('mvAmt').value), from: $('mvFrom') ? $('mvFrom').value : 'cash', day:$('mvDay').value, note:$('mvNote').value.trim() }, s => { CASHBOX = s; renderCash(); }, loadCash);
+}
+// إرسال حركة: نفس البيانات بتاخد نفس رقم الطلب لحد ما السيرفر يأكد، فإعادة المحاولة مش بتكرر القيد
+async function sendMove(fn, m, set, reload){
+  if (RUNNING){ toast(t('busy')); return; }
+  const key = fn + JSON.stringify(m); RUNNING = true; lockSheet(true); toast(t('saving'), 0);
+  try{
+    const r = await call(fn, TOKEN, { ...m, req: advReq(key, m.amount) });
+    if (r.recorded) advReqDone(key, m.amount);
+    if (r.state) set(r.state); else reload();
+    if (r.recorded){ closeModal(); toast(r.qboId ? t('movedOk', r.qboId) : t('movedDry'), 4000, 'ok'); }
+    else toast(human(r.error || r.summary), 10000, 'err');
+  }catch(e){ if (errMsg(e) !== 'AUTH'){ toast(errMsg(e), 10000, 'err'); reload(); } }
+  finally{ RUNNING = false; lockSheet(false); }
+}
+function lockSheet(on){ document.querySelectorAll('#mBody button').forEach(b => { if (on){ b.dataset.was = b.disabled ? '1' : ''; b.disabled = true; } else if ('was' in b.dataset){ b.disabled = !!b.dataset.was; delete b.dataset.was; } }); }
+
+function countSheet(){
+  const C = CASHBOX;
+  openModal(t('count'), '', '', `<label style="display:grid;gap:8px"><b>${t('cntQ')}</b><input id="cntAmt" class="bigin" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+    <div class="card" style="gap:8px;padding:14px;box-shadow:none" aria-live="polite"><div class="kv"><span>${t('cntBook')}</span><b><bdi dir="ltr">${C.balance == null ? '—' : fmt(C.balance)}</bdi></b></div><div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('cntDiff')}</b><b id="cntX" style="font-size:22px">—</b></div></div>
+    <button class="pri bigbtn" id="cntGo" disabled>${t('cntSave')}</button><div class="badge">${t('cntHint')}</div>`);
+  $('cntAmt').oninput = () => { const a = toNum($('cntAmt').value), ok = a >= 0; $('cntGo').disabled = !ok; $('cntX').textContent = ok && C.balance != null ? diffText(Math.round((a - C.balance) * 100) / 100) : '—'; };
+  setTimeout(() => { if ($('cntAmt')) $('cntAmt').focus(); }, 60);
+  $('cntGo').onclick = async () => {
+    if (RUNNING){ toast(t('busy')); return; }
+    const a = toNum($('cntAmt').value); RUNNING = true; lockSheet(true); toast(t('saving'), 0);
+    try{ CASHBOX = await call('api_cashCount', TOKEN, a, advReq('count', a)); advReqDone('count', a); $('toast').classList.add('hidden'); renderCash(); countResult(0); }
+    catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
+    finally{ RUNNING = false; lockSheet(false); }
+  };
+}
+function countResult(i){
+  const C = CASHBOX, x = C.counts[i], kv = (k, v) => `<div class="kv"><span>${k}</span><b><bdi dir="ltr">${v}</bdi></b></div>`, canPost = i === 0 && x.x && !x.q, early = !C.dry && C.goLive && C.today < C.goLive;
+  openModal(t('count') + ' · ' + whenDay(x.t), '', '', `<div class="done"><div class="tick" ${x.x ? 'style="background:var(--warn-soft);color:var(--warn);font-size:40px;font-weight:700"' : ''}>${x.x ? '!' : svg('check')}</div><b style="font-size:22px">${x.x ? esc(diffText(x.x)) : t('cntOk')}</b>
+    <div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv(t('cntMine'), fmt(x.c))}${kv(t('cntBook'), fmt(x.b))}</div></div>` + (x.q ? `<div><span class="pill ok">${esc(t('cntDone', x.q))}</span></div>` : '') +
+    (canPost ? `<div>${t('cntTip')}</div>` + (early ? `<div class="warnbox">${esc(t('cashEarly', C.goLive))}</div>` : C.diffAcc ? `<button class="${C.dry ? '' : 'qbpost'} bigbtn" onclick="postDiff('${esc(x.id)}')">${C.dry ? t('payDoDry') : esc(t('cntPost', fmt(Math.abs(x.x))))}</button>` : `<div class="warnbox">${t('cntNoAcc')} <button class="sm" onclick="closeModal();goSettings('cash','QBO_CASH_DIFF_ACCOUNT_ID')">${t('openPaySettings')}</button></div>`) : '') +
+    `<button onclick="closeModal()">${t('close')}</button>`);
+}
+async function postDiff(id){
+  if (RUNNING){ toast(t('busy')); return; }
+  RUNNING = true; lockSheet(true); toast(t('saving'), 0);
+  try{ const r = await call('api_cashAdjust', TOKEN, id); CASHBOX = r.state; renderCash(); if (r.recorded){ closeModal(); toast(r.qboId ? t('movedOk', r.qboId) : t('movedDry'), 4000, 'ok'); } else toast(human(r.error || r.summary), 10000, 'err'); }
+  catch(e){ if (errMsg(e) !== 'AUTH'){ toast(errMsg(e), 10000, 'err'); loadCash(); } }
+  finally{ RUNNING = false; lockSheet(false); }
+}
+async function openCashSetup(){ await showTab('cash'); await loadCash(); cashSetupSheet(); }
+// الأنواع والشركاء: الاسم والحساب. الحسابات بتتحمّل بالاسم من QuickBooks
+async function cashSetupSheet(){
+  if (!CASHBOX) return;
+  toast(t('loadingAcc'), 0);   // كل مرة، عشان حساب لسه معمول في QuickBooks يظهر
+  try{ ACCOUNTS = await call('api_qboAccounts', TOKEN); $('toast').classList.add('hidden'); }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); return; }
+  const S = CASHBOX.setup, EXP = ['Expense', 'Other Expense', 'Cost of Goods Sold'];
+  const fits = { cats: a => EXP.includes(a.type), partners: a => !EXP.includes(a.type) && !/^(Accounts |Bank$|Income|Other Income)/.test(a.type) };
+  const row = (g, x) => { const list = ACCOUNTS.filter(a => fits[g](a) || a.id === x.acc), known = !x.acc || list.some(a => a.id === x.acc);
+    return `<div class="strow" data-g="${g}" data-id="${esc(x.id || '')}"><input value="${esc(x.name || '')}" maxlength="40" dir="auto" placeholder="${t('stName')}" aria-label="${t('stName')}"><select aria-label="${t('stAcc')}"><option value="">${t('pickAcc')}</option>${known ? '' : `<option value="${esc(x.acc)}" selected>${t('notInQbo')}${esc(x.acc)}</option>`}${list.map(a => opt(a.id, x.acc, a.name)).join('')}</select></div>`; };
+  openModal(t('setupT'), '', '', `<div id="stForm" style="display:grid;gap:12px"><h3 class="sub-h">${t('stCats')}</h3><div id="st-cats" style="display:grid;gap:10px">${S.cats.map(x => row('cats', x)).join('')}</div><div><button class="sm" data-add="cats">${t('stAddC')}</button></div>
+    <h3 class="sub-h">${t('stParts')}</h3><div class="desc">${t('stPartH')}</div><div id="st-partners" style="display:grid;gap:10px">${(S.partners.length ? S.partners : [{}]).map(x => row('partners', x)).join('')}</div><div><button class="sm" data-add="partners">${t('stAddP')}</button></div></div>
+    <div class="badge">${t('stHint')}</div><button class="pri bigbtn" id="stGo">${t('save')}</button>`);
+  EDIT = { dirty:false }; const f = $('stForm'); f.oninput = () => { if (EDIT) EDIT.dirty = true; };
+  f.onclick = e => { const g = e.target.dataset.add; if (!g) return; const box = $('st-' + g); box.insertAdjacentHTML('beforeend', row(g, {})); box.lastElementChild.querySelector('input').focus(); };
+  $('stGo').onclick = async () => {
+    const get = g => [...f.querySelectorAll(`[data-g=${g}]`)].map(r => ({ id: r.dataset.id, name: r.querySelector('input').value.trim(), acc: r.querySelector('select').value })).filter(x => x.name);
+    lockSheet(true); toast(t('saving'), 0);
+    try{ CASHBOX = await call('api_cashSetup', TOKEN, { cats: get('cats'), partners: get('partners') }); EDIT = null; renderCash(); closeModal(); toast(t('savedOk'), 3500, 'ok'); }
+    catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
+    finally{ lockSheet(false); }
+  };
+}
+
+/* ---------- الموردين / Suppliers ---------- */
+function loadSup(){
+  if (!SUPS) $('supBody').innerHTML = `<div class="hero">${sk(110, 14)}${sk(150, 34)}</div>${skList(4)}`;
+  return loadBox('api_suppliers', 'supBody', r => { SUPS = r; renderSup(); });
+}
+function renderSup(){
+  const S = SUPS, owe = S.list.filter(v => v.bal > 0), early = !S.dry && S.goLive && S.today < S.goLive;
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('supOwe')}${S.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small><button class="ghost sm" onclick="loadSup()">${t('refresh')}</button></div><div class="paysum"><div class="big">${fmt(owe.reduce((n, v) => n + v.bal, 0))}</div></div><small>${owe.length ? t('supN', owe.length) : ''}</small></div>`;
+  if (early) h += `<div class="warnbox">${esc(t('cashEarly', S.goLive))}</div>`;
+  h += `<div class="hcols"><div>` + (S.list.length ? `<div class="list" id="supList">${S.list.map((v, i) => `<button class="li" onclick="supSheet(${i})">${tile([...String(v.name).trim()][0] || '؟')}<span class="tx wrap"><b dir="auto">${esc(v.name)}</b><small>${esc(v.bills.length ? t('billsN', v.bills.length) + ' · ' + t('supOld', dayName(v.bills[0].d)) : '')}</small></span><span class="amt"><bdi dir="ltr">${fmt(v.bal)}</bdi></span><span class="chev"></span></button>`).join('')}</div>` : `<div class="card">${t('supNone')}</div>`) + `</div>
+    <div>${S.log.length ? `<h2 class="sub-h">${t('supPaid')}</h2><div class="list" id="supLog">${S.log.slice(0, 15).map(x => `<div class="li">${tile('check', 'ok')}<span class="tx wrap"><b dir="auto">${esc(x.n)}</b><small>${esc([dayName(x.d), t('fromX', t(x.f === 'bank' ? 'accBank' : 'accCash')), t('entryN', x.q)].join(' · '))}</small></span><span class="amt">${fmt(x.a)}</span></div>`).join('')}</div>` : ''}</div></div>`;
+  $('supBody').innerHTML = h;
+}
+// كام فاتورة هتتقفل من الأقدم للأحدث
+function supClosed(bills, amount){ let left = amount, n = 0; for (const b of bills){ if (left + 0.001 < b.bal) break; left = Math.round((left - b.bal) * 100) / 100; n++; } return n; }
+function supSheet(i){
+  const S = SUPS, v = S.list[i], early = !S.dry && S.goLive && S.today < S.goLive, gap = Math.round((v.bal - v.open) * 100) / 100;
+  openModal(v.name, '', '', (v.bills.length ? `<h3 class="sub-h">${t('supBills')}</h3><div class="list" id="supBills">${v.bills.map(b => `<div class="li"><span class="tx"><b>${esc(b.no ? t('billNo', b.no) : t('billNo', b.id))}</b><small>${esc(dayName(b.d) + (b.bal < b.total ? ' · ' + t('billOf', fmt(b.total)) : ''))}</small></span><span class="amt">${fmt(b.bal)}</span></div>`).join('')}</div>` : '') +
+    (gap > 0 ? `<div class="badge">${esc(t('supOther', fmt(gap)))}</div>` : gap < 0 ? `<div class="warnbox">${esc(t('supCredit', fmt(-gap)))}</div>` : '') +
+    (v.bills.length ? `<label style="display:grid;gap:8px"><b>${t('supAmt')}</b><input id="mvAmt" class="bigin" inputmode="decimal" autocomplete="off" value="${v.open}"></label><div id="supInfo" class="badge" aria-live="polite"></div>
+      <div class="form">${dayInput(S)}<label>${t('pFrom')}<select id="mvFrom">${opt('cash', 'cash', t('cash'))}${opt('bank', 'cash', t('bank'))}</select></label></div>${early ? `<div class="warnbox">${esc(t('cashEarly', S.goLive))}</div>` : ''}
+      <button class="pri bigbtn ${S.dry ? '' : 'qbpost'}" id="mvGo"></button><div class="badge">${t('supHint')}</div>` : ''));
+  if (!v.bills.length) return;
+  const sync = () => {
+    const a = toNum($('mvAmt').value), big = a > v.open, need = $('mvFrom').value === 'bank' ? 'QBO_BANK_ACCOUNT_ID' : 'QBO_CASH_ACCOUNT_ID', miss = S.missing.includes(need);
+    $('supInfo').textContent = miss ? t('fxMissing', keyLabel(need)) : big ? t('supMax', fmt(v.open)) : a > 0 ? t('supClose', supClosed(v.bills, a), a < v.open ? fmt(v.open - a) : '') : '';
+    $('mvGo').disabled = !(a > 0) || big || miss || early; $('mvGo').textContent = S.dry ? t('payDoDry') : t('supPay', a > 0 ? fmt(a) : '');
+  };
+  $('mBody').oninput = () => { if ($('supInfo')) sync(); }; sync();
+  $('mvGo').onclick = () => sendMove('api_supplierPay', { vendor:v.id, name:v.name, amount:toNum($('mvAmt').value), from:$('mvFrom').value, day:$('mvDay').value, open:v.open }, s => { SUPS = s; renderSup(); }, loadSup);
+}
+
+/* ---------- النسخ الاحتياطية / Backups ---------- */
+async function loadBackups(){
+  $('bkBody').innerHTML = `<div class="badge">${t('loading')}</div>`;
+  try{ BACKUPS = await call('api_backups', TOKEN); renderBackups(); }
+  catch(e){ $('bkBody').innerHTML = `<div class="err" role="alert">${esc(errMsg(e))}</div>`; }
+}
+function renderBackups(){
+  const B = BACKUPS;
+  $('bkBody').innerHTML = (B.list.length ? `<div>${B.list.map(b => `<div class="srow" style="min-height:52px"><span style="flex:1"><b>${esc(whenDay(b.name.replace('.', ':').replace(/ \(\d+\)$/, '')))}</b> <span class="badge">${esc(t('bkItems', b.n))}</span></span><button class="sm" data-bk="${esc(b.name)}" onclick="restoreBackup(this.dataset.bk)">${t('bkBack')}</button></div>`).join('')}</div>` : `<div class="badge">${t('bkNone')}</div>`) +
+    `<div class="row"><button onclick="backupUi()">${t('bkNow')}</button>${B.url ? `<a class="badge" target="_blank" rel="noopener" href="${esc(B.url)}">${t('bkOpen')}</a>` : ''}</div>`;
+}
+async function backupUi(){
+  if (RUNNING){ toast(t('busy')); return; }
+  RUNNING = true; toast(t('runningToast', t('bkNow')), 0);
+  try{ const r = await call('api_runAction', TOKEN, 'backup', 'backupNow'); toast(human(r.error || r.summary), 5000, r.status === 'ok' ? 'ok' : 'err'); }
+  catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
+  finally{ RUNNING = false; loadBackups(); }
+}
+async function restoreBackup(name){
+  if (RUNNING){ toast(t('busy')); return; }
+  RUNNING = true; toast(t('loading'), 0);
+  try{
+    const p = await call('api_backupPreview', TOKEN, name); $('toast').classList.add('hidden');
+    if (!p.changes){ toast(t('bkSame'), 5000); return; }
+    const pay = p.pay.map(x => '• ' + (x.k === 'back' ? t('bkIn', x.n, fmt(x.amount)) : x.k === 'gone' ? t('bkGone', x.n) : t('bkCh', x.n, x.amount.map(fmt), x.adv.map(fmt))));
+    const msg = [pay.length ? t('bkPay') + '\n' + pay.join('\n') : '', p.cash ? t('bkCash') : '', p.marks ? t('bkMarks') : '', p.settings.length ? t('bkSet', p.settings.map(keyLabel).join('، ')) : '', pay.length ? t('bkCare') : '', t('bkSafe')].filter(Boolean).join('\n\n');
+    if (!await ask(msg, { kind:'warn', title:t('bkAsk', whenDay(name.replace('.', ':').replace(/ \(\d+\)$/, ''))), ok:t('bkBack') })) return;
+    toast(t('runningToast', t('bkBack')), 0);
+    const r = await call('api_backupRestore', TOKEN, name); toast(t('bkDone', r.restored), 5000, 'ok'); PAYROLL = CASHBOX = null; loadSettings(); loadBackups();
+  }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 10000, 'err'); }
+  finally{ RUNNING = false; }
 }
 
 async function advStatement(id){

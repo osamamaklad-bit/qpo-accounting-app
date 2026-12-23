@@ -31,7 +31,8 @@ const APP = {
 const GROUPS = [
   { id: 'A', name: 'المشتريات والإعلانات', name_en: 'Purchasing & Ads' },
   { id: 'B', name: 'التحصيلات والمنتجات', name_en: 'Collections & Products' },
-  { id: 'C', name: 'الرواتب والإيجارات', name_en: 'Payroll & Rent' }
+  { id: 'C', name: 'الرواتب والخزنة والموردين', name_en: 'Payroll, Cash & Suppliers' },
+  { id: 'D', name: 'الحماية', name_en: 'Protection' }
 ];
 
 // ---------- كل السكريبتات ----------
@@ -154,6 +155,38 @@ const JOBS = [
     triggers: [{ fn: 'cron_payroll', label: 'يومياً (البنود الشهرية في ميعادها)', label_en: 'Daily (monthly lines on their day)', type: 'daily', hour: 9 }],
     props: ['QBO_RENT_EXPENSE_ACCOUNT_ID', 'QBO_SALARY_EXPENSE_ACCOUNT_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID',
       'QBO_PENALTIES_ACCOUNT_ID', 'QBO_ADVANCES_ACCOUNT_ID', 'PAYROLL_DRY_RUN']
+  },
+  {
+    id: 'cash', group: 'C', name: 'الخزنة اليومية والشركاء ← قيود QBO', name_en: 'Cash box & partners → QBO journals',
+    desc: 'مصروف يومي، ومسحوبات وإيداعات الشركاء، وعدّ الخزنة آخر اليوم. التسجيل من تاب "الخزنة".',
+    desc_en: 'Daily expenses, partner withdrawals and deposits, and the end-of-day cash count. Record them in the Cash box tab.',
+    dryKey: 'CASH_DRY_RUN',
+    actions: [
+      { fn: 'cashPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
+      { fn: 'cashCheck', label: 'فحص الإعدادات', label_en: 'Check settings' }
+    ],
+    triggers: [],
+    props: ['QBO_CASH_DIFF_ACCOUNT_ID', 'CASH_DRY_RUN']
+  },
+  {
+    id: 'suppliers', group: 'C', name: 'الموردين والسداد ← QBO', name_en: 'Suppliers & payments → QBO',
+    desc: 'أرصدة الموردين وفواتيرهم المفتوحة من QBO، وتسجيل السداد من الصندوق أو البنك. مفيش فلوس بتتحول من التطبيق.',
+    desc_en: 'Supplier balances and open bills from QBO, and recording payments from cash or bank. The app moves no money.',
+    dryKey: 'SUPPLIERS_DRY_RUN',
+    actions: [
+      { fn: 'suppliersPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
+      { fn: 'suppliersCheck', label: 'اعرض الأرصدة', label_en: 'List balances' }
+    ],
+    triggers: [],
+    props: ['SUPPLIERS_DRY_RUN']
+  },
+  {
+    id: 'backup', group: 'D', name: 'نسخة احتياطية أسبوعية', name_en: 'Weekly backup',
+    desc: 'الرواتب والسلف وأنواع الخزنة وعلامات الترحيل والإعدادات، في شيت خاص بيك ومن غير المفاتيح السرية. الاسترجاع من الإعدادات ← أدوات.',
+    desc_en: 'Payroll, advances, cash box setup, posted markers and settings, in a private sheet of yours, without secret keys. Restore from Settings → Tools.',
+    actions: [{ fn: 'backupNow', label: 'اعمل نسخة دلوقتي', label_en: 'Back up now' }],
+    triggers: [{ fn: 'cron_backup', label: 'كل جمعة', label_en: 'Every Friday', type: 'weekly', day: 'FRIDAY', hour: 5 }],
+    props: []
   }
 ];
 
@@ -162,7 +195,7 @@ const SHARED_PROPS = ['GO_LIVE_DATE', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO
 
 const SECRET_KEYS = ['QBO_CLIENT_SECRET', 'QBO_REFRESH_TOKEN', 'CLIENT_SECRET', 'CLIENT_SECRET_QBO', 'META_TOKEN',
   'BOSTA_API_KEY', 'BOSTA_WEBHOOK_TOKEN', 'KASHIER_API_KEY', 'KASHIER_LOGIN_BODY', 'KASHIER_TEST_KEY', 'WEBHOOK_KEY'];
-const BOOL_KEYS = JOBS.map(function (j) { return j.dryKey; });
+const BOOL_KEYS = JOBS.map(function (j) { return j.dryKey; }).filter(Boolean);
 
 // ---------- وضع التجربة ----------
 // بوسطة وكاشير والرواتب وإسكندرية: أي حاجة غير false = تجربة (حتى لو فاضي).
@@ -204,25 +237,31 @@ const HEALTH_TRIGGER = { fn: 'cron_health', type: 'daily', hour: 8 };
 function cron_health() {
   try { healthRun_(); } catch (err) { out_('ERROR', 'Health check failed: ' + err); }
 }
-function healthAuto_(P, all, trig) {
-  const on = trig.some(function (x) { return x.getHandlerFunction() === HEALTH_TRIGGER.fn; });
-  if (on || all.APP_HEALTH_AUTO) return on;
+// نفس الفكرة للنسخة الأسبوعية (APP_BACKUP_AUTO). مفتاح flag بيمنع إنه يتفتح تاني لو صاحبه قفله
+function autoTrigger_(P, all, trig, def, flag) {
+  const on = trig.some(function (x) { return x.getHandlerFunction() === def.fn; });
+  if (on || all[flag]) return on;
   try {
-    ScriptApp.newTrigger(HEALTH_TRIGGER.fn).timeBased().everyDays(1).atHour(HEALTH_TRIGGER.hour).inTimezone(APP.TZ).create();
-    P.setProperty('APP_HEALTH_AUTO', '1');
+    makeTrigger_(def, def.hour);
+    P.setProperty(flag, '1');
     return true;
-  } catch (err) { out_('ERROR', 'Health trigger: ' + err); return false; }
+  } catch (err) { out_('ERROR', 'Trigger ' + def.fn + ': ' + err); return false; }
 }
+function makeTrigger_(def, hour) {
+  const b = ScriptApp.newTrigger(def.fn).timeBased();
+  if (def.type === 'minutes') b.everyMinutes(def.every || 1).create();
+  else (def.type === 'weekly' ? b.onWeekDay(ScriptApp.WeekDay[def.day]) : b.everyDays(1)).atHour(hour).inTimezone(APP.TZ).create();
+}
+const AUTO_FLAGS = { cron_health: 'APP_HEALTH_AUTO', cron_backup: 'APP_BACKUP_AUTO' };
 
 /* آخر مرة جوجل شغّل كل موعد فعلًا (APP_CRON_<fn>)، سواء التشغيل نجح أو لأ.
  * موعد متفعّل ومعندوش وقت متسجل بيبدأ العد من أول مرة الواجهة تتفتح. */
 function cronSeen_(fn) { PropertiesService.getScriptProperties().setProperty('APP_CRON_' + fn, nowStr_()); }
 function lateSince_(job, all, trig) {
-  const limit = nowStr_(new Date(Date.now() - APP.LATE_HOURS * 36e5));
   let since = '';
   job.triggers.forEach(function (tr) {
-    if (tr.type !== 'daily' || !trig.some(function (x) { return x.getHandlerFunction() === tr.fn; })) return;
-    const seen = all['APP_CRON_' + tr.fn];
+    if (tr.type === 'minutes' || !trig.some(function (x) { return x.getHandlerFunction() === tr.fn; })) return;
+    const seen = all['APP_CRON_' + tr.fn], limit = nowStr_(new Date(Date.now() - (APP.LATE_HOURS + (tr.type === 'weekly' ? 144 : 0)) * 36e5));
     if (!seen) cronSeen_(tr.fn);
     else if (seen < limit) since = seen;
   });
@@ -264,7 +303,9 @@ function doPost(e) {
 const UI_API = ['api_login', 'api_logout', 'api_changePassword', 'api_state', 'api_runAction', 'api_setTrigger',
   'api_deleteTrigger', 'api_logs', 'api_logDetail', 'api_hideAlert', 'api_settings', 'api_saveSettings', 'api_qboAccounts',
   'api_testConnections', 'api_importProps', 'api_cleanupProps', 'api_healthCheck',
-  'api_payroll', 'api_payrollSave', 'api_payrollPay', 'api_payrollAdvance', 'api_payrollStatement', 'api_alexBox'];
+  'api_payroll', 'api_payrollSave', 'api_payrollPay', 'api_payrollAdvance', 'api_payrollStatement', 'api_alexBox',
+  'api_accountsCheck', 'api_cashBox', 'api_cashSetup', 'api_cashMove', 'api_cashCount', 'api_cashAdjust', 'api_suppliers', 'api_supplierPay',
+  'api_backups', 'api_backupPreview', 'api_backupRestore'];
 
 function uiApi_(e) {
   let out;
@@ -599,7 +640,7 @@ function webhookUrl_(kind) {
 // اللي بيظهر للسكريبت في الرئيسية: آخر تشغيل، أو تنبيه إن موعده اليومي متشتغلش
 function jobLast_(job, all, trig) {
   const since = lateSince_(job, all, trig);
-  if (since) return { time: since, status: 'late', action: '', source: 'schedule', summary: 'الموعد اليومي متشتغلش من ' + since + ' / Daily schedule has not run since then' };
+  if (since) return { time: since, status: 'late', action: '', source: 'schedule', summary: 'الموعد متشتغلش من ' + since + ' / The schedule has not run since then' };
   return lastRun_(all['APP_LAST_' + job.id]);
 }
 // مشكلة في الاتصالات من آخر فحص (الأخطاء بس، التحذيرات بتفضل في تاب الاتصالات)
@@ -646,7 +687,9 @@ function api_state(t) {
   auth_(t);
   const P = PropertiesService.getScriptProperties();
   const all = P.getProperties();
-  const trig = ScriptApp.getProjectTriggers();
+  let trig = ScriptApp.getProjectTriggers();
+  const healthAuto = autoTrigger_(P, all, trig, HEALTH_TRIGGER, AUTO_FLAGS.cron_health);
+  if (!all.APP_BACKUP_AUTO) { autoTrigger_(P, all, trig, findJob_('backup').triggers[0], AUTO_FLAGS.cron_backup); trig = ScriptApp.getProjectTriggers(); }
   const known = {}, hidden = hiddenAll_();
   known[HEALTH_TRIGGER.fn] = 1;
 
@@ -656,7 +699,7 @@ function api_state(t) {
       id: j.id, group: j.group, name: j.name, name_en: j.name_en || '', desc: j.desc || '', desc_en: j.desc_en || '',
       actions: j.actions,
       last: last, hidden: isHidden_(hidden[j.id], last),
-      dry: dryRun_(j.dryKey),
+      dry: !!j.dryKey && dryRun_(j.dryKey),
       triggers: j.triggers.map(function (tr) {
         known[tr.fn] = 1;
         return {
@@ -676,7 +719,7 @@ function api_state(t) {
   return {
     payNext: payNext,
     now: nowStr_(), groups: GROUPS, jobs: jobs, others: others, goLive: all.GO_LIVE_DATE || '',
-    health: JSON.parse(all.APP_HEALTH || 'null'), healthHidden: isHidden_(hidden.health, healthLast_(all)), healthAuto: healthAuto_(P, all, trig),
+    health: JSON.parse(all.APP_HEALTH || 'null'), healthHidden: isHidden_(hidden.health, healthLast_(all)), healthAuto: healthAuto,
     security: secSummary_(),
     logUrl: all.APP_LOG_SHEET_ID ? 'https://docs.google.com/spreadsheets/d/' + all.APP_LOG_SHEET_ID : ''
   };
@@ -704,18 +747,13 @@ function api_setTrigger(t, fn, enabled, hour) {
   });
 
   PropertiesService.getScriptProperties().deleteProperty('APP_CRON_' + fn);   // العد بيبدأ من جديد
-  if (def === HEALTH_TRIGGER) { PropertiesService.getScriptProperties().setProperty('APP_HEALTH_AUTO', '1'); hour = def.hour; }
+  if (AUTO_FLAGS[fn]) PropertiesService.getScriptProperties().setProperty(AUTO_FLAGS[fn], '1');
+  if (def === HEALTH_TRIGGER) hour = def.hour;
 
   const h = Math.max(0, Math.min(23, Number(hour) || 0));
-  if (def.type === 'daily') PropertiesService.getScriptProperties().setProperty('APP_TRG_' + fn, String(h));   // الساعة بتتحفظ حتى لو الموعد مقفول
+  if (def.type !== 'minutes') PropertiesService.getScriptProperties().setProperty('APP_TRG_' + fn, String(h));   // الساعة بتتحفظ حتى لو الموعد مقفول
 
-  if (enabled) {
-    if (def.type === 'minutes') {
-      ScriptApp.newTrigger(fn).timeBased().everyMinutes(def.every || 1).create();
-    } else {
-      ScriptApp.newTrigger(fn).timeBased().everyDays(1).atHour(h).inTimezone(APP.TZ).create();
-    }
-  }
+  if (enabled) makeTrigger_(def, h);
   return api_state(t);
 }
 
@@ -759,7 +797,7 @@ function api_logDetail(t, id) {
 function propType_(k) {
   if (SECRET_KEYS.indexOf(k) > -1) return 'secret';
   if (BOOL_KEYS.indexOf(k) > -1) return 'bool';
-  if (/_ACC(OUNT)?_ID$/.test(k)) return 'account';
+  if (k !== 'META_AD_ACCOUNT_ID' && /_ACC(OUNT)?_ID$/.test(k)) return 'account';
   if (/_DATE$/.test(k)) return 'date';
   return 'text';
 }
@@ -805,7 +843,7 @@ function api_settings(t) {
   };
 
   const sections = [{ id: 'shared', name: 'إعدادات مشتركة (QBO + شوبيفاي)', name_en: 'Shared settings (QBO + Shopify)', items: SHARED_PROPS.map(mk) }]
-    .concat(JOBS.map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk), test: j.actions.filter(function (a) { return a.dry; })[0].fn, webhook: j.webhook ? webhookUrl_(j.webhook) : null }; }));
+    .concat(JOBS.filter(function (j) { return j.props.length; }).map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk), test: j.actions.filter(function (a) { return a.dry; })[0].fn, webhook: j.webhook ? webhookUrl_(j.webhook) : null }; }));
 
   const others = Object.keys(all).filter(function (k) { return !used[k] && !isStateKey_(k); }).sort().map(mk);
   const stateCount = Object.keys(all).filter(isStateKey_).length;
@@ -878,8 +916,19 @@ function healthRun_() {
     const res = UrlFetchApp.fetch('https://quickbooks.api.intuit.com/v3/company/' + realm + '/companyinfo/' + realm + '?minorversion=70',
       { headers: { Authorization: 'Bearer ' + getQboToken_(), Accept: 'application/json' }, muteHttpExceptions: true });
     if (res.getResponseCode() !== 200) return { status: 'error', msg: 'HTTP ' + res.getResponseCode() + ': ' + res.getContentText().substring(0, 200) };
-    return { msg: JSON.parse(res.getContentText()).CompanyInfo.CompanyName };
+    const c = JSON.parse(res.getContentText()).CompanyInfo, made = String((c.MetaData || {}).CreateTime || '').substring(0, 10);
+    // الاسم لوحده مش كفاية: ممكن شركة قديمة يبقى ليها نفس الاسم
+    return { msg: c.CompanyName + ' · رقم الشركة ' + realm + (made ? ' · اتعملت ' + made : '') };
   }), 'اربط كيو بي او من جديد، وحط QBO_REFRESH_TOKEN الجديد في الإعدادات.', 'Reconnect QuickBooks and paste the new QBO_REFRESH_TOKEN in Settings.'));
+
+  if (out[0].status === 'ok') out.push(hc_('accounts', 'الحسابات المحفوظة', 'Saved accounts', function () {
+    const bad = accountsCheck_(all).filter(function (a) { return a.status === 'missing' || a.status === 'type'; });
+    const gone = bad.filter(function (a) { return a.status === 'missing'; }), names = bad.map(function (a) { return a.key || a.label; }).join(', ');
+    if (!bad.length) return { msg: 'كل الحسابات المحفوظة موجودة في الشركة دي' };
+    return { status: gone.length ? 'error' : 'warn', msg: names,
+      fix: gone.length ? gone.length + ' من الحسابات المحفوظة مش موجودة في شركة QuickBooks المربوطة. افتح "راجع الحسابات" واختارها من جديد.' : bad.length + ' من الحسابات نوعها مش مناسب. راجعها من "راجع الحسابات".',
+      fix_en: gone.length ? gone.length + ' saved accounts don’t exist in the connected QuickBooks company. Open “Review accounts” and pick them again.' : bad.length + ' accounts have an unexpected type. Check them in “Review accounts”.' };
+  }));
 
   out.push(hcFix_(hc_('shopify', 'شوبيفاي', 'Shopify', function () {
     return { msg: pqShopify_('{ shop { name } }').data.shop.name };
@@ -954,6 +1003,37 @@ function healthRun_() {
   return res;
 }
 
+/* ---------- الحسابات المحفوظة: موجودة في الشركة المربوطة؟ ونوعها مناسب؟ ----------
+ * رقم الحساب بيتغير من شركة لشركة، والرقم القديم ممكن يطلع حساب تاني خالص، فالواجهة بتعرض الاسم جنب كل إعداد. */
+const ACC_EXP = ['Expense', 'Other Expense', 'Cost of Goods Sold'];
+const ACC_TYPES = {
+  QBO_CASH_ACCOUNT_ID: ['Bank'], QBO_BANK_ACCOUNT_ID: ['Bank'], QBO_META_PAYMENT_ACCOUNT_ID: ['Bank', 'Credit Card'],
+  QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: ['Other Current Asset'], QBO_INVENTORY_ASSET_ACCOUNT_ID: ['Other Current Asset'], QBO_ASSET_ACCOUNT_ID: ['Other Current Asset'],
+  QBO_ADVANCES_ACCOUNT_ID: ['Other Current Asset', 'Other Asset'], QBO_INCOME_ACCOUNT_ID: ['Income', 'Other Income'],
+  QBO_GADS_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_META_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_BOSTA_FEES_ACCOUNT_ID: ACC_EXP, KASHIER_FEES_ACC_ID: ACC_EXP,
+  QBO_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_RENT_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_SALARY_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_ALEX_SHIPPING_ACCOUNT_ID: ACC_EXP
+};
+function accountsCheck_(all) {
+  const by = {}, out = [];
+  qboAll_('Account', 'Active = true').forEach(function (a) { by[a.Id] = a; });
+  const add = function (job, key, label, id, types) {
+    const a = by[id];
+    out.push({ job: job, key: key, label: label, id: id || '', name: a ? a.FullyQualifiedName || a.Name : '', type: a ? a.AccountType : '',
+      status: !id ? 'empty' : !a ? 'missing' : types && types.indexOf(a.AccountType) < 0 ? 'type' : 'ok' });
+  };
+  [{ id: 'shared', props: SHARED_PROPS }].concat(JOBS).forEach(function (j) {
+    j.props.forEach(function (k) { if (propType_(k) === 'account') add(j.id, k, '', all[k], ACC_TYPES[k]); });
+  });
+  const s = cashSetup_();
+  s.cats.forEach(function (c) { add('cash', '', c.name, c.acc, ACC_EXP); });
+  s.partners.forEach(function (p) { add('cash', '', p.name, p.acc, null); });
+  return out;
+}
+function api_accountsCheck(t) {
+  auth_(t);
+  return accountsCheck_(PropertiesService.getScriptProperties().getProperties());
+}
+
 function api_testConnections(t) {
   auth_(t);
   const out = {};
@@ -976,7 +1056,8 @@ function api_testConnections(t) {
 // بيتمسح أي مفتاح مش في الإعدادات (المشتركة + إعدادات كل سكريبت) ومش من بيانات الحالة.
 // بيانات الحالة (اللي اترحّل قبل كده، الجلسات، السجل) عمرها ما بتتمسح عشان القيود ما تتكررش.
 const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'META_CHARGES_PROCESSED',
-  'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST'];
+  'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST',
+  'CASH_SETUP', 'CASH_LOG', 'CASH_COUNTS', 'SUPPLIERS_LOG'];
 
 function keepProp_(k) {
   if (/^APP_/.test(k)) return true;                                   // كلمة السر والجلسات والسجل والمواعيد
