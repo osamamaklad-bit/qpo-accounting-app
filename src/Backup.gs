@@ -10,7 +10,7 @@
  *********************************************************/
 
 const BACKUP = { NAME: 'PetFriend QBO – نسخة احتياطية', KEEP: 12, ID: 'APP_BACKUP_SHEET_ID',
-  REPLACE: ['PAYROLL_ITEMS', 'PAYROLL_ADV_HIST', 'CASH_SETUP'] };
+  REPLACE: ['PAYROLL_ITEMS', 'PAYROLL_ADV_HIST'] };
 const BACKUP_TAB = /^\d{4}-\d{2}-\d{2} \d{2}\.\d{2}( \(\d+\))?$/;
 
 // قايمة سماح: أي مفتاح مش معروف مش بيتكتب، لأنه ممكن يكون سري
@@ -42,7 +42,7 @@ function backupTabs_(ss) {
 function backupNow() {
   const all = PropertiesService.getScriptProperties().getProperties();
   const rows = Object.keys(all).filter(function (k) { return all[k] !== '' && backupKeep_(k, all[k]); }).sort().map(function (k) { return [k, all[k]]; });
-  if (!rows.length) throw new Error('مفيش بيانات تتحفظ / Nothing to back up');
+  if (!rows.length) throw new Error('لا توجد بيانات لحفظها / Nothing to back up');
   const ss = backupSheet_(true), base = nowStr_().slice(0, 16).replace(':', '.');
   let name = base;
   for (let i = 2; ss.getSheetByName(name); i++) name = base + ' (' + i + ')';
@@ -59,7 +59,7 @@ function cron_backup() { cronRun_('backup', 'backupNow'); }
 function backupRead_(name) {
   if (!BACKUP_TAB.test(String(name))) throw new Error('اسم النسخة غير صحيح');
   const ss = backupSheet_(false), sh = ss && ss.getSheetByName(name);
-  if (!sh || sh.getLastRow() < 2) throw new Error('النسخة مش موجودة / Backup not found');
+  if (!sh || sh.getLastRow() < 2) throw new Error('النسخة غير موجودة / Backup not found');
   const out = {};
   sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) { if (r[0] && r[1] !== '' && backupKeep_(r[0], r[1])) out[r[0]] = r[1]; });
   return out;
@@ -119,7 +119,7 @@ function api_backupPreview(t, name) {
     Object.keys(a).forEach(function (id) { if (!b[id]) pay.push({ n: a[id].name, k: 'gone' }); });
   }
   const keys = Object.keys(set);
-  return { name: name, changes: keys.length, pay: pay, cash: keys.indexOf('CASH_SETUP') > -1,
+  return { name: name, changes: keys.length, pay: pay,
     marks: keys.filter(function (k) { return isProtectedKey_(k) && BACKUP.REPLACE.indexOf(k) < 0; }).length,
     settings: keys.filter(function (k) { return !isProtectedKey_(k); }) };
 }

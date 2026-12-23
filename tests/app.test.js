@@ -10,7 +10,7 @@ function app(opts) {
     QBO_REALM_ID: '1', SHOP: 's.myshopify.com', PAYROLL_DRY_RUN: 'false', APP_PASSWORD: 'correct horse battery',
     QBO_RENT_EXPENSE_ACCOUNT_ID: '1', QBO_SALARY_EXPENSE_ACCOUNT_ID: '2', QBO_CASH_ACCOUNT_ID: '3', QBO_BANK_ACCOUNT_ID: '4', QBO_ADVANCES_ACCOUNT_ID: '5',
     PAYROLL_ITEMS: JSON.stringify([{ id: 'e1', type: 'salary', name: 'X', amount: 5000, payFrom: 'cash', recurrence: 'monthly', day: 1, advanceBalance: 0, deduction: { kind: 'none' } }])
-  }, opts.props), cache: { QBO_ACCESS_TOKEN: 'q', APP_S_tok: '1' }, journals: [], payments: [], qbo: {}, urls: [], shopify: opts.shopify };
+  }, opts.props), cache: { QBO_ACCESS_TOKEN: 'q', APP_S_tok: '1' }, journals: [], qbo: {}, urls: [], shopify: opts.shopify };
   let log = [];
   const res = o => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(o) });
   const p2 = n => String(n).padStart(2, '0');
@@ -28,12 +28,10 @@ function app(opts) {
     UrlFetchApp: { fetch: (u, o) => {
       w.urls.push(u);
       if (/graphql\.json/.test(u)) { const b = JSON.parse(o.payload); return res({ data: w.shopify(b.query, b.variables) }); }
-      if (/query\?/.test(u) && !/DocNumber/.test(u)) { const q = decodeURIComponent(u), e = q.match(/from (\w+)/)[1], id = q.match(/ Id = '(\w+)'/), v = q.match(/VendorRef = '(\w+)'/);
-        return res({ QueryResponse: { [e]: (w.qbo[e] || []).filter(x => (!id || x.Id === id[1]) && (!v || x.VendorRef.value === v[1])) } }); }
-      if (/from BillPayment/.test(decodeURIComponent(u))) return res({ QueryResponse: { BillPayment: w.payments.filter(b => decodeURIComponent(u).includes(b.DocNumber)) } });
+      if (/query\?/.test(u) && !/DocNumber/.test(u)) { const q = decodeURIComponent(u), e = q.match(/from (\w+)/)[1], id = q.match(/ Id = '(\w+)'/);
+        return res({ QueryResponse: { [e]: (w.qbo[e] || []).filter(x => (!id || x.Id === id[1])) } }); }
       if (/query\?/.test(u)) { const m = decodeURIComponent(u).match(/DocNumber = '([^']*)'/); const f = w.journals.filter(j => m && j.DocNumber === m[1]);
         return res({ QueryResponse: f.length ? { JournalEntry: f } : {} }); }
-      if (/billpayment\?/.test(u)) { const b = Object.assign(JSON.parse(o.payload), { Id: String(500 + w.payments.length) }); w.payments.push(b); return res({ BillPayment: b }); }
       const j = Object.assign(JSON.parse(o.payload), { Id: String(100 + w.journals.length) }); w.journals.push(j); return res({ JournalEntry: j });   // من غير TotalAmt عن قصد
     } }
   };
@@ -219,7 +217,7 @@ test('every setting has a readable name in both languages', () => {
   a.run('JOBS.concat(GROUPS)').forEach(j => (j.props || []).filter(k => k !== j.dryKey).forEach(k => {
     assert.ok(named[k] && named[k][0] && named[k][1], k); assert.notEqual(run(`keyLabel('${k}')`), k);
   }));
-  assert.match(p_(run, 'Missing script property: ALEX_SHEET_ID'), /شيت مندوب إسكندرية/);
+  assert.match(p_(run, 'Missing script property: ALEX_SHEET_ID'), /جدول مندوب إسكندرية/);
   assert.equal(run("keyLabel('SOMETHING_NEW')"), 'SOMETHING_NEW');
 });
 const p_ = (run, summary) => run(`problem('alex', ${JSON.stringify({ summary, status: 'error' })}).text`);
@@ -241,7 +239,7 @@ test('the dashboard shows Latin digits and Cairo days', () => {
   const run = ui();
   assert.equal(run('fmt(19500.5)'), '19,500.5');
   assert.equal(run("clock('2027-01-02 15:05:00')"), '3:05 م'); assert.equal(run("clock('2027-01-02 00:05:00')"), '12:05 ص');
-  assert.equal(run("dayName('2027-01-02')"), 'النهارده'); assert.equal(run("dayName('2027-01-01 23:59:00')"), 'امبارح');
+  assert.equal(run("dayName('2027-01-02')"), 'اليوم'); assert.equal(run("dayName('2027-01-01 23:59:00')"), 'أمس');
   assert.match(run("dayName('2026-12-20')"), /^20 .*2026$/); assert.match(run("monthName('2026-12')"), /2026$/);
 });
 
@@ -277,7 +275,7 @@ test('scripts that were live before stay live until dry run is switched on', () 
   });
 });
 test('every script has a dry-run key among its settings and one test action', () => {
-  app().run('JOBS').filter(j => j.id !== 'backup').forEach(j => {   // النسخة الاحتياطية مش بتكتب في QBO
+  app().run('JOBS').filter(j => j.id !== 'backup' && j.id !== 'suppliers').forEach(j => {   // النسخة الاحتياطية والموردون لا يكتبون في QBO
     assert.ok(j.props.includes(j.dryKey), j.id); assert.equal(j.actions.filter(x => x.dry).length, 1, j.id);
   });
 });
@@ -378,7 +376,7 @@ test('Meta: a changed day warns until the QuickBooks entry is corrected', () => 
   a.row.spend = '70.5'; assert.equal(a.g.metaSpendPost().changed, undefined);
   a.row.spend = '90';
   const r = a.g.api_runAction('tok', 'meta', 'metaSpendPost');
-  assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /اتعدّل في ميتا/);
+  assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /تغيّر مصروفها في ميتا/);
   assert.equal(a.g.metaSpendPost().changed[0].booked, 70); assert.equal(a.journals.length, 1);
   a.journals[0].Line.forEach(l => { l.Amount = 90; });
   assert.equal(a.g.metaSpendPost().changed, undefined); assert.equal(JSON.parse(a.props.META_DAY_AMOUNTS)['2027-01-05'], 90);
@@ -399,7 +397,7 @@ test('a daily schedule that stopped running is reported', () => {
   a.now = new Date('2027-01-11T11:00:00Z'); assert.equal(a.job(null, 'gads').last.status, 'ok');
   a.now = new Date('2027-01-11T13:00:00Z'); const L = a.job(null, 'gads').last; assert.equal(L.status, 'late');
   assert.equal(a.job(null, 'meta').last, null);                       // موعده مقفول
-  assert.match(ui()(`problem('gads', ${JSON.stringify(L)}).text`), /متشتغلش/);
+  assert.match(ui()(`problem('gads', ${JSON.stringify(L)}).text`), /لم يعمل الموعد/);
   assert.equal(a.job(a.g.api_hideAlert('tok', 'gads', L.time, 'done'), 'gads').hidden, true);
   a.now = new Date('2027-01-12T13:00:00Z'); assert.equal(a.job(null, 'gads').hidden, false);   // لسه واقف: يظهر تاني يوم
   a.run('gadsSync50Post = () => "x"; cron_gads()'); assert.equal(a.job(null, 'gads').last.status, 'ok');
@@ -457,44 +455,35 @@ test('purchase orders: a missing inventory account stops before any bill is crea
 /* ---------- الشركة والحسابات المحفوظة ---------- */
 const ACC = (Id, Name, AccountType, CurrentBalance) => ({ Id, Name, AccountType, CurrentBalance });
 test('the account review finds IDs that are missing or belong to another kind of account', () => {
-  const a = app({ props: { CASH_SETUP: JSON.stringify({ cats: [{ id: 'c1', name: 'نقل', acc: '99' }], partners: [] }) } });
+  const a = app();
   a.qbo.Account = [ACC('1', 'Rent', 'Expense'), ACC('2', 'Sales', 'Income'), ACC('3', 'Cash', 'Bank'), ACC('4', 'Bank', 'Bank')];
-  const by = {}; a.g.api_accountsCheck('tok').forEach(x => { by[x.key || x.label] = x; });
+  const by = {}; a.g.api_accountsCheck('tok').forEach(x => { by[x.key] = x; });
   assert.equal(by.QBO_RENT_EXPENSE_ACCOUNT_ID.status, 'ok'); assert.equal(by.QBO_SALARY_EXPENSE_ACCOUNT_ID.status, 'type'); assert.equal(by.QBO_SALARY_EXPENSE_ACCOUNT_ID.name, 'Sales');
-  assert.equal(by.QBO_ADVANCES_ACCOUNT_ID.status, 'missing'); assert.equal(by['نقل'].status, 'missing'); assert.equal(by.QBO_PENALTIES_ACCOUNT_ID.status, 'empty');
+  assert.equal(by.QBO_ADVANCES_ACCOUNT_ID.status, 'missing'); assert.equal(by.QBO_PENALTIES_ACCOUNT_ID.status, 'empty');
   assert.ok(by.KASHIER_FEES_ACC_ID && !by.META_AD_ACCOUNT_ID);
 });
 
 /* ---------- الخزنة ---------- */
-const CASHP = { CASH_DRY_RUN: 'false', QBO_CASH_DIFF_ACCOUNT_ID: '9', CASH_SETUP: JSON.stringify({ cats: [{ id: 'c1', name: 'تغليف', acc: '20' }, { id: 'c2', name: 'نقل', acc: '' }], partners: [{ id: 'p1', name: 'شريك', acc: '30' }] }) };
+const CASHP = { CASH_DRY_RUN: 'false', QBO_CASH_DIFF_ACCOUNT_ID: '9' };
 const cashApp = (props, now) => { const a = app({ now, props: Object.assign({}, CASHP, props) }); a.qbo.Account = [ACC('3', 'Cash', 'Bank', 1000)]; return a; };
 const sides = j => j.Line.map(l => [l.JournalEntryLineDetail.PostingType[0], l.JournalEntryLineDetail.AccountRef.value, l.Amount].join(' ')).join(' | ');
 const plain = x => JSON.parse(JSON.stringify(x));
-test('cash box: expenses and partner movements hit the right accounts', () => {
-  const a = cashApp(), go = m => a.g.api_cashMove('tok', Object.assign({ amount: 50.255 }, m));
-  assert.equal(go({ k: 'exp', id: 'c1', from: 'bank', req: REQ, note: 'أكياس' }).recorded, true);   // المصروف من الصندوق دايمًا
-  go({ k: 'out', id: 'p1', from: 'cash', req: REQ2 }); const s = go({ k: 'in', id: 'p1', from: 'bank', req: 'c'.repeat(16), day: '2027-01-09' }).state;
-  assert.deepEqual(a.journals.map(sides), ['D 20 50.26 | C 3 50.26', 'D 30 50.26 | C 3 50.26', 'D 4 50.26 | C 30 50.26']);
-  assert.equal(a.journals[2].TxnDate, '2027-01-09'); assert.ok(a.journals.every(j => j.DocNumber.length <= 21));
-  assert.deepEqual(plain(s.log.map(x => x.k)), ['in', 'out', 'exp']); assert.equal(s.balance, 1000);
+test('cash count: dry by default, blocked before go-live, and refuses bad input', () => {
+  const a = cashApp({ CASH_DRY_RUN: '' }); a.g.api_cashCount('tok', 940, REQ); const r = a.g.api_cashAdjust('tok', REQ);
+  assert.equal(r.recorded, true); assert.equal(r.qboId, ''); assert.equal(r.state.counts[0].q, '');
+  const b = cashApp({ GO_LIVE_DATE: '2027-02-01' }); b.g.api_cashCount('tok', 940, REQ); assert.throws(() => b.g.api_cashAdjust('tok', REQ), /2027-02-01/);
+  assert.throws(() => a.g.api_cashCount('tok', 'x', REQ2)); assert.throws(() => a.g.api_cashCount('tok', 5, 'x')); assert.throws(() => a.g.api_cashCount('bad', 5, REQ2), /AUTH/);
+  assert.equal(a.journals.length + b.journals.length, 0);
 });
-test('cash box: repeating a request posts once, even if the screen log was lost', () => {
-  const a = cashApp(), m = { k: 'exp', id: 'c1', amount: 50, req: REQ };
-  a.g.api_cashMove('tok', m); assert.equal(a.g.api_cashMove('tok', m).recorded, true); delete a.props.CASH_LOG;
-  const r = a.g.api_cashMove('tok', m); assert.equal(r.qboId, '100'); assert.equal(a.journals.length, 1); assert.equal(r.state.log.length, 1);
-});
-test('cash box: dry by default, and refuses bad dates, amounts and missing accounts', () => {
-  const m = o => Object.assign({ k: 'exp', id: 'c1', amount: 50, req: REQ }, o), a = cashApp();
-  [{ amount: 0 }, { amount: 'x' }, { id: 'c2' }, { id: 'zz' }, { req: 'x' }, { day: '2027-01-11' }, { day: '2026-10-01' }, { day: '2027-13-40' }].forEach(o => assert.throws(() => a.g.api_cashMove('tok', m(o)), JSON.stringify(o)));
-  assert.throws(() => a.g.api_cashMove('bad', m()), /AUTH/);
-  const b = cashApp({ GO_LIVE_DATE: '2027-01-05' }); assert.throws(() => b.g.api_cashMove('tok', m({ day: '2027-01-04' })), /2027-01-05/);
-  const c = cashApp({ CASH_DRY_RUN: '', GO_LIVE_DATE: '2027-02-01' }), r = c.g.api_cashMove('tok', m());
-  assert.equal(r.recorded, true); assert.equal(r.qboId, ''); assert.equal(a.journals.length + b.journals.length + c.journals.length, 0); assert.equal(c.props.CASH_LOG, undefined);
+test('the app cannot record expenses, partner movements or supplier payments', () => {
+  const a = app(), api = a.run('UI_API'), names = Array.isArray(api) ? api : Object.keys(api);
+  assert.deepEqual(plain(names.filter(n => /cash|suppl/i.test(n)).sort()), ['api_cashAdjust', 'api_cashBox', 'api_cashCount', 'api_suppliers']);
+  ['api_cashMove', 'api_cashSetup', 'api_supplierPay'].forEach(n => assert.equal(a.g[n], undefined, n));
 });
 test('cash count: the difference is computed, posted once, and only while the balance is unchanged', () => {
   const a = cashApp(); let s = a.g.api_cashCount('tok', 940, REQ); a.g.api_cashCount('tok', 940, REQ);
   assert.equal(JSON.parse(a.props.CASH_COUNTS).length, 1); assert.equal(s.counts[0].x, -60); assert.equal(a.journals.length, 0);
-  a.qbo.Account[0].CurrentBalance = 900; let r = a.g.api_cashAdjust('tok', REQ); assert.equal(r.recorded, false); assert.match(r.error, /عدّها تاني/);
+  a.qbo.Account[0].CurrentBalance = 900; let r = a.g.api_cashAdjust('tok', REQ); assert.equal(r.recorded, false); assert.match(r.error, /أعد العدّ/);
   a.qbo.Account[0].CurrentBalance = 1000; r = a.g.api_cashAdjust('tok', REQ); assert.equal(r.recorded, true);
   assert.equal(sides(a.journals[0]), 'D 9 60 | C 3 60'); assert.equal(r.state.counts[0].q, '100');
   assert.throws(() => a.g.api_cashAdjust('tok', REQ)); assert.equal(a.journals.length, 1);
@@ -509,25 +498,13 @@ test('cash count: a posted difference whose reply was lost is not posted twice',
 
 /* ---------- الموردين ---------- */
 const bill = (Id, v, TxnDate, TotalAmt, Balance) => ({ Id, DocNumber: 'T' + Id, VendorRef: { value: v }, TxnDate, TotalAmt, Balance });
-const supApp = props => { const a = app({ props: Object.assign({ SUPPLIERS_DRY_RUN: 'false' }, props) });
+const supApp = () => { const a = app();
   a.qbo.Vendor = [{ Id: '1', DisplayName: 'أ', Balance: 350 }, { Id: '2', DisplayName: 'ب', Balance: 500 }, { Id: '3', DisplayName: 'صفر', Balance: 0 }];
   a.qbo.Bill = [bill('12', '1', '2027-01-05', 200, 200), bill('11', '1', '2027-01-02', 300, 100), bill('13', '2', '2027-01-03', 400, 400)]; return a; };
-test('suppliers: lists open balances and pays the oldest bills first', () => {
+test('suppliers: lists open balances with the oldest bill first, and writes nothing', () => {
   const a = supApp(), l = a.g.api_suppliers('tok').list;
   assert.deepEqual(plain(l.map(v => [v.id, v.bal, v.open, v.bills.map(b => b.id).join()])), [['2', 500, 400, '13'], ['1', 350, 300, '11,12']]);
-  const p = { vendor: '1', name: 'أ', amount: 150, from: 'bank', open: 300, req: REQ }, r = a.g.api_supplierPay('tok', p);
-  assert.equal(r.qboId, '500'); const b = a.payments[0];
-  assert.deepEqual([b.PayType, b.CheckPayment.BankAccountRef.value, b.VendorRef.value, b.TotalAmt], ['Check', '4', '1', 150]);
-  assert.deepEqual(b.Line.map(x => [x.Amount, x.LinkedTxn[0].TxnId, x.LinkedTxn[0].TxnType]), [[100, '11', 'Bill'], [50, '12', 'Bill']]);
-  a.qbo.Bill = [bill('12', '1', '2027-01-05', 200, 150)]; a.g.api_supplierPay('tok', p); delete a.props.SUPPLIERS_LOG; assert.equal(a.g.api_supplierPay('tok', p).qboId, '500');
-  assert.equal(a.payments.length, 1);
-});
-test('suppliers: refuses overpaying, stale screens and pays nothing in dry run', () => {
-  const p = o => Object.assign({ vendor: '1', name: 'أ', amount: 100, from: 'cash', open: 300, req: REQ }, o), a = supApp();
-  assert.match(a.g.api_supplierPay('tok', p({ amount: 301 })).error, /300/); assert.match(a.g.api_supplierPay('tok', p({ open: 250 })).error, /اتغيرت/);
-  assert.equal(a.g.api_supplierPay('tok', p({ open: undefined })).recorded, false); assert.throws(() => a.g.api_supplierPay('tok', p({ vendor: "1' or" })));
-  const d = supApp({ SUPPLIERS_DRY_RUN: '' }), r = d.g.api_supplierPay('tok', p()); assert.equal(r.recorded, true); assert.equal(r.qboId, '');
-  assert.equal(a.payments.length + d.payments.length, 0);
+  a.g.suppliersCheck(); assert.equal(a.journals.length, 0); assert.throws(() => a.g.api_suppliers('bad'), /AUTH/);
 });
 
 /* ---------- النسخة الاحتياطية ---------- */

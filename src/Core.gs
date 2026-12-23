@@ -45,7 +45,7 @@ const GROUPS = [
 const JOBS = [
   {
     id: 'po', group: 'A', name: 'استلام أوامر الشراء ← Bill في QBO', name_en: 'Purchase orders → QBO bills',
-    desc: 'يسحب التحويلات المستلمة من شوبيفاي، يكتب الأصناف في تاب PO، وينشئ Bill + قيد إعادة تصنيف.',
+    desc: 'يقرأ التحويلات المستلمة من شوبيفاي، ويكتب الأصناف في ورقة PO، وينشئ Bill وقيد إعادة تصنيف.',
     desc_en: 'Pulls received transfers from Shopify, writes the items to the PO tab, and creates a bill plus a reclass journal.',
     dryKey: 'PO_DRY_RUN',
     actions: [
@@ -55,36 +55,36 @@ const JOBS = [
       { fn: 'reclassExistingBills', label: 'إعادة تصنيف الفواتير الحالية', label_en: 'Reclass existing bills', post: true },
       { fn: 'markExistingAsProcessed', label: 'اعتبار كل التحويلات الحالية مُعالجة', label_en: 'Mark all current transfers as processed', confirm: true }
     ],
-    triggers: [{ fn: 'cron_po', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 15 }],
+    triggers: [{ fn: 'cron_po', label: 'يوميًا', label_en: 'Daily', type: 'daily', hour: 15 }],
     props: ['SPREAD_SHEET_ID', 'QBO_INVENTORY_ASSET_ACCOUNT_ID', 'QBO_INVENTORY_OFFSET_ACCOUNT_ID', 'PO_DRY_RUN']
   },
   {
     id: 'gads', group: 'A', name: 'Google Ads ← قيود QBO', name_en: 'Google Ads → QBO journals',
-    desc: 'يقرأ تاب GADS_TX: مصروف يومي (بعد ما اليوم يخلص)، سداد، وأرصدة.',
+    desc: 'يقرأ ورقة GADS_TX: المصروف اليومي (بعد انتهاء اليوم)، والسداد، والأرصدة.',
     desc_en: 'Reads the GADS_TX tab: daily spend (once the day is over), payments and credits.',
     dryKey: 'GADS_DRY_RUN',
     actions: [
       { fn: 'gadsSync50Dry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'gadsSync50Post', label: 'ترحيل آخر 50 حركة', label_en: 'Post latest 50 items', post: true }
     ],
-    triggers: [{ fn: 'cron_gads', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 10 }],
+    triggers: [{ fn: 'cron_gads', label: 'يوميًا', label_en: 'Daily', type: 'daily', hour: 10 }],
     props: ['SPREAD_SHEET_ID2', 'QBO_GADS_EXPENSE_ACCOUNT_ID', 'QBO_GADS_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID', 'GADS_DRY_RUN']
   },
   {
     id: 'meta', group: 'A', name: 'Meta Ads ← قيود QBO', name_en: 'Meta Ads → QBO journals',
-    desc: 'مصروف كل يوم من ميتا (بعد ما اليوم يخلص): مدين مصروف إعلانات ميتا / دائن ميتا الوسيط. الدفع بكارت البنك بيدخل من الـ bank feed في QBO ويتطابق على ميتا الوسيط.',
+    desc: 'مصروف كل يوم من ميتا (بعد انتهاء اليوم): مدين مصروف إعلانات ميتا / دائن حساب ميتا الوسيط. يصل الدفع ببطاقة البنك من الـ bank feed في QBO ويُطابَق على حساب ميتا الوسيط.',
     desc_en: 'Daily spend from Meta (after the day ends): debit Meta ads expense / credit Meta clearing. Debit-card payments come in through the QBO bank feed and are matched to Meta clearing.',
     dryKey: 'META_DRY_RUN',
     actions: [
       { fn: 'metaSpendDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'metaSpendPost', label: 'رحّل المصروف', label_en: 'Post spend', post: true }
     ],
-    triggers: [{ fn: 'cron_meta', label: 'يومياً (مصروف امبارح)', label_en: 'Daily (yesterday’s spend)', type: 'daily', hour: 11 }],
+    triggers: [{ fn: 'cron_meta', label: 'يوميًا (مصروف أمس)', label_en: 'Daily (yesterday’s spend)', type: 'daily', hour: 11 }],
     props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID', 'META_DRY_RUN']
   },
   {
     id: 'bosta', group: 'B', name: 'تحويلات بوسطة ← قيد QBO', name_en: 'Bosta payouts → QBO journal',
-    desc: 'قيد لكل Cash-out: تحصيل كل أوردر، رسوم بوسطة، والكريدت.',
+    desc: 'قيد لكل Cash-out: تحصيل كل طلب، ورسوم بوسطة، والأرصدة الدائنة.',
     desc_en: 'One journal per cash-out: each order’s collection, Bosta fees and credits.',
     dryKey: 'BOSTA_DRY_RUN', webhook: 'bosta',
     actions: [
@@ -92,7 +92,7 @@ const JOBS = [
       { fn: 'runSync', label: 'تشغيل الآن', label_en: 'Run now', post: true },
       { fn: 'checkProps', label: 'فحص الإعدادات', label_en: 'Check settings' }
     ],
-    triggers: [{ fn: 'cron_bosta', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 12 }],
+    triggers: [{ fn: 'cron_bosta', label: 'يوميًا', label_en: 'Daily', type: 'daily', hour: 12 }],
     props: ['BOSTA_API_KEY', 'BOSTA_AUTH_HEADER_NAME', 'BOSTA_WEBHOOK_TOKEN', 'BOSTA_FEES_URL', 'BOSTA_PAYOUT_ORDERS_URL',
       'BOSTA_PAYOUT_START_DATE', 'BOSTA_DRY_RUN', 'QBO_BOSTA_CLEARING_ACCOUNT_ID', 'QBO_BOSTA_FEES_ACCOUNT_ID',
       'QBO_BOSTA_CREDITS_ACCOUNT_ID']
@@ -106,18 +106,18 @@ const JOBS = [
       { fn: 'kashierDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'kashierPayoutRun', label: 'تشغيل الآن', label_en: 'Run now', post: true },
       { fn: 'checkKashierProps', label: 'فحص الإعدادات', label_en: 'Check settings' },
-      { fn: 'kashierWhyEmpty', label: 'ليه مفيش قيود؟', label_en: 'Why no journals?' },
+      { fn: 'kashierWhyEmpty', label: 'لماذا لا توجد قيود؟', label_en: 'Why no journals?' },
       { fn: 'kashierListBooked', label: 'التحويلات المسجلة', label_en: 'Booked payouts' },
       { fn: 'kashierCheckUrls', label: 'فحص الروابط', label_en: 'Check URLs' }
     ],
-    triggers: [{ fn: 'cron_kashier', label: 'يومياً', label_en: 'Daily', type: 'daily', hour: 13 }],
+    triggers: [{ fn: 'cron_kashier', label: 'يوميًا', label_en: 'Daily', type: 'daily', hour: 13 }],
     props: ['KASHIER_API_KEY', 'KASHIER_AUTH_HEADER', 'KASHIER_API_URL', 'KASHIER_SETTLEMENTS_URL', 'KASHIER_PAYMENTS_URL',
       'KASHIER_PAYOUT_START_DATE', 'KASHIER_PAYOUT_DRY_RUN', 'KASHIER_QBO_CLEARING_ACC_ID', 'KASHIER_FEES_ACC_ID',
       'KASHIER_LOGIN_URL', 'KASHIER_LOGIN_BODY', 'KASHIER_TOKEN_FIELD']
   },
   {
     id: 'products', group: 'B', name: 'مزامنة المنتجات شوبيفاي ← QBO', name_en: 'Product sync Shopify → QBO',
-    desc: 'الاسم والـ SKU والسعر والتكلفة. الكمية لا تُزامن. بتشتغل مرة في اليوم، أو يدوي من الزرار. لو المنتجات كتير ووقفت قبل ما تخلص، دوس الزرار تاني وهتكمّل.',
+    desc: 'الاسم والـ SKU والسعر والتكلفة. الكمية لا تُزامَن. تعمل مرة في اليوم، أو يدويًا من الزر. إذا كانت المنتجات كثيرة وتوقفت المزامنة قبل أن تكتمل، فاضغط الزر مرة أخرى لتتابع.',
     desc_en: 'Name, SKU, price and cost (not quantity). Runs once a day or from the button. If it stops before finishing, press it again to continue.',
     dryKey: 'PRODUCTS_DRY_RUN',
     actions: [
@@ -133,7 +133,7 @@ const JOBS = [
   },
   {
     id: 'alex', group: 'B', name: 'مندوب إسكندرية ← قيد QBO', name_en: 'Alexandria rider → QBO journal',
-    desc: 'بيقرا تاب "Alex orders": الصافي للصندوق، والشحن مصروف، والتحصيل لكل أوردر. قيد واحد لكل دفعة.',
+    desc: 'يقرأ ورقة "Alex orders": الصافي للصندوق، والشحن مصروف، والتحصيل لكل طلب. قيد واحد لكل دفعة.',
     desc_en: 'Reads the "Alex orders" tab: net to the cash box, shipping as an expense, a collection line per order. One journal per batch.',
     dryKey: 'ALEX_DRY_RUN',
     actions: [
@@ -145,21 +145,21 @@ const JOBS = [
   },
   {
     id: 'payroll', group: 'C', name: 'الرواتب والإيجارات ← قيود QBO', name_en: 'Payroll & rent → QBO journals',
-    desc: 'إيجارات ورواتب من الصندوق أو البنك، شهري أو يدوي، مع خصم جزاء أو سلفة. البنود بتتعدل من تاب "الرواتب".',
+    desc: 'إيجارات ورواتب من الصندوق أو البنك، شهريًا أو يدويًا، مع خصم جزاء أو سلفة. تُعدَّل البنود من صفحة "الرواتب".',
     desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. Edit the lines in the Payroll tab.',
     dryKey: 'PAYROLL_DRY_RUN',
     actions: [
       { fn: 'payrollPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'payrollRunDue', label: 'ادفع المستحق الآن', label_en: 'Pay what is due now', post: true }
     ],
-    triggers: [{ fn: 'cron_payroll', label: 'يومياً (البنود الشهرية في ميعادها)', label_en: 'Daily (monthly lines on their day)', type: 'daily', hour: 9 }],
+    triggers: [{ fn: 'cron_payroll', label: 'يوميًا (البنود الشهرية في موعدها)', label_en: 'Daily (monthly lines on their day)', type: 'daily', hour: 9 }],
     props: ['QBO_RENT_EXPENSE_ACCOUNT_ID', 'QBO_SALARY_EXPENSE_ACCOUNT_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID',
       'QBO_PENALTIES_ACCOUNT_ID', 'QBO_ADVANCES_ACCOUNT_ID', 'PAYROLL_DRY_RUN']
   },
   {
-    id: 'cash', group: 'C', name: 'الخزنة اليومية والشركاء ← قيود QBO', name_en: 'Cash box & partners → QBO journals',
-    desc: 'مصروف يومي، ومسحوبات وإيداعات الشركاء، وعدّ الخزنة آخر اليوم. التسجيل من تاب "الخزنة".',
-    desc_en: 'Daily expenses, partner withdrawals and deposits, and the end-of-day cash count. Record them in the Cash box tab.',
+    id: 'cash', group: 'C', name: 'عدّ الخزنة اليومي ← قيد QBO', name_en: 'Cash count → QBO journal',
+    desc: 'عدّ الخزنة في آخر اليوم، ومعرفة الفرق عن رصيد QBO، وتسجيله. من صفحة "الخزنة".',
+    desc_en: 'Count the cash box at the end of the day, see the difference from QBO and post it. Use the Cash box tab.',
     dryKey: 'CASH_DRY_RUN',
     actions: [
       { fn: 'cashPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
@@ -169,22 +169,18 @@ const JOBS = [
     props: ['QBO_CASH_DIFF_ACCOUNT_ID', 'CASH_DRY_RUN']
   },
   {
-    id: 'suppliers', group: 'C', name: 'الموردين والسداد ← QBO', name_en: 'Suppliers & payments → QBO',
-    desc: 'أرصدة الموردين وفواتيرهم المفتوحة من QBO، وتسجيل السداد من الصندوق أو البنك. مفيش فلوس بتتحول من التطبيق.',
-    desc_en: 'Supplier balances and open bills from QBO, and recording payments from cash or bank. The app moves no money.',
-    dryKey: 'SUPPLIERS_DRY_RUN',
-    actions: [
-      { fn: 'suppliersPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
-      { fn: 'suppliersCheck', label: 'اعرض الأرصدة', label_en: 'List balances' }
-    ],
+    id: 'suppliers', group: 'C', name: 'أرصدة الموردين من QBO', name_en: 'Supplier balances from QBO',
+    desc: 'أرصدة الموردين وفواتيرهم المفتوحة من QBO، للعرض فقط. سجّل السداد من QuickBooks نفسه.',
+    desc_en: 'Supplier balances and open bills from QBO, view only. Record payments in QuickBooks itself.',
+    actions: [{ fn: 'suppliersCheck', label: 'اعرض الأرصدة', label_en: 'List balances' }],
     triggers: [],
-    props: ['SUPPLIERS_DRY_RUN']
+    props: []
   },
   {
     id: 'backup', group: 'D', name: 'نسخة احتياطية أسبوعية', name_en: 'Weekly backup',
-    desc: 'الرواتب والسلف وأنواع الخزنة وعلامات الترحيل والإعدادات، في شيت خاص بيك ومن غير المفاتيح السرية. الاسترجاع من الإعدادات ← أدوات.',
-    desc_en: 'Payroll, advances, cash box setup, posted markers and settings, in a private sheet of yours, without secret keys. Restore from Settings → Tools.',
-    actions: [{ fn: 'backupNow', label: 'اعمل نسخة دلوقتي', label_en: 'Back up now' }],
+    desc: 'الرواتب والسلف وسجل عدّ الخزنة وعلامات الترحيل والإعدادات، في جدول خاص بك ودون المفاتيح السرية. الاسترجاع من الإعدادات ← أدوات.',
+    desc_en: 'Payroll, advances, cash counts, posted markers and settings, in a private sheet of yours, without secret keys. Restore from Settings → Tools.',
+    actions: [{ fn: 'backupNow', label: 'أنشئ نسخة الآن', label_en: 'Back up now' }],
     triggers: [{ fn: 'cron_backup', label: 'كل جمعة', label_en: 'Every Friday', type: 'weekly', day: 'FRIDAY', hour: 5 }],
     props: []
   }
@@ -216,7 +212,7 @@ function withDry_(fn) {
 // GO_LIVE_DATE (yyyy-MM-dd): أي حركة قبله مش بتترحّل في أي سكريبت. فاضي = مفيش حد.
 function goLive_() {
   const v = String(PropertiesService.getScriptProperties().getProperty('GO_LIVE_DATE') || '').trim();
-  if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error('GO_LIVE_DATE لازم يكون بالشكل 2027-01-01، القيمة الحالية: ' + v);
+  if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error('يجب أن يكون GO_LIVE_DATE بالشكل 2027-01-01، والقيمة الحالية: ' + v);
   return v;
 }
 function todayCairo_() { return Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd'); }
@@ -304,7 +300,7 @@ const UI_API = ['api_login', 'api_logout', 'api_changePassword', 'api_state', 'a
   'api_deleteTrigger', 'api_logs', 'api_logDetail', 'api_hideAlert', 'api_settings', 'api_saveSettings', 'api_qboAccounts',
   'api_testConnections', 'api_importProps', 'api_cleanupProps', 'api_healthCheck',
   'api_payroll', 'api_payrollSave', 'api_payrollPay', 'api_payrollAdvance', 'api_payrollStatement', 'api_alexBox',
-  'api_accountsCheck', 'api_cashBox', 'api_cashSetup', 'api_cashMove', 'api_cashCount', 'api_cashAdjust', 'api_suppliers', 'api_supplierPay',
+  'api_accountsCheck', 'api_cashBox', 'api_cashCount', 'api_cashAdjust', 'api_suppliers',
   'api_backups', 'api_backupPreview', 'api_backupRestore'];
 
 function uiApi_(e) {
@@ -359,15 +355,15 @@ function runLogged_(jobId, source, action, fn) {
   const startTime = nowStr_();
 
   if (!acquireJob_(jobId)) {
-    const msg = 'اتخطّى: السكريبت ده شغال بالفعل. استنى لما يخلص وجرّب تاني.';
+    const msg = 'تم التخطي: هذا البرنامج يعمل الآن. انتظر حتى ينتهي ثم أعد المحاولة.';
     writeLog_([id, startTime, jobId, source, action, 'warn', 0, msg, msg]);
     return { id: id, status: 'warn', error: '', summary: msg, secs: 0, log: msg, result: undefined };
   }
 
   try {
     // بيتسجل أول ما يبدأ، عشان لو جوجل وقفه عند 6 دقايق يفضل باين في السجل
-    writeLog_([id, startTime, jobId, source, action, 'running', '', 'شغال...', '']);
-    setLast({ time: startTime, status: 'running', action: action, source: source, summary: 'شغال...' });
+    writeLog_([id, startTime, jobId, source, action, 'running', '', 'قيد التشغيل...', '']);
+    setLast({ time: startTime, status: 'running', action: action, source: source, summary: 'قيد التشغيل...' });
 
     const buf = [];
     const t0 = Date.now();
@@ -389,7 +385,7 @@ function runLogged_(jobId, source, action, fn) {
       (/"error"\s*:|FAILED|Failed |WARN: |ERROR: |"timedOut":true/.test(resText + '\n' + text) ? 'warn' : 'ok');
     const lines = text.split('\n').filter(String)
       .map(function (l) { return l.replace(/^.*?\b(INFO|WARNING|SEVERE): /, ''); });   // من غير ختم الوقت بتاع Logger
-    const summary = (error || resText || lines[lines.length - 1] || 'تم بدون مخرجات · Done, no output').substring(0, 300);
+    const summary = (error || resText || lines[lines.length - 1] || 'تم دون مخرجات · Done, no output').substring(0, 300);
     const secs = Math.round((Date.now() - t0) / 100) / 10;
 
     finishLog_(id, [id, startTime, jobId, source, action, status, secs, summary,
@@ -549,13 +545,13 @@ function devices_() {
 }
 function withLock_(fn) {
   const L = LockService.getScriptLock();
-  if (!L.tryLock(10000)) throw new Error('السيرفر مشغول، جرّب تاني / Busy, try again');
+  if (!L.tryLock(10000)) throw new Error('الخادم مشغول، أعد المحاولة / Busy, try again');
   try { return fn(); } finally { L.releaseLock(); }
 }
 function loginAttempt_(key) {
   withLock_(function () {
     const c = CacheService.getScriptCache(), n = Number(c.get(key) || 0);
-    if (n >= LOGIN_MAX) throw new Error('محاولات كثيرة خاطئة. جرّب بعد 15 دقيقة.');
+    if (n >= LOGIN_MAX) throw new Error('محاولات خاطئة كثيرة. أعد المحاولة بعد 15 دقيقة.');
     c.put(key, String(n + 1), LOGIN_LOCK_SEC);
   });
 }
@@ -607,8 +603,8 @@ function api_changePassword(t, oldPw, newPw) {
     throw new Error('كلمة السر الحالية غير صحيحة');
   }
   newPw = String(newPw || '');
-  if (newPw.length < 12) throw new Error('كلمة السر الجديدة لازم تكون 12 حرف على الأقل / At least 12 characters');
-  if (newPw === String(oldPw || '')) throw new Error('كلمة السر الجديدة لازم تختلف عن القديمة / Must differ from the current one');
+  if (newPw.length < 12) throw new Error('يجب أن تتكون كلمة السر الجديدة من 12 حرفًا على الأقل / At least 12 characters');
+  if (newPw === String(oldPw || '')) throw new Error('يجب أن تختلف كلمة السر الجديدة عن الحالية / Must differ from the current one');
   P.setProperty('APP_PASSWORD_HASH', pwHash_(newPw));
   P.setProperty('APP_SESSION_GEN', String(Number(sessionGen_()) + 1));   // يخرج كل الجلسات
   P.deleteProperty('APP_DEVICES');
@@ -640,7 +636,7 @@ function webhookUrl_(kind) {
 // اللي بيظهر للسكريبت في الرئيسية: آخر تشغيل، أو تنبيه إن موعده اليومي متشتغلش
 function jobLast_(job, all, trig) {
   const since = lateSince_(job, all, trig);
-  if (since) return { time: since, status: 'late', action: '', source: 'schedule', summary: 'الموعد متشتغلش من ' + since + ' / The schedule has not run since then' };
+  if (since) return { time: since, status: 'late', action: '', source: 'schedule', summary: 'لم يعمل الموعد منذ ' + since + ' / The schedule has not run since then' };
   return lastRun_(all['APP_LAST_' + job.id]);
 }
 // مشكلة في الاتصالات من آخر فحص (الأخطاء بس، التحذيرات بتفضل في تاب الاتصالات)
@@ -651,7 +647,7 @@ function healthLast_(all) {
 }
 function lastRun_(json) {
   const L = JSON.parse(json || 'null');
-  if (L && L.status === 'running' && isStale_(L.time)) { L.status = 'stopped'; L.summary = 'اتوقف: عدّى حد الـ 6 دقايق بتاع جوجل'; }
+  if (L && L.status === 'running' && isStale_(L.time)) { L.status = 'stopped'; L.summary = 'توقف التشغيل: تجاوز حد جوجل البالغ 6 دقائق'; }
   return L;
 }
 
@@ -730,7 +726,7 @@ function api_runAction(t, jobId, fn) {
   const job = findJob_(jobId);
   if (!job.actions.some(function (a) { return a.fn === fn; })) throw new Error('Action not allowed: ' + fn);
   if (typeof globalThis[fn] !== 'function') {
-    throw new Error('الدالة ' + fn + ' مش موجودة. تأكد إنك نسخت ملف السكريبت بتاعها في المشروع.');
+    throw new Error('الدالة ' + fn + ' غير موجودة. تأكد من نسخ ملفها إلى المشروع.');
   }
   const r = runLogged_(jobId, 'manual', fn, function () { return globalThis[fn](); });
   return { id: r.id, status: r.status, error: r.error, summary: r.summary, secs: r.secs, log: r.log };
@@ -777,7 +773,7 @@ function api_logs(t, jobId, limit) {
     .map(function (r) {
       const stale = r[5] === 'running' && isStale_(r[1]);
       return { id: r[0], time: r[1], job: r[2], source: r[3], action: r[4], status: stale ? 'stopped' : r[5],
-        secs: r[6], summary: stale ? 'اتوقف: عدّى حد الـ 6 دقايق بتاع جوجل' : r[7] };
+        secs: r[6], summary: stale ? 'توقف التشغيل: تجاوز حد جوجل البالغ 6 دقائق' : r[7] };
     });
 }
 
@@ -789,7 +785,7 @@ function api_logDetail(t, id) {
   const r = sh.getRange(cell.getRow(), 1, 1, 9).getDisplayValues()[0];
   const stale = r[5] === 'running' && isStale_(r[1]);
   return { id: r[0], time: r[1], job: r[2], source: r[3], action: r[4], status: stale ? 'stopped' : r[5], secs: r[6],
-    summary: stale ? 'اتوقف: عدّى حد الـ 6 دقايق بتاع جوجل، فاللوج بتاعه مش متسجل' : r[7], log: r[8] };
+    summary: stale ? 'توقف التشغيل: تجاوز حد جوجل البالغ 6 دقائق، لذلك لم تُحفظ تفاصيله' : r[7], log: r[8] };
 }
 
 /* ---------- الإعدادات (Script Properties) ---------- */
@@ -856,7 +852,7 @@ function api_saveSettings(t, changes) {
   let n = 0, qbo = false, shop = false;
   Object.keys(changes || {}).forEach(function (k) {
     if (!/^[A-Za-z0-9_\-]+$/.test(k) || /^APP_/.test(k)) throw new Error('اسم غير مسموح: ' + k);
-    if (isProtectedKey_(k)) throw new Error(k + ': ده من بيانات الحالة الداخلية (اللي اترحّل قبل كده)، ومينفعش يتعدل من هنا عشان القيود ما تتكررش.');
+    if (isProtectedKey_(k)) throw new Error(k + ': هذه من بيانات الحالة الداخلية (ما رُحّل من قبل)، ولا يمكن تعديلها من هنا حتى لا تتكرر القيود.');
     const v = changes[k];
     if (v === null) { P.deleteProperty(k); n++; }
     else if (propType_(k) === 'secret' && v === '') { return; }
@@ -911,55 +907,55 @@ function healthRun_() {
   const all = P.getProperties();
   const out = [];
 
-  out.push(hcFix_(hc_('qbo', 'كيو بي او', 'QuickBooks', function () {
+  out.push(hcFix_(hc_('qbo', 'كويك بوكس', 'QuickBooks', function () {
     const realm = req_('QBO_REALM_ID');
     const res = UrlFetchApp.fetch('https://quickbooks.api.intuit.com/v3/company/' + realm + '/companyinfo/' + realm + '?minorversion=70',
       { headers: { Authorization: 'Bearer ' + getQboToken_(), Accept: 'application/json' }, muteHttpExceptions: true });
     if (res.getResponseCode() !== 200) return { status: 'error', msg: 'HTTP ' + res.getResponseCode() + ': ' + res.getContentText().substring(0, 200) };
     const c = JSON.parse(res.getContentText()).CompanyInfo, made = String((c.MetaData || {}).CreateTime || '').substring(0, 10);
     // الاسم لوحده مش كفاية: ممكن شركة قديمة يبقى ليها نفس الاسم
-    return { msg: c.CompanyName + ' · رقم الشركة ' + realm + (made ? ' · اتعملت ' + made : '') };
-  }), 'اربط كيو بي او من جديد، وحط QBO_REFRESH_TOKEN الجديد في الإعدادات.', 'Reconnect QuickBooks and paste the new QBO_REFRESH_TOKEN in Settings.'));
+    return { msg: c.CompanyName + ' · رقم الشركة ' + realm + (made ? ' · أُنشئت ' + made : '') };
+  }), 'أعد ربط كويك بوكس، وضع QBO_REFRESH_TOKEN الجديد في الإعدادات.', 'Reconnect QuickBooks and paste the new QBO_REFRESH_TOKEN in Settings.'));
 
   if (out[0].status === 'ok') out.push(hc_('accounts', 'الحسابات المحفوظة', 'Saved accounts', function () {
     const bad = accountsCheck_(all).filter(function (a) { return a.status === 'missing' || a.status === 'type'; });
     const gone = bad.filter(function (a) { return a.status === 'missing'; }), names = bad.map(function (a) { return a.key || a.label; }).join(', ');
-    if (!bad.length) return { msg: 'كل الحسابات المحفوظة موجودة في الشركة دي' };
+    if (!bad.length) return { msg: 'كل الحسابات المحفوظة موجودة في هذه الشركة' };
     return { status: gone.length ? 'error' : 'warn', msg: names,
-      fix: gone.length ? gone.length + ' من الحسابات المحفوظة مش موجودة في شركة QuickBooks المربوطة. افتح "راجع الحسابات" واختارها من جديد.' : bad.length + ' من الحسابات نوعها مش مناسب. راجعها من "راجع الحسابات".',
+      fix: gone.length ? gone.length + ' من الحسابات المحفوظة غير موجودة في شركة QuickBooks المرتبطة. افتح "راجع الحسابات" واخترها من جديد.' : bad.length + ' من الحسابات نوعها غير مناسب. راجعها من "راجع الحسابات".',
       fix_en: gone.length ? gone.length + ' saved accounts don’t exist in the connected QuickBooks company. Open “Review accounts” and pick them again.' : bad.length + ' accounts have an unexpected type. Check them in “Review accounts”.' };
   }));
 
   out.push(hcFix_(hc_('shopify', 'شوبيفاي', 'Shopify', function () {
     return { msg: pqShopify_('{ shop { name } }').data.shop.name };
-  }), 'حط CLIENT_ID و CLIENT_SECRET الصح بتوع تطبيق شوبيفاي، وجرّب زرار "فحص اتصال شوبيفاي".', 'Set the Shopify app’s correct CLIENT_ID and CLIENT_SECRET, then use “Check Shopify connection”.'));
+  }), 'أدخل CLIENT_ID و CLIENT_SECRET الصحيحين لتطبيق شوبيفاي، ثم جرّب زر "فحص اتصال شوبيفاي".', 'Set the Shopify app’s correct CLIENT_ID and CLIENT_SECRET, then use “Check Shopify connection”.'));
 
   out.push(hcFix_(hc_('bosta', 'بوسطة', 'Bosta', function () {
     const base = req_('BOSTA_FEES_URL').split('?')[0];
     const r = hcGet_(base + '?page=1&pageSize=1', bostaHeaders_());
     return r.code === 200 ? { msg: 'API OK' } : { status: 'error', msg: 'HTTP ' + r.code + ': ' + r.text };
-  }), 'حط مفتاح API جديد في BOSTA_API_KEY من لوحة بوسطة.', 'Paste a new API key from the Bosta dashboard into BOSTA_API_KEY.'));
+  }), 'أدخل مفتاح API جديدًا في BOSTA_API_KEY من لوحة بوسطة.', 'Paste a new API key from the Bosta dashboard into BOSTA_API_KEY.'));
 
   out.push(hcFix_(hc_('kashier', 'كاشير', 'Kashier', function () {
     const res = kashierGet_(req_('KASHIER_API_URL'));
     const code = res.getResponseCode();
     return code === 200 ? { msg: 'API OK' } : { status: 'error', msg: 'HTTP ' + code };
-  }), 'هات توكن جديد من لوحة كاشير وحطه في KASHIER_API_KEY.', 'Get a new token from the Kashier dashboard and paste it into KASHIER_API_KEY.'));
+  }), 'احصل على رمز وصول جديد من لوحة كاشير وضعه في KASHIER_API_KEY.', 'Get a new token from the Kashier dashboard and paste it into KASHIER_API_KEY.'));
 
   out.push(hc_('meta', 'ميتا', 'Meta', function () {
     const acc = req_('META_AD_ACCOUNT_ID'), tok = req_('META_TOKEN');
     const a = hcGet_('https://graph.facebook.com/' + APP.META_VERSION + '/act_' + acc + '?fields=name&access_token=' + encodeURIComponent(tok));
     if (a.code !== 200) return { status: 'error', msg: 'HTTP ' + a.code + ': ' + a.text.replace(tok, '***'),
-      fix: 'التوكن مرفوض: حط META_TOKEN جديد.', fix_en: 'The token was rejected: paste a new META_TOKEN.' };
+      fix: 'رمز الوصول مرفوض: أدخل META_TOKEN جديدًا.', fix_en: 'The token was rejected: paste a new META_TOKEN.' };
     const ins = hcGet_('https://graph.facebook.com/' + APP.META_VERSION + '/act_' + acc + '/insights?date_preset=yesterday&fields=spend&access_token=' + encodeURIComponent(tok));
     if (ins.code !== 200) return { status: 'error', msg: 'Token OK · insights: HTTP ' + ins.code + ': ' + ins.text.split(tok).join('***').substring(0, 160),
-      fix: 'التوكن مش قادر يقرا المصروف: اعمل توكن جديد لـ System User "QBO integration" بصلاحية ads_read.', fix_en: 'The token can’t read spend: generate a new token for the “QBO integration” system user with ads_read.' };
+      fix: 'لا يستطيع رمز الوصول قراءة المصروف: أنشئ رمزًا جديدًا لـ System User "QBO integration" بصلاحية ads_read.', fix_en: 'The token can’t read spend: generate a new token for the “QBO integration” system user with ads_read.' };
     if (!all.QBO_META_EXPENSE_ACCOUNT_ID) return { status: 'warn', msg: 'Token OK · insights ✓ · QBO_META_EXPENSE_ACCOUNT_ID missing',
       fix: 'حدد حساب مصروف إعلانات ميتا في الإعدادات ← ميتا.', fix_en: 'Set the Meta ads expense account in Settings → Meta.' };
     return { msg: 'Token OK · insights ✓' };
   }));
 
-  out.push(hcFix_(hc_('sheets', 'شيتات جوجل', 'Google Sheets', function () {
+  out.push(hcFix_(hc_('sheets', 'جداول جوجل', 'Google Sheets', function () {
     const notes = [];
     const po = SpreadsheetApp.openById(req_('SPREAD_SHEET_ID'));
     if (!po.getSheetByName('PO')) notes.push('"' + po.getName() + '": PO tab will be created on the first run');
@@ -976,9 +972,9 @@ function healthRun_() {
     notes.push('GADS_TX ✓ (' + (newest || '?') + ')');
     const stale = newest && newest < Utilities.formatDate(new Date(Date.now() - 3 * 864e5), APP.TZ, 'yyyy-MM-dd');
     return stale ? { status: 'warn', msg: notes.join(' · '),
-      fix: 'تاب GADS_TX آخر بيانات فيه ' + newest + '. اتأكد إن اللي بيملاه لسه شغال.', fix_en: 'The newest row in GADS_TX is ' + newest + '. Check that whatever fills it is still running.' }
+      fix: 'آخر بيانات في ورقة GADS_TX بتاريخ ' + newest + '. تأكد أن المصدر الذي يملؤها ما زال يعمل.', fix_en: 'The newest row in GADS_TX is ' + newest + '. Check that whatever fills it is still running.' }
       : { msg: notes.join(' · ') };
-  }), 'اتأكد من SPREAD_SHEET_ID و SPREAD_SHEET_ID2 وإن الحساب ليه صلاحية عليهم.', 'Check SPREAD_SHEET_ID and SPREAD_SHEET_ID2 and that this account can open them.'));
+  }), 'تأكد من SPREAD_SHEET_ID و SPREAD_SHEET_ID2 ومن أن للحساب صلاحية عليهما.', 'Check SPREAD_SHEET_ID and SPREAD_SHEET_ID2 and that this account can open them.'));
 
   out.push(hc_('setup', 'الإعدادات العامة', 'General setup', function () {
     const trig = ScriptApp.getProjectTriggers().filter(function (x) { return x.getHandlerFunction() !== HEALTH_TRIGGER.fn; }).length;
@@ -988,13 +984,13 @@ function healthRun_() {
     const payMissing = (typeof PAY_ACCOUNT_KEYS !== 'undefined' && JSON.parse(all.PAYROLL_ITEMS || '[]').length)
       ? PAY_ACCOUNT_KEYS.filter(function (k) { return !all[k]; }) : [];
     if (payMissing.length) return { status: 'warn', msg: msg + ' · payroll accounts missing: ' + payMissing.length,
-      fix: 'ناقص ' + payMissing.length + ' من حسابات الرواتب والإيجارات: حطهم من تاب الرواتب ← "حسابات كويك بوكس".',
+      fix: 'ناقص ' + payMissing.length + ' من حسابات الرواتب والإيجارات: أدخلها من صفحة الرواتب ← "حسابات كويك بوكس".',
       fix_en: payMissing.length + ' payroll & rent accounts missing: fill them in the Payroll tab → “QuickBooks accounts”.' };
     const alexMissing = all.ALEX_SHEET_ID ? ['QBO_CASH_ACCOUNT_ID', 'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID', 'QBO_ALEX_SHIPPING_ACCOUNT_ID'].filter(function (k) { return !all[k]; }) : [];
     if (alexMissing.length) return { status: 'warn', msg: msg + ' · Alex accounts missing: ' + alexMissing.join(', '),
-      fix: 'صندوق إسكندرية ناقصه: ' + alexMissing.join('، ') + '. حطهم من الإعدادات ← مندوب إسكندرية.',
+      fix: 'ينقص صندوق إسكندرية: ' + alexMissing.join('، ') + '. أدخلها من الإعدادات ← مندوب إسكندرية.',
       fix_en: 'Alex cash box is missing: ' + alexMissing.join(', ') + '. Set them in Settings → Alexandria rider.' };
-    if (!trig) return { status: 'warn', msg: msg, fix: 'مفيش ولا موعد شغال: فعّل المواعيد من الرئيسية لما الاتصالات تبقى تمام.', fix_en: 'No schedules are on: turn them on from the overview once the connections are OK.' };
+    if (!trig) return { status: 'warn', msg: msg, fix: 'لا يوجد أي موعد مفعّل: فعّل المواعيد من الرئيسية بعد أن تعمل الاتصالات.', fix_en: 'No schedules are on: turn them on from the overview once the connections are OK.' };
     return { msg: msg };
   }));
 
@@ -1024,9 +1020,6 @@ function accountsCheck_(all) {
   [{ id: 'shared', props: SHARED_PROPS }].concat(JOBS).forEach(function (j) {
     j.props.forEach(function (k) { if (propType_(k) === 'account') add(j.id, k, '', all[k], ACC_TYPES[k]); });
   });
-  const s = cashSetup_();
-  s.cats.forEach(function (c) { add('cash', '', c.name, c.acc, ACC_EXP); });
-  s.partners.forEach(function (p) { add('cash', '', p.name, p.acc, null); });
   return out;
 }
 function api_accountsCheck(t) {
@@ -1057,7 +1050,7 @@ function api_testConnections(t) {
 // بيانات الحالة (اللي اترحّل قبل كده، الجلسات، السجل) عمرها ما بتتمسح عشان القيود ما تتكررش.
 const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'META_CHARGES_PROCESSED',
   'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST',
-  'CASH_SETUP', 'CASH_LOG', 'CASH_COUNTS', 'SUPPLIERS_LOG'];
+  'CASH_COUNTS'];
 
 function keepProp_(k) {
   if (/^APP_/.test(k)) return true;                                   // كلمة السر والجلسات والسجل والمواعيد
@@ -1083,8 +1076,8 @@ function api_importProps(t, text, overwrite) {
   if (text.charAt(0) !== '{' && m) text = DriveApp.getFileById(m[0]).getBlob().getDataAsString();
 
   let obj;
-  try { obj = JSON.parse(text); } catch (err) { throw new Error('النص مش JSON صحيح'); }
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('النص مش JSON صحيح');
+  try { obj = JSON.parse(text); } catch (err) { throw new Error('النص ليس JSON صحيحًا'); }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('النص ليس JSON صحيحًا');
 
   // مشروع المشتريات القديم كان بيستخدم CLIENT_ID_QBO / CLIENT_SECRET_QBO
   if (obj.CLIENT_ID_QBO && !obj.QBO_CLIENT_ID) obj.QBO_CLIENT_ID = obj.CLIENT_ID_QBO;

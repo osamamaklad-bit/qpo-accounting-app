@@ -287,10 +287,7 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .due{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 2px;cursor:pointer}.due+.due{border-top:1px solid var(--line)}
 .due input{width:26px;height:26px;flex:none;accent-color:var(--qb);margin:0}.due .tx{flex:1;min-width:0;display:grid}.due small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 .due .amt{font-weight:700;font-variant-numeric:tabular-nums}.due .ic{width:32px;height:32px;border-radius:10px}.due .ic.error{color:var(--red-dark)}.due .ic svg{width:18px;height:18px}
-.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.quick button{display:grid;justify-items:center;gap:4px;border-radius:16px;padding:10px 4px;font-size:13px;min-height:78px;line-height:1.3}.quick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.quick button.pri svg{color:inherit}.bigin{font-size:28px!important;font-weight:700;text-align:center;min-height:60px}
-.picks{display:flex;flex-wrap:wrap;gap:8px}.picks button{border-radius:12px}.picks button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}.picks button.no{border-style:dashed;color:var(--mute)}
-.strow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+.bigin{font-size:28px!important;font-weight:700;text-align:center;min-height:60px}
 .stick{display:flex;gap:10px;max-width:860px}.stick .pri{flex:1;min-height:50px;border-radius:14px;font-size:16px}.stick button:not(.pri){border-radius:14px}
 #dockPh{display:none}
 #savebar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;font-weight:600;white-space:nowrap}
@@ -465,7 +462,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
       </div>
       <div id="payQuick" class="card hidden">
         <div class="desc" data-i="payQuickDesc"></div>
-        <textarea id="payQuickText" style="direction:rtl;text-align:right" placeholder="ايجار ... 2000&#10;راتب ... 5500"></textarea>
+        <textarea id="payQuickText" style="direction:rtl;text-align:right" placeholder="إيجار ... 2000&#10;راتب ... 5500"></textarea>
         <div class="row"><button class="pri" onclick="quickAddPayroll()" data-i="payQuickAdd"></button></div>
       </div>
       <div id="payAcc"></div>
@@ -577,108 +574,108 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
 /* ---------- اللغة / Language ---------- */
 const I18N = {
   ar: {
-    tabCash:'الخزنة', tabSup:'الموردين', accReview:'راجع الحسابات', accReviewD:'اسم الحساب اللي ورا كل إعداد في الشركة المربوطة. لو الاسم مش هو المقصود، دوس عليه وغيّره.', accGone:id => `رقم ${id} مش موجود في الشركة دي`, accEmpty:'لسه متحددش', acc_missing:'مش موجود', acc_type:'نوعه غلط', acc_empty:'فاضي', acc_ok:'موجود',
-    cashBal:'رصيد الخزنة في QuickBooks', cashLast:(d,x) => `آخر عدّ ${d} · ${x}`, cashNever:'لسه متعدّتش', noDiff:'مظبوطة', short:a => `عجز ${a}`, over:a => `زيادة ${a}`, cashNeg:'الرصيد بالسالب، وده مينفعش في خزنة فعلية. غالبًا فيه فلوس دخلت ومتسجلتش.',
-    exp:'مصروف', partner:'شريك', count:'عدّ الخزنة', payOne:'سداد مورد', moves:'آخر الحركات', movesNone:'لسه مفيش حركات. ابدأ بأول مصروف.', movesHint:n => `بتظهر آخر ${n} حركة اتسجلت من الشاشة دي.`, setupT:'الأنواع والشركاء', counts:'سجل العدّ',
-    cashEarly:d => `التسجيل الفعلي بيبدأ من تاريخ البدء ${d}.`, expQ:'صرفت على إيه؟', noAccH:'النوع ده محتاج حساب في QuickBooks. افتح "الأنواع والشركاء" واختاره.', noPartner:'ضيف الشركاء الأول، واختار حساب كل واحد.', openSetup:'افتح الأنواع والشركاء', mDay:'التاريخ', mNote:'ملاحظة (اختياري)',
-    pOut:'سحب', pIn:'أودع', outF:'المسحوب من', inF:'الإيداع في', saveMove:(a,x) => `سجّل ${a} ${x}`, moveOver:b => `الخزنة فيها ${b} بس في الدفاتر. لو سجّلت المبلغ ده، الرصيد هيبقى سالب.`, movedOk:id => `اتسجل · قيد ${id}`, movedDry:'تجربة: مفيش حاجة اتسجلت', kOut:'مسحوبات', kIn:'إيداع',
-    cntQ:'عدّيت كام؟', cntBook:'الرصيد في الدفاتر', cntDiff:'الفرق', cntMine:'اللي عدّيته', cntSave:'احفظ العدّ', cntOk:'الخزنة مظبوطة', cntTip:'راجع الأول: فيه مصروف متسجلش؟ لو سجّلته، عدّ تاني. لو مش لاقي السبب، سجّل الفرق.', cntPost:a => `سجّل ${a} على فروق الخزنة`, cntNoAcc:'عشان تسجّل الفرق، اختار حساب "فروق الخزنة" من الإعدادات.', cntDone:id => `الفرق متسجل · قيد ${id}`, cntHint:'العدّ نفسه مش بيكتب حاجة في QuickBooks.',
-    stCats:'أنواع المصروف', stParts:'الشركاء', stName:'الاسم', stAcc:'الحساب', stAddC:'ضيف نوع', stAddP:'ضيف شريك', stHint:'امسح الاسم عشان تشيل السطر. اللي اتسجل قبل كده في QuickBooks مش بيتغير.', stPartH:'حساب الشريك: لو بيسحب من نصيبه اختار حساب مسحوبات أو جاري الشريك (Equity). لو قرض هيرجعه، اختار حساب قرض. اسأل المحاسب لو مش متأكد.', pickAcc:'اختار الحساب',
-    supOwe:'عليك للموردين', supN:n => n === 1 ? 'مورد واحد' : n === 2 ? 'موردين اتنين' : n <= 10 ? `${n} موردين` : `${n} مورد`, supNone:'مفيش أرصدة مفتوحة للموردين.', supPaid:'آخر السداد', supOld:d => `أقدم فاتورة ${d}`, billsN:n => n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتين' : n <= 10 ? `${n} فواتير` : `${n} فاتورة`, supBills:'الفواتير المفتوحة', billNo:n => `فاتورة ${n}`, billOf:a => `من أصل ${a}`,
-    supOther:a => `فيه ${a} كمان من رصيد المورد مش على فواتير (رصيد افتتاحي مثلًا)، وده سداده من QuickBooks نفسه.`, supCredit:a => `ليك عند المورد ${a} (مرتجع أو دفعة مقدمة). راجعه في QuickBooks قبل ما تسدد الفواتير كلها.`, supPay:a => `سجّل سداد ${a}`, supAmt:'هتسدد كام؟', supMax:a => `أكبر من الفواتير المفتوحة (${a})`, supClose:(n,l) => (n ? `هيقفل ${n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتين' : n + ' فواتير'}` : 'مش هيقفل فواتير') + (l ? `، وهيفضل ${l}.` : '.'), supHint:'بيسدد الأقدم الأول. ده تسجيل بس، مفيش فلوس بتتحول من التطبيق.', supDoneB:'سداد مورد',
-    bkTitle:'النسخ الاحتياطية', bkDesc:'كل جمعة بتتحفظ نسخة من الرواتب والسلف وأنواع الخزنة وعلامات الترحيل والإعدادات، في شيت خاص بيك ومن غير المفاتيح السرية.', bkNow:'اعمل نسخة دلوقتي', bkOpen:'افتح الشيت ↗', bkNone:'لسه مفيش نسخ.', bkBack:'رجّع', bkItems:n => `${n} عنصر`, bkSame:'النسخة دي زي الموجود دلوقتي، مفيش حاجة ترجع.', bkAsk:n => `ترجيع نسخة ${n}`, bkSafe:'قبل ما يرجّع، هياخد نسخة من الوضع الحالي.', bkPay:'بنود الرواتب:', bkIn:(n,a) => `${n}: هيرجع (${a})`, bkCh:(n,a,b) => `${n}: المبلغ ${a[0]} ← ${a[1]}، السلفة ${b[0]} ← ${b[1]}`, bkGone:n => `${n}: هيتشال`, bkCash:'أنواع المصروف والشركاء هيرجعوا زي النسخة.', bkMarks:'علامات الترحيل القديمة هتتضاف للموجود، ومفيش علامة هتتشال.', bkSet:k => `إعدادات فاضية هتتملي: ${k}`, bkCare:'السلف والخصومات اللي اتسجلت بعد النسخة مش هتبقى في الأرصدة. راجعها بعد ما ترجع.', bkDone:n => `رجع ${n} عنصر`,
-    healthTitle:'حالة الاتصالات', healthRun:'افحص الآن', healthNever:'لسه متعملش فحص. دوس "افحص الآن" (مش بيرحّل أي حاجة).',
-    healthChecking:'جاري الفحص... (حوالي 20 ثانية)', healthAt:x => `آخر فحص: ${x}`, hOk:'شغال', hWarn:'محتاج انتباه', hErr:'مش شغال',
-    tabPayroll:'الرواتب والإيجارات', tabAlex:'صندوق إسكندرية', alexPost:'رحّل الدفعة للصندوق', alexPreview:'تجربة الدفعة', alexOpenSheet:'فتح الشيت ↗',
-    alexTotal:'إجمالي التحصيل', alexShip:'شحن المندوب', alexCount:'عدد الأوردرات', alexCum:'إجمالي اللي دخل الصندوق',
-    alexBatch:'الدفعة الحالية في الشيت', alexHist:'الدفعات اللي اترحّلت', alexHistNone:'لسه مفيش دفعات اترحّلت.', alexPosted:id => `الدفعة دي اترحّلت قبل كده (QBO ${id}). امسح أوردراتها من الشيت وحط الدفعة الجديدة.`,
-    alexMissing:k => `ناقص في الإعدادات: ${k}`, alexReady:'جاهزة للترحيل', alexNotReady:'مش هتترحّل لحد ما المشاكل دي تتصلح:',
-    alexConfirm:(n,net) => `هيترحّل قيد في كويك بوكس: ${n} أوردر، ويدخل الصندوق ${net}.\n\nمتأكد؟`,
-    alexConfirmDry:n => `وضع التجربة شغال: هيعرض القيد بس من غير ما يترحّل (${n} أوردر).`, alexHistMax:n => `بيظهر آخر ${n} دفعة.`, alexTitle:'دفعة مندوب إسكندرية', openPaySettings:'افتح في الإعدادات',
-    payMissingN:n => `ناقص ${n} من حسابات كويك بوكس، فالترحيل مش هيشتغل. حطهم في المربع اللي تحت.`, missingN:n => `ناقص ${n}`,
-    accTitle:'حسابات كويك بوكس للرواتب والإيجارات', accDesc:'رقم (ID) كل حساب في كويك بوكس. لو الربط شغال، دوس "تحميل حسابات QBO" واختار بالاسم.',
-    accSave:'حفظ الحسابات', accRent:'مصروف الإيجار', accSalary:'مصروف الرواتب', accCash:'الصندوق', accBank:'البنك', accPenalty:'الجزاءات', accAdvance:'سلف الموظفين', payPreview:'تجربة الشهر ده',
-    advHint:'رصيد السلفة. تقدر تكتب الرصيد الافتتاحي هنا. السلف الجديدة من زرار "سلفة" عشان يتعمل لها قيد.', payAdd:'إضافة بند', payQuickBtn:'إضافة كذا بند مرة واحدة', payQuickAdd:'أضف البنود',
-    payQuickDesc:'سطر لكل بند: "ايجار" أو "راتب" وبعده الاسم وبعده المبلغ. مثلاً: راتب أحمد علي 3000. هتتضاف بالدفع من الصندوق وشهري يوم 1، وتقدر تعدّلها بعد كده.',
-    pType:'النوع', pName:'الاسم', pAmount:'المبلغ', pFrom:'الدفع من', pRec:'التكرار', pDay:'يوم', 
-    pAdv:'رصيد السلفة', payUnpaidPrev:(p,n) => `شهر ${p}: ${n} بند شهري مش متسجل إنه اتدفع. اختار الشهر ده من فوق لو عايز تدفعه.`,
-    skipN:n => `${n} محتاج SKU صح`, rent:'إيجار', salary:'راتب', cash:'صندوق', bank:'بنك', monthly:'شهري', manualRec:'يدوي',
-    dedNone:'بدون', dedPenalty:'جزاء', dedAdvance:'من السلفة', dedNote:'سبب', paid:'اتدفع', dueOn:d => `مستحق يوم ${d}`, manualOnly:'يدوي',
-    payNow:'ادفع', newAdv:'سلفة', stmt:'كشف', stmtTitle:n => `كشف سلف ${n}`, stmtBal:'المتبقي عليه', stmtOpen:'رصيد افتتاحي', stmtNone:'مفيش حركات مسجلة لسه. أي سلفة أو خصم أو تعديل في الرصيد هيظهر هنا.', stmtDate:'التاريخ', stmtKind:'الحركة', stmtAmt:'المبلغ', stmtAfter:'الرصيد بعدها', stmtAdv:'سلفة جديدة', stmtDed:'خصم من المرتب', stmtEdit:'تعديل يدوي', stmtGiven:'إجمالي السلف', stmtPaid:'إجمالي المخصوم', stmtMax:n => `بيظهر آخر ${n} حركة.`, total:'الإجمالي', net:'الصافي', 
+    tabCash:'الخزنة', tabSup:'الموردون', accReview:'راجع الحسابات', accReviewD:'اسم الحساب المقابل لكل إعداد في الشركة المرتبطة. إذا لم يكن الاسم هو المقصود، فاضغط عليه وغيّره.', accGone:id => `رقم ${id} غير موجود في هذه الشركة`, accEmpty:'لم يُحدَّد بعد', acc_missing:'غير موجود', acc_type:'نوع غير مناسب', acc_empty:'فارغ', acc_ok:'موجود',
+    cashBal:'رصيد الخزنة في QuickBooks', cashLast:(d,x) => `آخر عدّ ${d} · ${x}`, cashNever:'لم تُعدّ الخزنة بعد', noDiff:'مطابقة', short:a => `عجز ${a}`, over:a => `زيادة ${a}`, cashNeg:'الرصيد بالسالب، وهذا غير ممكن في خزنة فعلية. الأرجح أن أموالًا دخلت ولم تُسجَّل.',
+    count:'عدّ الخزنة', counts:'سجل العدّ',
+    cashEarly:d => `يبدأ التسجيل الفعلي من تاريخ البدء ${d}.`, 
+    movedOk:id => `تم التسجيل · قيد ${id}`, movedDry:'تجربة: لم يُسجَّل شيء', 
+    countsNone:'لا يوجد عدّ مسجّل بعد. عدّ الخزنة في آخر اليوم.', cntQ:'كم عددت؟', cntBook:'الرصيد في الدفاتر', cntDiff:'الفرق', cntMine:'المبلغ المعدود', cntSave:'احفظ العدّ', cntOk:'الخزنة مطابقة', cntTip:'راجع أولًا: هل هناك مصروف لم يُسجَّل؟ إن وُجد، فسجّله في QuickBooks ثم أعد العدّ. وإن لم تجد السبب، فسجّل الفرق.', cntPost:a => `سجّل ${a} في فروق الخزنة`, cntNoAcc:'لتسجيل الفرق، اختر حساب "فروق الخزنة" من الإعدادات.', cntDone:id => `الفرق مسجّل · قيد ${id}`, cntHint:'العدّ وحده لا يكتب شيئًا في QuickBooks.',
     
-    advPrompt:n => `مبلغ السلفة الجديدة لـ ${n} (هيتعمل قيد وهيزود رصيد السلفة):`, delRow:n => `حذف بند ${n}؟`,
-    quickAdded:n => `اتضاف واتحفظ ${n} بند.`, quickNone:'مفيش سطور مفهومة. اكتب: ايجار/راتب + الاسم + المبلغ.',
-    savedOk:'اتحفظ',
-    themeTitle:'المظهر', th_auto:'تلقائي', th_light:'نهاري', th_dark:'ليلي', okOf:(a,b) => `${a} من ${b} شغالين تمام`, allFine:'كله شغال تمام', needN:n => n === 1 ? 'واحد محتاج منك خطوة' : n === 2 ? 'اتنين محتاجين منك خطوة' : `${n} محتاجين منك خطوة`, neverN:n => `${n} لسه متشغلوش`,
-    needTitle:'محتاج منك خطوة', okTitle:'شغال تمام', restTitle:'باقي السكريبتات',
-    payOk:'اتدفع واتسجل', nextPay:n => `اللي بعده: ${n}`, sendRcpt:'ابعت الإيصال', backList:'رجوع للقايمة', qbEntry:'قيد QuickBooks', rcpt:(n,p,g,d,a) => `${n} - ${p}\nالمبلغ: ${g}${d ? `\nالخصم: ${d}` : ''}\nالصافي المدفوع: ${a}`,
-    grpConn:'الاتصال والبيانات', grpAcc:'حسابات QuickBooks', saved:'محفوظ', rejected:'محتاج تغيير', saveTest:'احفظ وجرّب الاتصال', testOk:x => `${x}: الاتصال شغال`, testBad:(x,f) => `${x}: ${f}`, testingC:'اتحفظ. جاري تجربة الاتصال... (حوالي 20 ثانية)',
-    connBad:n => `مشكلة في الاتصال: ${n}`, openConn:'افتح الاتصالات', autoCheck:'افحص لوحده كل يوم الساعة 8 الصبح', oldRec:n => ` · ${n} اتستلم قبل تاريخ البدء (من غير Bill)`, metaChg:n => ` · ${n === 1 ? 'يوم' : n + ' أيام'} مصروفه اتعدّل في ميتا (شوف السجل)`,
-    navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', today:'النهارده', yesterday:'امبارح', am:'ص', pm:'م',
-    schedN:n => `${n} مواعيد شغالة`, startsOn:d => `تاريخ البدء ${d}`, logAll:'الكل', logProblems:n => `مشاكل · ${n}`,
-    payLeft:'باقي للدفع', payDone:(a,b) => `اتدفع ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لسه مفيش بنود. دوس "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
-    payGross:'المبلغ', payNet:x => `الصافي من ${x}`, payDo:a => `ادفع ${a} وسجّل في QuickBooks`, payDoDry:'جرّب من غير تسجيل', paidQb:id => `اتدفع · قيد QuickBooks رقم ${id}`, advAfter:a => `السلفة المتبقية بعد الدفع: ${a}`, advNow:a => `رصيد السلفة: ${a}`,
-    edit:'تعديل', editTitle:'تعديل البند', needName:'اكتب الاسم', needAmount:'اكتب مبلغ أكبر من صفر', unsavedEdit:'التعديل ده لسه متحفظش. تسيبه؟', pDed1:'خصم المرة الجاية',
-    fixS:'صلّح', openS:'افتح', reviewS:'راجع', more:'خيارات', nextTitle:'الجاي', tomorrow:'بكرة', retry:'جرّب تاني', itemsN:n => n === 1 ? 'بند واحد' : n === 2 ? 'بندين' : n <= 10 ? `${n} بنود` : `${n} بند`,
+    supOwe:'المستحق للموردين', supN:n => n === 1 ? 'مورد واحد' : n === 2 ? 'موردان' : n <= 10 ? `${n} موردين` : `${n} موردًا`, supNone:'لا توجد أرصدة مفتوحة للموردين.', supOld:d => `أقدم فاتورة ${d}`, billsN:n => n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتان' : n <= 10 ? `${n} فواتير` : `${n} فاتورة`, supBills:'الفواتير المفتوحة', billNo:n => `فاتورة ${n}`, billOf:a => `من أصل ${a}`,
+    supOther:a => `يوجد ${a} أيضًا من رصيد المورد خارج الفواتير (رصيد افتتاحي مثلًا)، ويُسدَّد من QuickBooks نفسه.`, supCredit:a => `لك عند المورد ${a} (مرتجع أو دفعة مقدمة). راجعه في QuickBooks قبل السداد.`, supOwe1:'المستحق له', supHint:'للعرض فقط. سجّل السداد من QuickBooks.', 
+    bkTitle:'النسخ الاحتياطية', bkDesc:'تُحفظ كل جمعة نسخة من الرواتب والسلف وسجل عدّ الخزنة وعلامات الترحيل والإعدادات، في جدول خاص بك ودون المفاتيح السرية.', bkNow:'أنشئ نسخة الآن', bkOpen:'افتح الجدول ↗', bkNone:'لا توجد نسخ بعد.', bkBack:'استرجع', bkItems:n => `العناصر: ${n}`, bkSame:'هذه النسخة مطابقة للوضع الحالي، ولا يوجد ما يُسترجع.', bkAsk:n => `استرجاع نسخة ${n}`, bkSafe:'ستُحفظ نسخة من الوضع الحالي قبل الاسترجاع.', bkPay:'بنود الرواتب:', bkIn:(n,a) => `${n}: سيعود (${a})`, bkCh:(n,a,b) => `${n}: المبلغ ${a[0]} ← ${a[1]}، السلفة ${b[0]} ← ${b[1]}`, bkGone:n => `${n}: سيُحذف`, bkMarks:'ستُضاف علامات الترحيل القديمة إلى الموجودة، ولن تُحذف أي علامة.', bkSet:k => `إعدادات فارغة ستُملأ: ${k}`, bkCare:'لن تظهر في الأرصدة السلف والخصومات المسجّلة بعد هذه النسخة. راجعها بعد الاسترجاع.', bkDone:n => `تم الاسترجاع. العناصر: ${n}`,
+    healthTitle:'حالة الاتصالات', healthRun:'افحص الآن', healthNever:'لم يُجرَ أي فحص بعد. اضغط "افحص الآن" (لا يرحّل أي شيء).',
+    healthChecking:'جارٍ الفحص... (نحو 20 ثانية)', healthAt:x => `آخر فحص: ${x}`, hOk:'يعمل', hWarn:'يحتاج إلى انتباه', hErr:'لا يعمل',
+    tabPayroll:'الرواتب والإيجارات', tabAlex:'صندوق إسكندرية', alexPost:'رحّل الدفعة للصندوق', alexPreview:'تجربة الدفعة', alexOpenSheet:'فتح الجدول ↗',
+    alexTotal:'إجمالي التحصيل', alexShip:'شحن المندوب', alexCount:'عدد الطلبات', alexCum:'إجمالي ما دخل الصندوق',
+    alexBatch:'الدفعة الحالية في الجدول', alexHist:'الدفعات المُرحَّلة', alexHistNone:'لم تُرحَّل أي دفعة بعد.', alexPosted:id => `رُحّلت هذه الدفعة من قبل (QBO ${id}). احذف طلباتها من الجدول وأدخل الدفعة الجديدة.`,
+    alexMissing:k => `ناقص في الإعدادات: ${k}`, alexReady:'جاهزة للترحيل', alexNotReady:'لن تُرحَّل حتى تُحل هذه المشكلات:',
+    alexConfirm:(n,net) => `سيُرحَّل قيد في كويك بوكس: عدد الطلبات ${n}، ويدخل الصندوق ${net}.\n\nهل تؤكد؟`,
+    alexConfirmDry:n => `وضع التجربة مفعّل: سيُعرض القيد فقط دون ترحيل (عدد الطلبات: ${n}).`, alexHistMax:n => `الحد الأقصى للدفعات المعروضة: ${n}.`, alexTitle:'دفعة مندوب إسكندرية', openPaySettings:'افتح في الإعدادات',
+    payMissingN:n => `الحسابات الناقصة من كويك بوكس: ${n}، لذلك لن يعمل الترحيل. أدخلها في المربع أدناه.`, missingN:n => `ناقص ${n}`,
+    accTitle:'حسابات كويك بوكس للرواتب والإيجارات', accDesc:'رقم (ID) كل حساب في كويك بوكس. إذا كان الربط يعمل، فاضغط "تحميل حسابات QBO" واختر بالاسم.',
+    accSave:'حفظ الحسابات', accRent:'مصروف الإيجار', accSalary:'مصروف الرواتب', accCash:'الصندوق', accBank:'البنك', accPenalty:'الجزاءات', accAdvance:'سلف الموظفين', payPreview:'تجربة هذا الشهر',
+    advHint:'رصيد السلفة. يمكنك كتابة الرصيد الافتتاحي هنا. أضف السلف الجديدة من زر "سلفة" ليُنشأ لها قيد.', payAdd:'إضافة بند', payQuickBtn:'إضافة عدة بنود مرة واحدة', payQuickAdd:'أضف البنود',
+    payQuickDesc:'سطر لكل بند: "إيجار" أو "راتب"، ثم الاسم، ثم المبلغ. مثال: راتب أحمد علي 3000. تُضاف بالدفع من الصندوق وشهريًا يوم 1، ويمكنك تعديلها لاحقًا.',
+    pType:'النوع', pName:'الاسم', pAmount:'المبلغ', pFrom:'الدفع من', pRec:'التكرار', pDay:'يوم', 
+    pAdv:'رصيد السلفة', payUnpaidPrev:(p,n) => `شهر ${p}: بنود شهرية غير مسجّلة كمدفوعة: ${n}. اختر هذا الشهر من الأعلى إذا أردت دفعها.`,
+    skipN:n => `منتجات تحتاج إلى SKU صحيح: ${n}`, rent:'إيجار', salary:'راتب', cash:'صندوق', bank:'بنك', monthly:'شهري', manualRec:'يدوي',
+    dedNone:'دون خصم', dedPenalty:'جزاء', dedAdvance:'من السلفة', dedNote:'سبب', paid:'مدفوع', dueOn:d => `مستحق يوم ${d}`, manualOnly:'يدوي',
+    payNow:'ادفع', newAdv:'سلفة', stmt:'كشف', stmtTitle:n => `كشف سلف ${n}`, stmtBal:'المتبقي عليه', stmtOpen:'رصيد افتتاحي', stmtNone:'لا توجد حركات مسجّلة بعد. ستظهر هنا أي سلفة أو خصم أو تعديل في الرصيد.', stmtDate:'التاريخ', stmtKind:'الحركة', stmtAmt:'المبلغ', stmtAfter:'الرصيد بعدها', stmtAdv:'سلفة جديدة', stmtDed:'خصم من الراتب', stmtEdit:'تعديل يدوي', stmtGiven:'إجمالي السلف', stmtPaid:'إجمالي المخصوم', stmtMax:n => `الحد الأقصى للحركات المعروضة: ${n}.`, total:'الإجمالي', net:'الصافي', 
+    
+    advPrompt:n => `مبلغ السلفة الجديدة لـ ${n} (سيُنشأ قيد ويزيد رصيد السلفة):`, delRow:n => `حذف بند ${n}؟`,
+    quickAdded:n => `تمت الإضافة والحفظ. البنود: ${n}`, quickNone:'لا توجد سطور مفهومة. اكتب: إيجار/راتب + الاسم + المبلغ.',
+    savedOk:'تم الحفظ',
+    themeTitle:'المظهر', th_auto:'تلقائي', th_light:'نهاري', th_dark:'ليلي', okOf:(a,b) => `${a} من ${b} تعمل جيدًا`, allFine:'كل شيء يعمل جيدًا', needN:n => n === 1 ? 'برنامج واحد يحتاج إلى خطوة منك' : n === 2 ? 'برنامجان يحتاجان إلى خطوة منك' : `برامج تحتاج إلى خطوة منك: ${n}`, neverN:n => `لم تعمل بعد: ${n}`,
+    needTitle:'يحتاج إلى خطوة منك', okTitle:'يعمل جيدًا', restTitle:'باقي البرامج',
+    payOk:'تم الدفع والتسجيل', nextPay:n => `التالي: ${n}`, sendRcpt:'أرسل الإيصال', backList:'العودة إلى القائمة', qbEntry:'قيد QuickBooks', rcpt:(n,p,g,d,a) => `${n} - ${p}\nالمبلغ: ${g}${d ? `\nالخصم: ${d}` : ''}\nالصافي المدفوع: ${a}`,
+    grpConn:'الاتصال والبيانات', grpAcc:'حسابات QuickBooks', saved:'محفوظ', rejected:'يحتاج إلى تغيير', saveTest:'احفظ وجرّب الاتصال', testOk:x => `${x}: الاتصال يعمل`, testBad:(x,f) => `${x}: ${f}`, testingC:'تم الحفظ. جارٍ اختبار الاتصال... (نحو 20 ثانية)',
+    connBad:n => `مشكلة في الاتصال: ${n}`, openConn:'افتح الاتصالات', autoCheck:'افحص تلقائيًا كل يوم الساعة 8 صباحًا', oldRec:n => ` · مستلَمة قبل تاريخ البدء (دون Bill): ${n}`, metaChg:n => ` · ${n === 1 ? 'يوم' : n + ' أيام'} تغيّر مصروفها في ميتا (انظر السجل)`,
+    navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', today:'اليوم', yesterday:'أمس', am:'ص', pm:'م',
+    schedN:n => `المواعيد المفعّلة: ${n}`, startsOn:d => `تاريخ البدء ${d}`, logAll:'الكل', logProblems:n => `مشكلات · ${n}`,
+    payLeft:'المتبقي للدفع', payDone:(a,b) => `دُفع ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لا توجد بنود بعد. اضغط "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
+    payGross:'المبلغ', payNet:x => `الصافي من ${x}`, payDo:a => `ادفع ${a} وسجّل في QuickBooks`, payDoDry:'جرّب دون تسجيل', paidQb:id => `تم الدفع · قيد QuickBooks رقم ${id}`, advAfter:a => `السلفة المتبقية بعد الدفع: ${a}`, advNow:a => `رصيد السلفة: ${a}`,
+    edit:'تعديل', editTitle:'تعديل البند', needName:'اكتب الاسم', needAmount:'اكتب مبلغًا أكبر من صفر', unsavedEdit:'لم يُحفظ هذا التعديل بعد. هل تريد تركه؟', pDed1:'خصم المرة القادمة',
+    fixS:'أصلح', openS:'افتح', reviewS:'راجع', more:'خيارات', nextTitle:'التالي', tomorrow:'غدًا', retry:'أعد المحاولة', itemsN:n => n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? `${n} بنود` : `${n} بندًا`,
     payOf:p => `رواتب وإيجارات ${p}`, payDueNow:'رواتب وإيجارات مستحقة', sinceD:d => `من ${d}`,
-    mLog:'التفاصيل في السجل', mDone:'بيخفيها لحد التشغيل الجاي', mForget:'بيخفيها حتى لو اتكررت، لحد ما تتغير أو تتحل',
-    dueBtn:n => `ادفع المستحق مرة واحدة (${n})`, dueTitle:'ادفع المستحق مرة واحدة', dueDo:(n,a) => `ادفع ${n === 1 ? 'بند واحد' : n === 2 ? 'بندين' : n <= 10 ? n + ' بنود' : n + ' بند'} (${a}) وسجّل`, dueDry:'جرّب من غير تسجيل', dueNone:'اختار بند واحد على الأقل',
-    dueHint:'شيل العلامة من أي بند مش عايز تدفعه دلوقتي.', dueLive:d => `الدفع الفعلي بيبدأ من تاريخ البدء ${d}.`, dueRun:(a,b) => `بيدفع ${a} من ${b}...`, dueKeep:'لو قفلت النافذة، الدفع هيكمل.', dueStop:'وقّف بعد البند ده',
-    dueAll:n => n === 1 ? 'اتدفع واتسجل' : 'اتدفعوا واتسجلوا كلهم', dueSome:(a,b) => `اتدفع ${a} من ${b}`, dueDryDone:'تجربة: مفيش حاجة اتسجلت', dueSkip:'متدفعش', dueAlready:id => `متسجل قبل كده · قيد ${id}`, dueLost:'الرد ضاع ومش مؤكد اتسجل ولا لأ. دوس تحديث وشوف حالته قبل ما تدفعه تاني.', dueRest:'كمّل الباقي', dueTotal:'اللي اتدفع',
-    alexIn:'هيدخل الصندوق', alexInDone:'دخل الصندوق', alexOrders:'أوردرات الدفعة', alexStop:'محتاجة تصليح', alexNoBatch:'مفيش دفعة جاهزة', alexDo:a => `رحّل ${a} للصندوق`, alexTry:'جرّب', alexC:x => `تحصيل ${x}`, alexS:x => `شحن المندوب ${x}`, ordersN:n => n === 1 ? 'أوردر واحد' : n === 2 ? 'أوردرين' : n <= 10 ? `${n} أوردرات` : `${n} أوردر`, entryN:q => `قيد ${q}`,
-    setQ:'دوّر على إعداد: توكن، بنك، بوسطة', setNone:'مفيش إعداد بالاسم ده.', setConnT:'الاتصالات والحسابات', toolsT:'أدوات', dryHow:'يعني إيه وضع التجربة؟', dryOnS:'تجربة: مش بيكتب في QuickBooks', setOk:'كله محفوظ', setMiss:n => n === 1 ? 'ناقص إعداد واحد' : n === 2 ? 'ناقص إعدادين' : `ناقص ${n} إعدادات`, setBad:k => `${k}: محتاج تغيير`,
-    dockPh:'اختار من القايمة والتفاصيل هتظهر هنا.',
-    fxMissing:k => `فيه إعداد ناقص: ${k}`, fxToken:x => `توكن ${x} انتهى أو مرفوض. حط توكن جديد.`, fxQbo:'الربط مع QuickBooks وقف. لازم تجيب رمز ربط جديد وتحطه في QBO_REFRESH_TOKEN.', fxShopify:'شوبيفاي رفض الاتصال. راجع CLIENT_ID و CLIENT_SECRET.',
-    fxSku:k => `أصناف مش موجودة في QuickBooks: ${k}. زامن المنتجات الأول، وبعدها شغّل أوامر الشراء.`, fxCost:k => `أصناف من غير تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك وشغّل أوامر الشراء تاني.`, fxLate:x => `الموعد متشتغلش من ${x}. شغّله دلوقتي، واقفل الموعد وافتحه تاني.`, fxStopped:'السكريبت طوّل وجوجل وقفه قبل ما يخلص. شغّله تاني عشان يكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
-    moreTools:'شرح وأدوات أكتر', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
-    writesQb:'الزرار ده بيكتب في QuickBooks',
-    tm:'QuickBooks علامة تجارية مملوكة لـ Intuit Inc. التطبيق ده أداة داخلية لـ PetFriend ومش تابع لـ Intuit.', pw:'كلمة السر', signIn:'دخول', signOut:'خروج',
+    mLog:'التفاصيل في السجل', mDone:'يُخفى حتى التشغيل القادم', mForget:'يُخفى حتى لو تكرر، إلى أن يتغير أو يُحل',
+    dueBtn:n => `ادفع المستحق مرة واحدة (${n})`, dueTitle:'ادفع المستحق مرة واحدة', dueDo:(n,a) => `ادفع ${n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? n + ' بنود' : n + ' بند'} (${a}) وسجّل`, dueDry:'جرّب دون تسجيل', dueNone:'اختر بندًا واحدًا على الأقل',
+    dueHint:'أزل العلامة عن أي بند لا تريد دفعه الآن.', dueLive:d => `يبدأ الدفع الفعلي من تاريخ البدء ${d}.`, dueRun:(a,b) => `جارٍ دفع ${a} من ${b}...`, dueKeep:'إذا أغلقت النافذة، فسيستمر الدفع.', dueStop:'توقف بعد هذا البند',
+    dueAll:n => n === 1 ? 'تم الدفع والتسجيل' : 'تم دفع كل البنود وتسجيلها', dueSome:(a,b) => `دُفع ${a} من ${b}`, dueDryDone:'تجربة: لم يُسجَّل شيء', dueSkip:'لم يُدفع', dueAlready:id => `مسجّل من قبل · قيد ${id}`, dueLost:'انقطع الرد ولم يتأكد التسجيل. اضغط تحديث وتحقق من حالته قبل أن تدفعه مرة أخرى.', dueRest:'أكمل الباقي', dueTotal:'ما تم دفعه',
+    alexIn:'سيدخل الصندوق', alexInDone:'دخل الصندوق', alexOrders:'طلبات الدفعة', alexStop:'تحتاج إلى تصحيح', alexNoBatch:'لا توجد دفعة جاهزة', alexDo:a => `رحّل ${a} إلى الصندوق`, alexTry:'جرّب', alexC:x => `تحصيل ${x}`, alexS:x => `شحن المندوب ${x}`, ordersN:n => n === 1 ? 'طلب واحد' : n === 2 ? 'طلبان' : n <= 10 ? `${n} طلبات` : `${n} طلبًا`, entryN:q => `قيد ${q}`,
+    setQ:'ابحث عن إعداد: رمز، بنك، بوسطة', setNone:'لا يوجد إعداد بهذا الاسم.', setConnT:'الاتصالات والحسابات', toolsT:'أدوات', dryHow:'ما معنى وضع التجربة؟', dryOnS:'تجربة: لا يكتب في QuickBooks', setOk:'كل شيء محفوظ', setMiss:n => n === 1 ? 'ينقص إعداد واحد' : n === 2 ? 'ينقص إعدادان' : `الإعدادات الناقصة: ${n}`, setBad:k => `${k}: يحتاج إلى تغيير`,
+    dockPh:'اختر من القائمة لتظهر التفاصيل هنا.',
+    fxMissing:k => `يوجد إعداد ناقص: ${k}`, fxToken:x => `انتهى رمز الوصول إلى ${x} أو رُفض. أدخل رمزًا جديدًا.`, fxQbo:'توقف الربط مع QuickBooks. احصل على رمز ربط جديد وضعه في QBO_REFRESH_TOKEN.', fxShopify:'رفض شوبيفاي الاتصال. راجع CLIENT_ID و CLIENT_SECRET.',
+    fxSku:k => `أصناف غير موجودة في QuickBooks: ${k}. زامن المنتجات أولًا، ثم شغّل أوامر الشراء.`, fxCost:k => `أصناف دون تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك ثم شغّل أوامر الشراء مرة أخرى.`, fxLate:x => `لم يعمل الموعد منذ ${x}. شغّله الآن، ثم أوقف الموعد وفعّله من جديد.`, fxStopped:'استغرق البرنامج وقتًا طويلًا فأوقفته جوجل قبل أن ينتهي. شغّله مرة أخرى ليُكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
+    moreTools:'شرح وأدوات إضافية', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
+    writesQb:'هذا الزر يكتب في QuickBooks',
+    tm:'QuickBooks علامة تجارية مملوكة لـ Intuit Inc. هذا التطبيق أداة داخلية لـ PetFriend ولا يتبع Intuit.', pw:'كلمة السر', signIn:'دخول', signOut:'خروج',
     tabHome:'الرئيسية', tabConn:'الاتصالات', tabLogs:'السجل', tabSettings:'الإعدادات', tabAccount:'الحساب',
-    ok:'تم', warn:'تحذير', error:'خطأ', running:'شغال', stopped:'اتوقف', late:'متشتغلش', none:'لم يُشغّل بعد',
+    ok:'تم', warn:'تحذير', error:'خطأ', running:'يعمل', stopped:'توقف', late:'لم يعمل', none:'لم يعمل بعد',
     manual:'يدوي', schedule:'مجدول', webhook:'ويب هوك',
-    notSet:'مش متحدد',
-    alertDone:'تم', alertForget:'متظهرهاش تاني', alertHid:'اتخفت', allOk:'كله تمام، مفيش حاجة محتاجة انتباهك.', hiddenN:n => `متخفي: ${n}`, showHidden:'إظهار', agoNow:'دلوقتي', agoMin:n => `من ${n} دقيقة`, agoHour:n => `من ${n} ساعة`, agoDay:n => `من ${n} يوم`, noAuto:'التشغيل يدوي بس',
+    notSet:'غير محدد',
+    alertDone:'تم', alertForget:'لا تُظهره مرة أخرى', alertHid:'تم الإخفاء', allOk:'كل شيء على ما يرام، ولا يوجد ما يحتاج إلى انتباهك.', hiddenN:n => `المخفية: ${n}`, showHidden:'إظهار', agoNow:'الآن', agoMin:n => `منذ ${n} د`, agoHour:n => `منذ ${n} س`, agoDay:n => `منذ ${n} ي`, noAuto:'التشغيل يدوي فقط',
     dry:'وضع تجربة', everyMin:n => `كل ${n} دقيقة`,
-    dryTitle:'وضع التجربة', dryDesc:'المفتاح شغال = السكريبت مش بيكتب في QuickBooks، لا من الزرار ولا من الموعد. مقفول = ترحيل فعلي. التغيير بيتحفظ على طول. زرار "جرّب" بيعرض اللي هيترحّل من غير ما يكتب حاجة، مهما كان المفتاح.', dryTry:'جرّب', live:'ترحيل فعلي', dryOffDone:'وضع التجربة اتقفل: الترحيل بقى فعلي', dryOnDone:'وضع التجربة اشتغل', log:'السجل',
-    hookTitle:'رابط الويب هوك', hookHint:'انسخه وحطه في لوحة بوسطة.', copy:'نسخ', hookMissing:'اكتب BOSTA_WEBHOOK_TOKEN واحفظ عشان الرابط يظهر', othersTitle:'مواعيد أخرى في المشروع',
-    othersDesc:'مواعيد اتعملت من المحرر مباشرة ومش بتتسجل في السجل. امسحها لو مكررة مع المواعيد اللي فوق.', del:'حذف', delTrig:'حذف الموعد ده؟',
-    saving:'جاري الحفظ...', schedOn:'تم تفعيل الموعد', schedOff:'تم إيقاف الموعد', deleted:'تم الحذف',
-    busy:'فيه تشغيل شغال دلوقتي، استنى لما يخلص', postConfirm:x => `الزرار ده هيرحّل في QBO فعلاً:\n${x}\n\nمتأكد؟`, confirm:x => `تأكيد: ${x}؟`,
-    runningToast:x => `جاري التشغيل: ${x} ... (ممكن ياخد لحد 6 دقايق، متقفلش الصفحة)`, secs:'ث',
-    tooLong:'التشغيل طوّل وجوجل وقفه عند 6 دقايق. شوف السجل، ولو المزامنة وقفت في النص دوس الزرار تاني.',
-    dryOffConfirm:'إيقاف وضع التجربة يعني القيود هتترحل فعلاً لـ QBO. متأكد؟', done:'تم', copied:'تم النسخ', copyManual:'انسخه يدوي',
-    expired:'انتهت الجلسة، ادخل تاني',
-    connFail:u => `تعذّر الاتصال بالسكريبت. افتح ${u}?ping=1 في نافذة تصفح خفي: لازم يظهر {"ok":true,"ui":true}. لو طلب تسجيل دخول جوجل يبقى الـ Deployment مش "Anyone".`,
-    badReply:c => `رد غير متوقع من السكريبت (HTTP ${c})`,
-    allScripts:'كل السكريبتات', refresh:'تحديث', openSheet:'فتح شيت السجل', loading:'جاري التحميل...', noRuns:'لا يوجد سجل بعد.',
-    close:'إغلاق', noLog:'(لا يوجد لوج)', dlgOk:'تأكيد', dlgNo:'إلغاء', dlgConfirm:'تأكيد', dlgDelete:'حذف', dlgPost:'ترحيل في كويك بوكس', dlgPostOk:'رحّل', dlgUnsaved:'تغييرات مش محفوظة', dlgLeave:'اخرج من غير حفظ', dlgSave:'حفظ الإعدادات', dlgSaveOk:'احفظ', dlgDry:'إيقاف وضع التجربة', dlgDryOk:'أيوه، شغّل فعلي',
-    saveChanges:'حفظ التغييرات', unsavedN:n => `${n} تغيير مش محفوظ`, unsavedLeave:n => `عندك ${n} تغيير مش محفوظ في الإعدادات. تسيبهم؟`,
-    search:'دوّر في السجل...', noMatch:'مفيش نتايج مطابقة.', shownOf:(a,b) => `${a} من ${b}`, loadAccounts:'تحميل حسابات QBO', testConn:'اختبار الاتصال', testing:'جاري الاختبار...',
+    dryTitle:'وضع التجربة', dryDesc:'المفتاح مفعّل = لا يكتب البرنامج في QuickBooks، لا من الزر ولا من الموعد. المفتاح متوقف = ترحيل فعلي. يُحفظ التغيير فورًا. زر "جرّب" يعرض ما سيُرحَّل دون أن يكتب شيئًا، أيًا كان وضع المفتاح.', dryTry:'جرّب', live:'ترحيل فعلي', dryOffDone:'أُوقف وضع التجربة: أصبح الترحيل فعليًا', dryOnDone:'فُعّل وضع التجربة', log:'السجل',
+    hookTitle:'رابط الويب هوك', hookHint:'انسخه وضعه في لوحة بوسطة.', copy:'نسخ', hookMissing:'اكتب BOSTA_WEBHOOK_TOKEN واحفظ ليظهر الرابط', othersTitle:'مواعيد أخرى في المشروع',
+    othersDesc:'مواعيد أُنشئت من المحرر مباشرة ولا تُسجَّل في السجل. احذفها إذا كانت مكررة مع المواعيد أعلاه.', del:'حذف', delTrig:'هل تريد حذف هذا الموعد؟',
+    saving:'جارٍ الحفظ...', schedOn:'تم تفعيل الموعد', schedOff:'تم إيقاف الموعد', deleted:'تم الحذف',
+    busy:'هناك تشغيل جارٍ الآن، انتظر حتى ينتهي', postConfirm:x => `هذا الزر سيرحّل في QBO فعليًا:\n${x}\n\nهل تؤكد؟`, confirm:x => `تأكيد: ${x}؟`,
+    runningToast:x => `جارٍ التشغيل: ${x} ... (قد يستغرق حتى 6 دقائق، لا تغلق الصفحة)`, secs:'ث',
+    tooLong:'استغرق التشغيل وقتًا طويلًا فأوقفته جوجل عند 6 دقائق. راجع السجل، وإذا توقفت المزامنة قبل أن تكتمل فاضغط الزر مرة أخرى.',
+    dryOffConfirm:'إيقاف وضع التجربة يعني أن القيود ستُرحَّل فعليًا إلى QBO. هل تؤكد؟', done:'تم', copied:'تم النسخ', copyManual:'انسخه يدويًا',
+    expired:'انتهت الجلسة، سجّل الدخول مرة أخرى',
+    connFail:u => `تعذّر الاتصال بالبرنامج. افتح ${u}?ping=1 في نافذة تصفح خفي: يجب أن يظهر {"ok":true,"ui":true}. إذا طُلب تسجيل دخول جوجل، فإعداد الـ Deployment ليس "Anyone".`,
+    badReply:c => `رد غير متوقع من البرنامج (HTTP ${c})`,
+    allScripts:'كل البرامج', refresh:'تحديث', openSheet:'فتح جدول السجل', loading:'جارٍ التحميل...', noRuns:'لا يوجد سجل بعد.',
+    close:'إغلاق', noLog:'(لا توجد تفاصيل)', dlgOk:'تأكيد', dlgNo:'إلغاء', dlgConfirm:'تأكيد', dlgDelete:'حذف', dlgPost:'ترحيل في كويك بوكس', dlgPostOk:'رحّل', dlgUnsaved:'تغييرات غير محفوظة', dlgLeave:'الخروج دون حفظ', dlgSave:'حفظ الإعدادات', dlgSaveOk:'احفظ', dlgDry:'إيقاف وضع التجربة', dlgDryOk:'نعم، فعّل الترحيل',
+    saveChanges:'حفظ التغييرات', unsavedN:n => `تغييرات غير محفوظة: ${n}`, unsavedLeave:n => `لديك تغييرات غير محفوظة في الإعدادات (${n}). هل تريد تركها؟`,
+    search:'ابحث في السجل...', noMatch:'لا توجد نتائج مطابقة.', shownOf:(a,b) => `${a} من ${b}`, loadAccounts:'تحميل حسابات QBO', testConn:'اختبار الاتصال', testing:'جارٍ الاختبار...',
     secretSet:'•••••• محفوظ — اكتب لتغييره', secretUnset:'غير مضبوط',
     notInQbo:'غير موجود في QBO: ', empty:'فارغ', othersProps:'خصائص أخرى', noneItems:'لا يوجد', value:'القيمة', add:'إضافة',
-    stateNote:n => `بيانات الحالة الداخلية (اللي اترحّل قبل كده): ${n} مفتاح. مش بتظهر هنا عشان ما تتعدلش بالغلط.`,
-    noChanges:'مفيش تغييرات', saveConfirm:(n,k) => `حفظ ${n} تغيير؟\n${k}`, savedN:n => `تم حفظ ${n}`, added:'تمت الإضافة', delConfirm:k => `حذف ${k}؟`,
-    loadingAcc:'جاري تحميل الحسابات من QBO...', accountsN:n => `${n} حساب`,
-    cleanTitle:'مسح الخصائص غير المطلوبة', cleanDesc:'بيمسح أي خاصية مش مستخدمة في الإعدادات اللي فوق (زي بقايا المشاريع القديمة). اللي اترحّل قبل كده وكلمة السر والسجل مش بيتمسحوا.',
-    cleanBtn:'عرض ومسح الخصائص غير المطلوبة', checking:'جاري الفحص...', noUnused:'مفيش خصائص غير مطلوبة.', unused:n => `غير مطلوبة (${n}): `,
-    cleanConfirm:(n,k) => `مسح ${n} خاصية؟\n\n${k}`, cleaned:n => `اتمسح ${n}: `,
-    impTitle:'استيراد الإعدادات من المشاريع القديمة', impDesc:'الصق ناتج exportAllProps (JSON) أو رابط ملف Drive اللي طلع منه.', impOver:'استبدال القيم الموجودة', impBtn:'استيراد',
-    impConfirmOver:'استيراد مع استبدال القيم الموجودة؟', impConfirm:'استيراد (القيم الموجودة هتفضل زي ما هي)؟',
-    impAdded:n => `تمت إضافة ${n}`, impReplaced:' · اتستبدل: ', impSkipped:'متخطّى لأنه موجود بقيمة مختلفة: ',
-    pwTitle:'تغيير كلمة السر', pwOld:'كلمة السر الحالية', pwNew:'كلمة السر الجديدة (12 حرف على الأقل)', pwNew2:'تأكيد كلمة السر الجديدة', save:'حفظ',
-    pwNote:'12 حرف على الأقل. بعد التغيير هيتعمل خروج من كل الأجهزة.', secTitle:'الأمان', secLastOk:'آخر دخول ناجح', secFails:'محاولات دخول غلط (آخر 24 ساعة)', secHooks:'طلبات ويب هوك مرفوضة (آخر 24 ساعة)', secIdle:'لو سبت التطبيق 30 دقيقة من غير استخدام، هيعمل خروج لوحده.', secWarn:'فيه محاولات دخول غلط. لو مش انت، غيّر كلمة السر.', pwLen:'كلمة السر لازم تكون 12 حرف على الأقل', idleOut:'اتعمل خروج تلقائي بعد 30 دقيقة من غير استخدام.', pwMismatch:'التأكيد مش مطابق', pwDone:'تم تغيير كلمة السر، ادخل بالجديدة'
+    stateNote:n => `بيانات الحالة الداخلية (ما رُحّل من قبل). عدد المفاتيح: ${n}. لا تظهر هنا حتى لا تُعدَّل بالخطأ.`,
+    noChanges:'لا توجد تغييرات', saveConfirm:(n,k) => `حفظ التغييرات (${n})؟\n${k}`, savedN:n => `تم حفظ ${n}`, added:'تمت الإضافة', delConfirm:k => `حذف ${k}؟`,
+    loadingAcc:'جارٍ تحميل الحسابات من QBO...', accountsN:n => `عدد الحسابات: ${n}`,
+    cleanTitle:'مسح الخصائص غير المطلوبة', cleanDesc:'يحذف أي خاصية غير مستخدمة في الإعدادات أعلاه (مثل بقايا المشاريع القديمة). لا يُحذف ما رُحّل من قبل ولا كلمة السر ولا السجل.',
+    cleanBtn:'عرض ومسح الخصائص غير المطلوبة', checking:'جارٍ الفحص...', noUnused:'لا توجد خصائص غير مطلوبة.', unused:n => `غير مطلوبة (${n}): `,
+    cleanConfirm:(n,k) => `حذف الخصائص (${n})؟\n\n${k}`, cleaned:n => `تم حذف ${n}: `,
+    impTitle:'استيراد الإعدادات من المشاريع القديمة', impDesc:'الصق ناتج exportAllProps (JSON) أو رابط ملف Drive الناتج عنه.', impOver:'استبدال القيم الموجودة', impBtn:'استيراد',
+    impConfirmOver:'استيراد مع استبدال القيم الموجودة؟', impConfirm:'استيراد (ستبقى القيم الموجودة كما هي)؟',
+    impAdded:n => `تمت إضافة ${n}`, impReplaced:' · تم استبدال: ', impSkipped:'تم تخطيه لأنه موجود بقيمة مختلفة: ',
+    pwTitle:'تغيير كلمة السر', pwOld:'كلمة السر الحالية', pwNew:'كلمة السر الجديدة (12 حرفًا على الأقل)', pwNew2:'تأكيد كلمة السر الجديدة', save:'حفظ',
+    pwNote:'12 حرفًا على الأقل. بعد التغيير سيُسجَّل الخروج من كل الأجهزة.', secTitle:'الأمان', secLastOk:'آخر دخول ناجح', secFails:'محاولات دخول خاطئة (آخر 24 ساعة)', secHooks:'طلبات ويب هوك مرفوضة (آخر 24 ساعة)', secIdle:'إذا تركت التطبيق 30 دقيقة دون استخدام، فسيُسجَّل خروجك تلقائيًا.', secWarn:'توجد محاولات دخول خاطئة. إذا لم تكن أنت، فغيّر كلمة السر.', pwLen:'يجب أن تتكون كلمة السر من 12 حرفًا على الأقل', idleOut:'سُجّل خروجك تلقائيًا بعد 30 دقيقة دون استخدام.', pwMismatch:'التأكيد غير مطابق', pwDone:'تم تغيير كلمة السر، سجّل الدخول بالجديدة'
   },
   en: {
     tabCash:'Cash box', tabSup:'Suppliers', accReview:'Review accounts', accReviewD:'The account behind each setting in the connected company. If a name isn’t the one you meant, press it and change it.', accGone:id => `ID ${id} isn’t in this company`, accEmpty:'Not set', acc_missing:'Missing', acc_type:'Wrong type', acc_empty:'Empty', acc_ok:'Found',
     cashBal:'Cash box balance in QuickBooks', cashLast:(d,x) => `Last count ${d} · ${x}`, cashNever:'Not counted yet', noDiff:'Matches', short:a => `Short ${a}`, over:a => `Over ${a}`, cashNeg:'The balance is negative, which a real cash box can’t be. Money probably came in without being recorded.',
-    exp:'Expense', partner:'Partner', count:'Count cash', payOne:'Pay supplier', moves:'Latest movements', movesNone:'No movements yet. Start with your first expense.', movesHint:n => `Shows the last ${n} movements recorded on this screen.`, setupT:'Categories and partners', counts:'Count history',
-    cashEarly:d => `Real posting starts on the go-live date, ${d}.`, expQ:'What was it for?', noAccH:'This category needs a QuickBooks account. Open “Categories and partners” and pick one.', noPartner:'Add the partners first and pick an account for each.', openSetup:'Open categories and partners', mDay:'Date', mNote:'Note (optional)',
-    pOut:'Withdrew', pIn:'Deposited', outF:'Taken from', inF:'Paid into', saveMove:(a,x) => `Record ${a} ${x}`, moveOver:b => `The books show only ${b} in the cash box. Recording this makes the balance negative.`, movedOk:id => `Recorded · entry ${id}`, movedDry:'Dry run: nothing recorded', kOut:'Withdrawal', kIn:'Deposit',
-    cntQ:'How much did you count?', cntBook:'Balance in the books', cntDiff:'Difference', cntMine:'You counted', cntSave:'Save count', cntOk:'The cash box matches', cntTip:'Check first: is an expense missing? If you record one, count again. If you can’t find the cause, post the difference.', cntPost:a => `Post ${a} to cash over/short`, cntNoAcc:'To post the difference, pick the “Cash over/short” account in Settings.', cntDone:id => `Difference posted · entry ${id}`, cntHint:'The count itself writes nothing to QuickBooks.',
-    stCats:'Expense categories', stParts:'Partners', stName:'Name', stAcc:'Account', stAddC:'Add category', stAddP:'Add partner', stHint:'Clear a name to remove its line. Entries already in QuickBooks don’t change.', stPartH:'Partner account: for withdrawals from their share, pick a drawings or current account (Equity). For a loan they will repay, pick a loan account. Ask your accountant if unsure.', pickAcc:'Pick an account',
-    supOwe:'You owe suppliers', supN:n => `${n} supplier${n === 1 ? '' : 's'}`, supNone:'No open supplier balances.', supPaid:'Latest payments', supOld:d => `oldest bill ${d}`, billsN:n => `${n} bill${n === 1 ? '' : 's'}`, supBills:'Open bills', billNo:n => `Bill ${n}`, billOf:a => `of ${a}`,
-    supOther:a => `${a} more of this balance isn’t on bills (an opening balance, for example). Pay that part in QuickBooks itself.`, supCredit:a => `You have ${a} in credit with this supplier (a return or prepayment). Check it in QuickBooks before paying every bill.`, supPay:a => `Record payment of ${a}`, supAmt:'How much are you paying?', supMax:a => `More than the open bills (${a})`, supClose:(n,l) => (n ? `Closes ${n} bill${n === 1 ? '' : 's'}` : 'Closes no bills') + (l ? `, leaving ${l}.` : '.'), supHint:'Pays the oldest first. This only records the payment; the app moves no money.', supDoneB:'Supplier payment',
-    bkTitle:'Backups', bkDesc:'Every Friday a copy of payroll, advances, cash box setup, posted markers and settings is saved to a private sheet of yours, without secret keys.', bkNow:'Back up now', bkOpen:'Open sheet ↗', bkNone:'No backups yet.', bkBack:'Restore', bkItems:n => `${n} items`, bkSame:'This backup matches what you have now, so there is nothing to restore.', bkAsk:n => `Restore ${n}`, bkSafe:'The current state is backed up first.', bkPay:'Payroll lines:', bkIn:(n,a) => `${n}: comes back (${a})`, bkCh:(n,a,b) => `${n}: amount ${a[0]} → ${a[1]}, advance ${b[0]} → ${b[1]}`, bkGone:n => `${n}: is removed`, bkCash:'Expense categories and partners go back to the backup.', bkMarks:'Old posted markers are added to the current ones; none are removed.', bkSet:k => `Empty settings to fill: ${k}`, bkCare:'Advances and deductions recorded after this backup won’t be in the balances. Check them after restoring.', bkDone:n => `Restored ${n} items`,
+    count:'Count cash', counts:'Count history',
+    cashEarly:d => `Real posting starts on the go-live date, ${d}.`, 
+    movedOk:id => `Recorded · entry ${id}`, movedDry:'Dry run: nothing recorded', 
+    countsNone:'No counts yet. Count the box at the end of the day.', cntQ:'How much did you count?', cntBook:'Balance in the books', cntDiff:'Difference', cntMine:'You counted', cntSave:'Save count', cntOk:'The cash box matches', cntTip:'Check first: is an expense missing? If so, record it in QuickBooks and count again. If you can’t find the cause, post the difference.', cntPost:a => `Post ${a} to cash over/short`, cntNoAcc:'To post the difference, pick the “Cash over/short” account in Settings.', cntDone:id => `Difference posted · entry ${id}`, cntHint:'The count itself writes nothing to QuickBooks.',
+    
+    supOwe:'You owe suppliers', supN:n => `${n} supplier${n === 1 ? '' : 's'}`, supNone:'No open supplier balances.', supOld:d => `oldest bill ${d}`, billsN:n => `${n} bill${n === 1 ? '' : 's'}`, supBills:'Open bills', billNo:n => `Bill ${n}`, billOf:a => `of ${a}`,
+    supOther:a => `${a} more of this balance isn’t on bills (an opening balance, for example). Pay that part in QuickBooks itself.`, supCredit:a => `You have ${a} in credit with this supplier (a return or prepayment). Check it in QuickBooks before paying.`, supOwe1:'You owe', supHint:'View only. Record payments in QuickBooks.', 
+    bkTitle:'Backups', bkDesc:'Every Friday a copy of payroll, advances, cash counts, posted markers and settings is saved to a private sheet of yours, without secret keys.', bkNow:'Back up now', bkOpen:'Open sheet ↗', bkNone:'No backups yet.', bkBack:'Restore', bkItems:n => `${n} items`, bkSame:'This backup matches what you have now, so there is nothing to restore.', bkAsk:n => `Restore ${n}`, bkSafe:'The current state is backed up first.', bkPay:'Payroll lines:', bkIn:(n,a) => `${n}: comes back (${a})`, bkCh:(n,a,b) => `${n}: amount ${a[0]} → ${a[1]}, advance ${b[0]} → ${b[1]}`, bkGone:n => `${n}: is removed`, bkMarks:'Old posted markers are added to the current ones; none are removed.', bkSet:k => `Empty settings to fill: ${k}`, bkCare:'Advances and deductions recorded after this backup won’t be in the balances. Check them after restoring.', bkDone:n => `Restored ${n} items`,
     healthTitle:'Connection health', healthRun:'Check now', healthNever:'Not checked yet. Press “Check now” (it posts nothing).',
     healthChecking:'Checking… (about 20 seconds)', healthAt:x => `Last checked: ${x}`, hOk:'Working', hWarn:'Needs attention', hErr:'Not working',
     tabPayroll:'Payroll & rent', tabAlex:'Alex cash box', alexPost:'Post batch to cash box', alexPreview:'Preview batch', alexOpenSheet:'Open sheet ↗',
@@ -691,7 +688,7 @@ const I18N = {
     accTitle:'QuickBooks accounts for payroll & rent', accDesc:'The ID of each account in QuickBooks. If the connection works, press “Load QBO accounts” and pick by name.',
     accSave:'Save accounts', accRent:'Rent expense', accSalary:'Salaries expense', accCash:'Cash box', accBank:'Bank', accPenalty:'Penalties', accAdvance:'Employee advances', payPreview:'Preview this month',
     advHint:'Advance balance. You can enter the opening balance here. Record new advances with the Advance button so a journal is posted.', payAdd:'Add line', payQuickBtn:'Add several lines', payQuickAdd:'Add lines',
-    payQuickDesc:'One line each: "rent" or "salary" (or ايجار / راتب), then the name, then the amount. Example: salary Ahmed Ali 3000. They’re added as cash, monthly on day 1; edit them after.',
+    payQuickDesc:'One line each: "rent" or "salary" (or إيجار / راتب), then the name, then the amount. Example: salary Ahmed Ali 3000. They’re added as cash, monthly on day 1; edit them after.',
     pType:'Type', pName:'Name', pAmount:'Amount', pFrom:'Paid from', pRec:'Repeat', pDay:'Day', 
     pAdv:'Advance balance', payUnpaidPrev:(p,n) => `${p}: ${n} monthly line${n===1?' isn’t':'s aren’t'} recorded as paid. Pick that month above to pay ${n===1?'it':'them'}.`,
     skipN:n => `${n} need a valid SKU`, rent:'Rent', salary:'Salary', cash:'Cash box', bank:'Bank', monthly:'Monthly', manualRec:'Manual',
@@ -770,12 +767,11 @@ function t(k, ...a){ const v = I18N[LANG][k]; return typeof v === 'function' ? v
 // أسماء قصيرة للسكريبتات في الواجهة (الاسم الكامل بيفضل في السيرفر)
 const SHORT = { po:['أوامر الشراء','Purchase orders'], gads:['إعلانات جوجل','Google Ads'], meta:['إعلانات ميتا','Meta Ads'], bosta:['تحويلات بوسطة','Bosta payouts'],
   kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'],
-  cash:['الخزنة اليومية','Cash box'], suppliers:['الموردين','Suppliers'], backup:['نسخة احتياطية','Backup'] };
+  cash:['الخزنة اليومية','Cash box'], suppliers:['الموردون','Suppliers'], backup:['نسخة احتياطية','Backup'] };
 const ICON = { po:'<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>', gads:'<path d="M3 10v4h4l9 5V5L7 10zM20 9v6"/>', bosta:'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
   kashier:'<path d="M2 6h20v13H2zM2 10h20M6 15h4"/>', products:'<path d="M20 11l-9-8H4v7l9 9zM8 7h.01"/>', alex:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', payroll:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
   rent:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', shared:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', check:'<path d="M5 13l5 5L20 7"/>',
-  cash:'<path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/>', suppliers:'<path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/>', backup:'<path d="M4 6c0-4 16-4 16 0s-16 4-16 0zM4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>',
-  up:'<path d="M12 19V5M6 11l6-6 6 6"/>', down:'<path d="M12 5v14M6 13l6 6 6-6"/>' };
+  cash:'<path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/>', suppliers:'<path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/>', backup:'<path d="M4 6c0-4 16-4 16 0s-16 4-16 0zM4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>', };
 ICON.meta = ICON.gads; ICON.others = ICON.shared;
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const tile = (k, cls) => `<span class="ic ${cls || ''}" aria-hidden="true">${ICON[k] ? svg(k) : esc(k)}</span>`;
@@ -824,16 +820,16 @@ function human(s){
   s = String(s == null ? '' : s).replace(/^.*?\b(INFO|WARNING|SEVERE): /, '').trim();
   const en = LANG === 'en', n = x => fmt(x);
   const posted = s.match(/^Posted (\d+)$/);
-  if (posted) return en ? `${posted[1]} posted` : `اترحّل ${posted[1]}`;
+  if (posted) return en ? `${posted[1]} posted` : `رُحّل ${posted[1]}`;
   if (s.charAt(0) !== '{') return s;
   let o; try{ o = JSON.parse(s); }catch(e){
     // الملخص بيتقص عند 300 حرف، فبنعد من النص نفسه
     if (/"results":\[/.test(s)){
       const k = re => (s.match(re) || []).length, dry = k(/"dry":true/g), err = k(/"error":/g), ok = k(/"qboId":/g);
       const p = [];
-      if (ok) p.push(en ? `${ok}+ posted` : `اترحّل ${ok}+`);
+      if (ok) p.push(en ? `${ok}+ posted` : `رُحّل ${ok}+`);
       if (dry) p.push(en ? `${dry}+ ready (dry run)` : `${dry}+ جاهز (تجربة)`);
-      if (err) p.push(en ? `${err}+ with a problem` : `${err}+ فيهم مشكلة`);
+      if (err) p.push(en ? `${err}+ with a problem` : `بها مشكلات: ${err}+`);
       return p.join(' · ') + (en ? ' — open for details' : ' — افتح للتفاصيل');
     }
     return s;
@@ -842,49 +838,49 @@ function human(s){
   if (Array.isArray(o.results)){
     const c = {dry:0, posted:0, err:0, skip:0};
     o.results.forEach(r => r.error ? c.err++ : r.skipped ? c.skip++ : r.dry ? c.dry++ : c.posted++);
-    if (!o.results.length) return en ? 'Nothing new to post.' : 'مفيش حاجة جديدة تترحّل.';
+    if (!o.results.length) return en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.';
     const p = [];
-    if (c.posted) p.push(en ? `${c.posted} posted` : `اترحّل ${c.posted}`);
-    if (c.dry) p.push(en ? `${c.dry} ready (dry run, nothing posted)` : `${c.dry} جاهز (تجربة، مفيش ترحيل)`);
-    if (c.skip) p.push(en ? `${c.skip} skipped` : `${c.skip} اتخطّى`);
-    if (c.err) p.push(en ? `${c.err} with a problem (see log)` : `${c.err} فيهم مشكلة (شوف السجل)`);
+    if (c.posted) p.push(en ? `${c.posted} posted` : `رُحّل ${c.posted}`);
+    if (c.dry) p.push(en ? `${c.dry} ready (dry run, nothing posted)` : `${c.dry} جاهز (تجربة، دون ترحيل)`);
+    if (c.skip) p.push(en ? `${c.skip} skipped` : `تم تخطي ${c.skip}`);
+    if (c.err) p.push(en ? `${c.err} with a problem (see log)` : `بها مشكلات: ${c.err} (راجع السجل)`);
     return p.join(' · ');
   }
   if (o.totals){
     const t2 = o.totals;
     return en ? `Total ${n(t2.net)} net · rent ${n(t2.rent)} · salaries ${n(t2.salaries)}` + (t2.deductions ? ` · deductions ${n(t2.deductions)}` : '') + ` · ${o.lines} lines`
-              : `الصافي ${n(t2.net)} · إيجارات ${n(t2.rent)} · رواتب ${n(t2.salaries)}` + (t2.deductions ? ` · خصومات ${n(t2.deductions)}` : '') + ` · ${o.lines} بند`;
+              : `الصافي ${n(t2.net)} · إيجارات ${n(t2.rent)} · رواتب ${n(t2.salaries)}` + (t2.deductions ? ` · خصومات ${n(t2.deductions)}` : '') + ` · البنود: ${o.lines}`;
   }
   if ('totalProcessed' in o){
     return (o.dryRun ? (en ? 'Dry run: ' : 'تجربة: ') : '') + (en
       ? `${o.created} new · ${o.updated} updated · ${o.noChanges} unchanged · ${o.failed} problems` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · stopped early, press again' : '')
-      : `${o.created} جديد · ${o.updated} اتحدّث · ${o.noChanges} من غير تغيير · ${o.failed} مشكلة` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · وقف قبل ما يخلص، دوس تاني' : ''));
+      : `${o.created} جديد · ${o.updated} مُحدَّث · ${o.noChanges} دون تغيير · ${o.failed} به مشكلة` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · توقف قبل أن يكتمل، اضغط مرة أخرى' : ''));
   }
   if (o.dryRun && ('ready' in o || 'pending' in o)){   // جوجل وميتا في التجربة
     const c = 'ready' in o ? o.ready : o.pending;
-    return !c ? (en ? 'Dry run: nothing new to post.' : 'تجربة: مفيش حاجة جديدة تترحّل.')
-      : en ? `Dry run: ${c} ready, total ${n(o.total)}. Nothing posted.` : `تجربة: ${c} جاهز بإجمالي ${n(o.total)}، ومفيش حاجة اترحّلت.`;
+    return !c ? (en ? 'Dry run: nothing new to post.' : 'تجربة: لا يوجد جديد للترحيل.')
+      : en ? `Dry run: ${c} ready, total ${n(o.total)}. Nothing posted.` : `تجربة: ${c} جاهز بإجمالي ${n(o.total)}، ولم يُرحَّل شيء.`;
   }
-  if ('beforeGoLive' in o && 'posted' in o) return (!o.posted ? (en ? 'Nothing new to post.' : 'مفيش حاجة جديدة تترحّل.') : en ? `${o.posted} days posted, total ${n(o.total)}` : `اترحّل ${o.posted} يوم بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '');
+  if ('beforeGoLive' in o && 'posted' in o) return (!o.posted ? (en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.') : en ? `${o.posted} days posted, total ${n(o.total)}` : `الأيام المُرحَّلة: ${o.posted} بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '');
   if (Array.isArray(o.processed) && o.dryRun){
     return en ? `Dry run: ${o.processed.length} bills ready` + (o.failed.length ? ` · ${o.failed.length} with a problem` : '') + '. Nothing posted.'
-              : `تجربة: ${o.processed.length} Bill جاهز` + (o.failed.length ? ` · ${o.failed.length} فيهم مشكلة` : '') + '، ومفيش حاجة اترحّلت.';
+              : `تجربة: ${o.processed.length} Bill جاهز` + (o.failed.length ? ` · بها مشكلات: ${o.failed.length}` : '') + '، ولم يُرحَّل شيء.';
   }
   if (Array.isArray(o.processed)){
     return (en ? `${o.processed.length} transfers billed` + (o.failed && o.failed.length ? ` · ${o.failed.length} failed` : '')
-              : `اتعمل ${o.processed.length} Bill` + (o.failed && o.failed.length ? ` · ${o.failed.length} فشل` : '')) + (o.oldReceived ? t('oldRec', o.oldReceived.length) : '');
+              : `تم إنشاء ${o.processed.length} Bill` + (o.failed && o.failed.length ? ` · ${o.failed.length} فشل` : '')) + (o.oldReceived ? t('oldRec', o.oldReceived.length) : '');
   }
-  if (o.beforeGoLive) return en ? `Before go-live (${o.beforeGoLive}): received transfers marked, no bills.` : `قبل تاريخ البدء (${o.beforeGoLive}): التحويلات اتعلّمت من غير Bills.`;
+  if (o.beforeGoLive) return en ? `Before go-live (${o.beforeGoLive}): received transfers marked, no bills.` : `قبل تاريخ البدء (${o.beforeGoLive}): عُلّمت التحويلات دون Bills.`;
   if ('orders' in o && 'net' in o && !o.qboId && !o.dry){
-    return (en ? `${o.orders} orders · total ${n(o.total)} − shipping ${n(o.shipping)} = ${n(o.net)} to cash box` : `${o.orders} أوردر · إجمالي ${n(o.total)} − شحن ${n(o.shipping)} = ${n(o.net)} للصندوق`)
-      + (o.alreadyPosted ? (en ? ' · already posted' : ' · اترحّلت قبل كده') : '');
+    return (en ? `${o.orders} orders · total ${n(o.total)} − shipping ${n(o.shipping)} = ${n(o.net)} to cash box` : `الطلبات: ${o.orders} · إجمالي ${n(o.total)} − شحن ${n(o.shipping)} = ${n(o.net)} للصندوق`)
+      + (o.alreadyPosted ? (en ? ' · already posted' : ' · رُحّلت من قبل') : '');
   }
-  if (o.qboId) return (en ? 'Posted to QuickBooks #' : 'اترحّل في QuickBooks رقم ') + o.qboId;
-  if (o.dry) return en ? 'Dry run: nothing posted.' : 'تجربة: مفيش ترحيل.';
-  if ('balance' in o) return (en ? `Cash box balance ${n(o.balance)}` : `رصيد الخزنة ${n(o.balance)}`) + (o.noAccount ? (en ? ` · ${o.noAccount} without an account` : ` · ${o.noAccount} من غير حساب`) : '');
-  if ('suppliers' in o) return en ? `${o.suppliers} suppliers · you owe ${n(o.total)}` : `${o.suppliers} مورد · عليك ${n(o.total)}`;
-  if (o.saved) return en ? `Backed up ${o.saved} items` : `اتحفظ ${o.saved} عنصر`;
-  if ('restored' in o) return en ? `Restored ${o.restored} items` : `رجع ${o.restored} عنصر`;
+  if (o.qboId) return (en ? 'Posted to QuickBooks #' : 'رُحّل في QuickBooks برقم ') + o.qboId;
+  if (o.dry) return en ? 'Dry run: nothing posted.' : 'تجربة: دون ترحيل.';
+  if ('balance' in o) return (en ? `Cash box balance ${n(o.balance)}` : `رصيد الخزنة ${n(o.balance)}`);
+  if ('suppliers' in o) return en ? `${o.suppliers} suppliers · you owe ${n(o.total)}` : `الموردون: ${o.suppliers} · المستحق ${n(o.total)}`;
+  if (o.saved) return en ? `Backed up ${o.saved} items` : `تم الحفظ. العناصر: ${o.saved}`;
+  if ('restored' in o) return en ? `Restored ${o.restored} items` : `تم الاسترجاع. العناصر: ${o.restored}`;
   if (o.ok === true) return en ? 'Done.' : 'تم.';
   return s;
 }
@@ -919,7 +915,7 @@ function actionLabel(jobId, fn){
   const j = STATE && STATE.jobs.find(x => x.id === jobId);
   const a = j && j.actions.find(x => x.fn === base);
   if (a) return pick(a, 'label');
-  const extra = { payrollPay: LANG === 'en' ? 'Pay' : 'دفع', payrollAdvance: LANG === 'en' ? 'Advance' : 'سلفة', cashMove: LANG === 'en' ? 'Cash box' : 'حركة خزنة', cashAdjust: LANG === 'en' ? 'Count difference' : 'فرق العدّ', supplierPay: LANG === 'en' ? 'Payment' : 'سداد', backupRestore: LANG === 'en' ? 'Restore' : 'استرجاع', handleBostaWebhook_: 'Webhook',
+  const extra = { payrollPay: LANG === 'en' ? 'Pay' : 'دفع', payrollAdvance: LANG === 'en' ? 'Advance' : 'سلفة', cashAdjust: LANG === 'en' ? 'Count difference' : 'فرق العدّ', backupRestore: LANG === 'en' ? 'Restore' : 'استرجاع', handleBostaWebhook_: 'Webhook',
     dailySync: LANG === 'en' ? 'Daily run' : 'تشغيل يومي', kashierPayoutDaily: LANG === 'en' ? 'Daily run' : 'تشغيل يومي' }[base];
   return extra ? extra + (fn.includes(':') ? ' · ' + fn.split(':').slice(1).join(':') : '') : fn;
 }
@@ -1147,9 +1143,9 @@ async function accSheet(){
   try{
     const L = await call('api_accountsCheck', TOKEN), order = { missing:0, type:1, empty:2, ok:3 }; $('toast').classList.add('hidden');
     const q = STATE && STATE.health && STATE.health.checks.find(c => c.id === 'qbo');
-    const act = a => a.key ? `goSettings('${a.job}','${esc(a.key)}')` : `openCashSetup()`;
+    const act = a => `goSettings('${a.job}','${esc(a.key)}')`;
     openModal(t('accReview'), '', '', `${q ? `<div dir="auto"><b>${esc(q.msg)}</b></div>` : ''}<div class="desc">${t('accReviewD')}</div><div class="list" id="accList">` +
-      L.sort((a, b) => order[a.status] - order[b.status]).map(a => `<button class="li" onclick="closeModal();${act(a)}"><span class="tx wrap"><b dir="auto">${esc(a.key ? keyLabel(a.key) : a.label)}</b><small dir="auto">${esc([SHORT[a.job] ? SHORT[a.job][LANG === 'en' ? 1 : 0] : '', a.name ? `${a.name} (${a.id})` : a.id ? t('accGone', a.id) : t('accEmpty')].filter(Boolean).join(' · '))}</small></span><span class="pill ${{missing:'error', type:'warn', empty:'none', ok:'ok'}[a.status]}">${t('acc_' + a.status)}</span></button>`).join('') + `</div>`);
+      L.sort((a, b) => order[a.status] - order[b.status]).map(a => `<button class="li" onclick="closeModal();${act(a)}"><span class="tx wrap"><b dir="auto">${esc(keyLabel(a.key))}</b><small dir="auto">${esc([SHORT[a.job] ? SHORT[a.job][LANG === 'en' ? 1 : 0] : '', a.name ? `${a.name} (${a.id})` : a.id ? t('accGone', a.id) : t('accEmpty')].filter(Boolean).join(' · '))}</small></span><span class="pill ${{missing:'error', type:'warn', empty:'none', ok:'ok'}[a.status]}">${t('acc_' + a.status)}</span></button>`).join('') + `</div>`);
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
 }
 async function runHealth(){
@@ -1309,62 +1305,62 @@ function propInput(p){
 }
 // شرح كل إعداد: بيعمل إيه وتجيبه منين
 const HELP = {
-  GO_LIVE_DATE:['أي حركة قبل التاريخ ده مش بتترحّل في أي سكريبت (yyyy-MM-dd).','Nothing dated before this is posted by any script (yyyy-MM-dd).'],
+  GO_LIVE_DATE:['لا تُرحَّل أي حركة قبل هذا التاريخ في أي برنامج (yyyy-MM-dd).','Nothing dated before this is posted by any script (yyyy-MM-dd).'],
   QBO_CLIENT_ID:['من تطبيقك في developer.intuit.com ← Keys & credentials (Production).','From your app at developer.intuit.com → Keys & credentials (Production).'],
-  QBO_CLIENT_SECRET:['من نفس المكان. لو غيّرته، لازم refresh token جديد كمان.','Same place. If you change it, you need a new refresh token too.'],
-  QBO_REFRESH_TOKEN:['من Intuit OAuth Playground بعد ما تربط الشركة. بيتجدد لوحده بعد كده.','From the Intuit OAuth Playground after connecting the company. It renews itself afterwards.'],
+  QBO_CLIENT_SECRET:['من المكان نفسه. إذا غيّرته، فستحتاج إلى refresh token جديد أيضًا.','Same place. If you change it, you need a new refresh token too.'],
+  QBO_REFRESH_TOKEN:['من Intuit OAuth Playground بعد ربط الشركة. يتجدد تلقائيًا بعد ذلك.','From the Intuit OAuth Playground after connecting the company. It renews itself afterwards.'],
   QBO_REALM_ID:['رقم الشركة في QuickBooks (Company ID).','The QuickBooks company ID (realm).'],
-  QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID:['حساب الأموال غير المودعة: تحصيلات بوسطة وكاشير بتتقفل منه.','Undeposited Funds account: Bosta and Kashier collections clear from it.'],
-  SHOP:['دومين المتجر، مثلاً petsfriend-5972.myshopify.com.','Store domain, e.g. petsfriend-5972.myshopify.com.'],
-  CLIENT_ID:['Client ID بتاع تطبيق شوبيفاي (Dev Dashboard ← Settings).','The Shopify app’s Client ID (Dev Dashboard → Settings).'],
-  CLIENT_SECRET:['Secret بتاع تطبيق شوبيفاي من نفس المكان.','The Shopify app’s secret, same place.'],
-  WEBAPP_URL:['سيبه فاضي: التطبيق بيستخدم الرابط الحالي لوحده.','Leave empty: the app uses its current URL automatically.'],
-  SPREAD_SHEET_ID:['شيت أوامر الشراء (فيه تاب PO). الـ ID من رابط الشيت.','Purchase-order sheet (has a PO tab). The ID is in the sheet URL.'],
-  QBO_INVENTORY_ASSET_ACCOUNT_ID:['حساب أصل المخزون لقيد إعادة التصنيف (فاضي = 121).','Inventory asset account for the reclass journal (empty = 121).'],
-  QBO_INVENTORY_OFFSET_ACCOUNT_ID:['حساب Inventory Offset لقيد إعادة التصنيف (فاضي = 315).','Inventory offset account for the reclass journal (empty = 315).'],
-  SPREAD_SHEET_ID2:['شيت جوجل أدز (فيه تاب GADS_TX).','Google Ads sheet (has a GADS_TX tab).'],
+  QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID:['حساب الأموال غير المودعة: تُغلق منه تحصيلات بوسطة وكاشير.','Undeposited Funds account: Bosta and Kashier collections clear from it.'],
+  SHOP:['نطاق المتجر، مثل petsfriend-5972.myshopify.com.','Store domain, e.g. petsfriend-5972.myshopify.com.'],
+  CLIENT_ID:['Client ID لتطبيق شوبيفاي (Dev Dashboard ← Settings).','The Shopify app’s Client ID (Dev Dashboard → Settings).'],
+  CLIENT_SECRET:['Secret لتطبيق شوبيفاي من المكان نفسه.','The Shopify app’s secret, same place.'],
+  WEBAPP_URL:['اتركه فارغًا: يستخدم التطبيق الرابط الحالي تلقائيًا.','Leave empty: the app uses its current URL automatically.'],
+  SPREAD_SHEET_ID:['جدول أوامر الشراء (فيه ورقة PO). الـ ID من رابط الجدول.','Purchase-order sheet (has a PO tab). The ID is in the sheet URL.'],
+  QBO_INVENTORY_ASSET_ACCOUNT_ID:['حساب أصل المخزون لقيد إعادة التصنيف. مطلوب لأوامر الشراء.','Inventory asset account for the reclass journal (empty = 121).'],
+  QBO_INVENTORY_OFFSET_ACCOUNT_ID:['حساب Inventory Offset لقيد إعادة التصنيف. مطلوب لأوامر الشراء.','Inventory offset account for the reclass journal (empty = 315).'],
+  SPREAD_SHEET_ID2:['جدول إعلانات جوجل (فيه ورقة GADS_TX).','Google Ads sheet (has a GADS_TX tab).'],
   QBO_GADS_EXPENSE_ACCOUNT_ID:['حساب مصروف إعلانات جوجل.','Google Ads expense account.'],
-  QBO_GADS_CLEARING_ACCOUNT_ID:['حساب وسيط جوجل أدز (المصروف ضده والسداد بيقفله).','Google Ads clearing account (spend against it, payments clear it).'],
-  QBO_META_PAYMENT_ACCOUNT_ID:['الحساب اللي بيندفع منه (البنك أو الكارت).','The account payments come from (bank or card).'],
-  META_AD_ACCOUNT_ID:['رقم الحساب الإعلاني من غير act_.','Ad account number without act_.'],
-  META_TOKEN:['توكن System User من Business Settings بصلاحية ads_read.','A System User token from Business Settings with ads_read.'],
-  QBO_META_CLEARING_ACCOUNT_ID:['حساب وسيط ميتا: المستحق لميتا. الدفع بكارت البنك بيتطابق عليه من الـ bank feed.','Meta clearing account: what you owe Meta. Debit-card payments from the bank feed are matched to it.'],
+  QBO_GADS_CLEARING_ACCOUNT_ID:['حساب جوجل الوسيط (يُسجَّل المصروف مقابله ويُغلقه السداد).','Google Ads clearing account (spend against it, payments clear it).'],
+  QBO_META_PAYMENT_ACCOUNT_ID:['الحساب الذي يُدفع منه (البنك أو البطاقة).','The account payments come from (bank or card).'],
+  META_AD_ACCOUNT_ID:['رقم الحساب الإعلاني دون act_.','Ad account number without act_.'],
+  META_TOKEN:['رمز وصول System User من Business Settings بصلاحية ads_read.','A System User token from Business Settings with ads_read.'],
+  QBO_META_CLEARING_ACCOUNT_ID:['حساب ميتا الوسيط: المستحق لميتا. يُطابَق عليه الدفع ببطاقة البنك من الـ bank feed.','Meta clearing account: what you owe Meta. Debit-card payments from the bank feed are matched to it.'],
   QBO_META_EXPENSE_ACCOUNT_ID:['حساب مصروف إعلانات ميتا (مدين كل يوم بالمصروف).','Meta ads expense account (debited with each day’s spend).'],
   BOSTA_API_KEY:['مفتاح API من لوحة بوسطة ← Settings ← API.','API key from the Bosta dashboard → Settings → API.'],
-  BOSTA_AUTH_HEADER_NAME:['اسم الهيدر اللي بيتبعت فيه المفتاح (عادة authorization).','Header that carries the key (usually authorization).'],
-  BOSTA_WEBHOOK_TOKEN:['كلمة سر بتختارها إنت وبتتحط في رابط الويب هوك.','A secret you choose; it goes in the webhook URL.'],
+  BOSTA_AUTH_HEADER_NAME:['اسم الترويسة التي يُرسل فيها المفتاح (عادةً authorization).','Header that carries the key (usually authorization).'],
+  BOSTA_WEBHOOK_TOKEN:['كلمة سر تختارها أنت وتوضع في رابط الويب هوك.','A secret you choose; it goes in the webhook URL.'],
   BOSTA_FEES_URL:['رابط حركات المحفظة في بوسطة.','Bosta wallet transactions URL.'],
-  BOSTA_PAYOUT_ORDERS_URL:['رابط أوردرات التحويل، و{id} مكان رقم التحويل.','Payout orders URL, with {id} for the payout number.'],
-  BOSTA_PAYOUT_START_DATE:['أول تاريخ تحويل يترحّل (مش قبل GO_LIVE_DATE).','First payout date to post (never before GO_LIVE_DATE).'],
-  QBO_BOSTA_CLEARING_ACCOUNT_ID:['حساب بوسطة الوسيط (صافي التحويل مدين فيه).','Bosta clearing account (net payout is debited here).'],
+  BOSTA_PAYOUT_ORDERS_URL:['رابط طلبات التحويل، و{id} مكان رقم التحويل.','Payout orders URL, with {id} for the payout number.'],
+  BOSTA_PAYOUT_START_DATE:['أول تاريخ تحويل يُرحَّل (لا يسبق GO_LIVE_DATE).','First payout date to post (never before GO_LIVE_DATE).'],
+  QBO_BOSTA_CLEARING_ACCOUNT_ID:['حساب بوسطة الوسيط (يُسجَّل فيه صافي التحويل مدينًا).','Bosta clearing account (net payout is debited here).'],
   QBO_BOSTA_FEES_ACCOUNT_ID:['حساب مصروف رسوم بوسطة.','Bosta fees expense account.'],
-  QBO_BOSTA_CREDITS_ACCOUNT_ID:['حساب الكريدت (فاضي = نفس حساب الرسوم).','Credits account (empty = the fees account).'],
-  KASHIER_API_KEY:['توكن لوحة كاشير.','Kashier dashboard token.'],
-  KASHIER_AUTH_HEADER:['اسم الهيدر (فاضي = Authorization).','Header name (empty = Authorization).'],
+  QBO_BOSTA_CREDITS_ACCOUNT_ID:['حساب الأرصدة الدائنة (فارغ = حساب الرسوم نفسه).','Credits account (empty = the fees account).'],
+  KASHIER_API_KEY:['رمز الوصول من لوحة كاشير.','Kashier dashboard token.'],
+  KASHIER_AUTH_HEADER:['اسم الترويسة (فارغ = Authorization).','Header name (empty = Authorization).'],
   KASHIER_API_URL:['رابط سجل الرصيد (التحويلات).','Balance records URL (payouts).'],
   KASHIER_SETTLEMENTS_URL:['رابط الـ settlements.','Settlements URL.'],
-  KASHIER_PAYMENTS_URL:['رابط المدفوعات (التواريخ اللي فيه بتتغير لوحدها).','Payments URL (its dates are replaced automatically).'],
-  KASHIER_PAYOUT_START_DATE:['أول تاريخ تحويل يترحّل (مش قبل GO_LIVE_DATE).','First payout date to post (never before GO_LIVE_DATE).'],
+  KASHIER_PAYMENTS_URL:['رابط المدفوعات (تتغير التواريخ فيه تلقائيًا).','Payments URL (its dates are replaced automatically).'],
+  KASHIER_PAYOUT_START_DATE:['أول تاريخ تحويل يُرحَّل (لا يسبق GO_LIVE_DATE).','First payout date to post (never before GO_LIVE_DATE).'],
   KASHIER_QBO_CLEARING_ACC_ID:['حساب كاشير الوسيط.','Kashier clearing account.'],
   KASHIER_FEES_ACC_ID:['حساب مصروف رسوم كاشير + الضريبة.','Kashier fees + VAT expense account.'],
-  KASHIER_LOGIN_URL:['اختياري: رابط الدخول عشان التوكن يتجدد لوحده.','Optional: login URL so the token renews itself.'],
+  KASHIER_LOGIN_URL:['اختياري: رابط الدخول ليتجدد رمز الوصول تلقائيًا.','Optional: login URL so the token renews itself.'],
   KASHIER_LOGIN_BODY:['اختياري: بيانات الدخول (JSON).','Optional: login body (JSON).'],
-  KASHIER_TOKEN_FIELD:['اختياري: مكان التوكن في الرد، مثلاً data.token.','Optional: where the token is in the reply, e.g. data.token.'],
+  KASHIER_TOKEN_FIELD:['اختياري: مكان رمز الوصول في الرد، مثل data.token.','Optional: where the token is in the reply, e.g. data.token.'],
   QBO_INCOME_ACCOUNT_ID:['حساب إيراد المنتجات الجديدة.','Income account for new products.'],
   QBO_EXPENSE_ACCOUNT_ID:['حساب تكلفة المبيعات للمنتجات الجديدة.','Cost of goods sold account for new products.'],
   QBO_ASSET_ACCOUNT_ID:['حساب المخزون للمنتجات الجديدة.','Inventory asset account for new products.'],
-  QBO_INV_START_DATE:['تاريخ بداية المخزون للمنتجات الجديدة (فاضي = 2026-10-01).','Inventory start date for new products (empty = 2026-10-01).'],
+  QBO_INV_START_DATE:['تاريخ بداية المخزون للمنتجات الجديدة (فارغ = 2026-10-01).','Inventory start date for new products (empty = 2026-10-01).'],
   QBO_RENT_EXPENSE_ACCOUNT_ID:['حساب مصروف الإيجار.','Rent expense account.'],
-  QBO_SALARY_EXPENSE_ACCOUNT_ID:['حساب مصروف الرواتب (بيتسجل فيه الإجمالي قبل الخصم).','Salaries expense account (gross, before deductions).'],
+  QBO_SALARY_EXPENSE_ACCOUNT_ID:['حساب مصروف الرواتب (يُسجَّل فيه الإجمالي قبل الخصم).','Salaries expense account (gross, before deductions).'],
   QBO_CASH_ACCOUNT_ID:['حساب الصندوق (Cash on hand).','Cash box account (cash on hand).'],
-  QBO_BANK_ACCOUNT_ID:['حساب البنك اللي بيندفع منه.','Bank account payments are made from.'],
-  QBO_PENALTIES_ACCOUNT_ID:['حساب الجزاءات (إيراد أخرى عادةً).','Penalties account (usually other income).'],
+  QBO_BANK_ACCOUNT_ID:['حساب البنك الذي يُدفع منه.','Bank account payments are made from.'],
+  QBO_PENALTIES_ACCOUNT_ID:['حساب الجزاءات (إيرادات أخرى عادةً).','Penalties account (usually other income).'],
   QBO_ADVANCES_ACCOUNT_ID:['حساب سلف الموظفين (أصل متداول).','Employee advances account (current asset).'],
-  ALEX_SHEET_ID:['شيت "Orders Flow" اللي فيه مستند صرف المندوب (الـ ID من الرابط).','The "Orders Flow" sheet with the rider’s cash-out document (ID from its URL).'],
-  ALEX_TAB:['اسم التاب (فاضي = Alex orders).','Tab name (empty = Alex orders).'],
-  QBO_ALEX_SHIPPING_ACCOUNT_ID:['حساب مصروف شحن مندوب إسكندرية. الفلوس بتروح حساب الصندوق اللي في إعدادات الرواتب.','Alexandria rider shipping expense account. Money goes to the cash box account set in Payroll.'],
-  QBO_CASH_DIFF_ACCOUNT_ID:['حساب فروق الخزنة: العجز والزيادة في العدّ بيتسجلوا عليه.','Cash over/short account: count differences are posted here.'],
-  SHEET_ID:['شيت مشاكل المزامنة (فاضي = شيت أوامر الشراء).','Sheet for sync issues (empty = the purchase-order sheet).']
+  ALEX_SHEET_ID:['جدول "Orders Flow" الذي يحوي مستند صرف المندوب (الـ ID من الرابط).','The "Orders Flow" sheet with the rider’s cash-out document (ID from its URL).'],
+  ALEX_TAB:['اسم الورقة (فارغ = Alex orders).','Tab name (empty = Alex orders).'],
+  QBO_ALEX_SHIPPING_ACCOUNT_ID:['حساب مصروف شحن مندوب إسكندرية. تدخل الأموال حساب الصندوق المحدد في إعدادات الرواتب.','Alexandria rider shipping expense account. Money goes to the cash box account set in Payroll.'],
+  QBO_CASH_DIFF_ACCOUNT_ID:['حساب فروق الخزنة: يُسجَّل فيه العجز والزيادة عند العدّ.','Cash over/short account: count differences are posted here.'],
+  SHEET_ID:['جدول مشكلات المزامنة (فارغ = جدول أوامر الشراء).','Sheet for sync issues (empty = the purchase-order sheet).']
 };
 // اسم مفهوم لكل إعداد. الاسم التقني بيظهر صغير تحته
 const LABEL = {
@@ -1374,32 +1370,32 @@ const LABEL = {
   QBO_REFRESH_TOKEN:['رمز ربط QuickBooks','QuickBooks connection token'],
   QBO_REALM_ID:['رقم الشركة في QuickBooks','QuickBooks company ID'],
   QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID:['الأموال غير المودعة','Undeposited funds'],
-  SHOP:['دومين متجر شوبيفاي','Shopify store domain'],
+  SHOP:['نطاق متجر شوبيفاي','Shopify store domain'],
   CLIENT_ID:['معرّف تطبيق شوبيفاي','Shopify app ID'],
   CLIENT_SECRET:['سر تطبيق شوبيفاي','Shopify app secret'],
-  WEBAPP_URL:['رابط السيرفر','Server URL'],
-  SPREAD_SHEET_ID:['شيت أوامر الشراء','Purchase-order sheet'],
+  WEBAPP_URL:['رابط الخادم','Server URL'],
+  SPREAD_SHEET_ID:['جدول أوامر الشراء','Purchase-order sheet'],
   QBO_INVENTORY_ASSET_ACCOUNT_ID:['حساب المخزون','Inventory asset'],
   QBO_INVENTORY_OFFSET_ACCOUNT_ID:['حساب مقابل المخزون','Inventory offset'],
-  SPREAD_SHEET_ID2:['شيت إعلانات جوجل','Google Ads sheet'],
+  SPREAD_SHEET_ID2:['جدول إعلانات جوجل','Google Ads sheet'],
   QBO_GADS_EXPENSE_ACCOUNT_ID:['مصروف إعلانات جوجل','Google Ads expense'],
   QBO_GADS_CLEARING_ACCOUNT_ID:['حساب جوجل الوسيط','Google Ads clearing'],
-  QBO_META_PAYMENT_ACCOUNT_ID:['الحساب اللي بيندفع منه','Payment account'],
+  QBO_META_PAYMENT_ACCOUNT_ID:['الحساب الذي يُدفع منه','Payment account'],
   META_AD_ACCOUNT_ID:['رقم الحساب الإعلاني','Ad account number'],
-  META_TOKEN:['توكن ميتا','Meta token'],
+  META_TOKEN:['رمز وصول ميتا','Meta token'],
   QBO_META_CLEARING_ACCOUNT_ID:['حساب ميتا الوسيط','Meta clearing'],
   QBO_META_EXPENSE_ACCOUNT_ID:['مصروف إعلانات ميتا','Meta ads expense'],
   BOSTA_API_KEY:['مفتاح بوسطة','Bosta key'],
-  BOSTA_AUTH_HEADER_NAME:['اسم هيدر المفتاح','Key header name'],
+  BOSTA_AUTH_HEADER_NAME:['اسم ترويسة المفتاح','Key header name'],
   BOSTA_WEBHOOK_TOKEN:['كلمة سر الويب هوك','Webhook secret'],
   BOSTA_FEES_URL:['رابط حركات المحفظة','Wallet transactions URL'],
-  BOSTA_PAYOUT_ORDERS_URL:['رابط أوردرات التحويل','Payout orders URL'],
+  BOSTA_PAYOUT_ORDERS_URL:['رابط طلبات التحويل','Payout orders URL'],
   BOSTA_PAYOUT_START_DATE:['أول تاريخ تحويل','First payout date'],
   QBO_BOSTA_CLEARING_ACCOUNT_ID:['حساب بوسطة الوسيط','Bosta clearing'],
   QBO_BOSTA_FEES_ACCOUNT_ID:['مصروف رسوم بوسطة','Bosta fees'],
-  QBO_BOSTA_CREDITS_ACCOUNT_ID:['حساب كريدت بوسطة','Bosta credits'],
-  KASHIER_API_KEY:['توكن كاشير','Kashier token'],
-  KASHIER_AUTH_HEADER:['اسم هيدر التوكن','Token header name'],
+  QBO_BOSTA_CREDITS_ACCOUNT_ID:['حساب أرصدة بوسطة الدائنة','Bosta credits'],
+  KASHIER_API_KEY:['رمز وصول كاشير','Kashier token'],
+  KASHIER_AUTH_HEADER:['اسم ترويسة الرمز','Token header name'],
   KASHIER_API_URL:['رابط التحويلات','Payouts URL'],
   KASHIER_SETTLEMENTS_URL:['رابط التسويات','Settlements URL'],
   KASHIER_PAYMENTS_URL:['رابط المدفوعات','Payments URL'],
@@ -1408,12 +1404,12 @@ const LABEL = {
   KASHIER_FEES_ACC_ID:['مصروف رسوم كاشير','Kashier fees'],
   KASHIER_LOGIN_URL:['رابط الدخول (اختياري)','Login URL (optional)'],
   KASHIER_LOGIN_BODY:['بيانات الدخول (اختياري)','Login body (optional)'],
-  KASHIER_TOKEN_FIELD:['مكان التوكن في الرد (اختياري)','Token field (optional)'],
+  KASHIER_TOKEN_FIELD:['مكان رمز الوصول في الرد (اختياري)','Token field (optional)'],
   QBO_INCOME_ACCOUNT_ID:['إيراد المنتجات','Product income'],
   QBO_EXPENSE_ACCOUNT_ID:['تكلفة المبيعات','Cost of goods sold'],
   QBO_ASSET_ACCOUNT_ID:['مخزون المنتجات الجديدة','Inventory for new products'],
   QBO_INV_START_DATE:['تاريخ بداية المخزون','Inventory start date'],
-  SHEET_ID:['شيت مشاكل المزامنة','Sync issues sheet'],
+  SHEET_ID:['جدول مشكلات المزامنة','Sync issues sheet'],
   QBO_RENT_EXPENSE_ACCOUNT_ID:['مصروف الإيجار','Rent expense'],
   QBO_SALARY_EXPENSE_ACCOUNT_ID:['مصروف الرواتب','Salaries expense'],
   QBO_CASH_ACCOUNT_ID:['الصندوق','Cash box'],
@@ -1421,8 +1417,8 @@ const LABEL = {
   QBO_PENALTIES_ACCOUNT_ID:['الجزاءات','Penalties'],
   QBO_ADVANCES_ACCOUNT_ID:['سلف الموظفين','Employee advances'],
   QBO_CASH_DIFF_ACCOUNT_ID:['فروق الخزنة','Cash over/short'],
-  ALEX_SHEET_ID:['شيت مندوب إسكندرية','Alexandria rider sheet'],
-  ALEX_TAB:['اسم التاب','Tab name'],
+  ALEX_SHEET_ID:['جدول مندوب إسكندرية','Alexandria rider sheet'],
+  ALEX_TAB:['اسم الورقة','Tab name'],
   QBO_ALEX_SHIPPING_ACCOUNT_ID:['مصروف شحن المندوب','Rider shipping expense']
 };
 function keyLabel(k){ const x = LABEL[k]; return x ? x[LANG === 'en' ? 1 : 0] : k; }
@@ -1510,9 +1506,9 @@ async function testSaved(keys){
   finally{ HEALTH_RUNNING = false; if (STATE) renderConn(); }
 }
 const badProp = p => (STATE ? STATE.jobs : []).some(j => j.last && ['error','warn','stopped'].includes(j.last.status) && problem(j.id, j.last).key === p.key);
-// حالة القسم في سطر. الاختياري هو اللي شرحه بيقول إنه ينفع يفضل فاضي
+// حالة القسم في سطر. الاختياري هو ما يقول شرحه إنه يمكن تركه فارغًا
 function sectStatus(items){
-  const bad = items.find(badProp), miss = items.filter(p => p.type !== 'bool' && !p.set && !/فاضي|اختياري/.test((HELP[p.key] || [''])[0])).length;
+  const bad = items.find(badProp), miss = items.filter(p => p.type !== 'bool' && !p.set && !/فارغ|اختياري/.test((HELP[p.key] || [''])[0])).length;
   return bad ? ['error', t('setBad', keyLabel(bad.key))] : miss ? ['warn', t('setMiss', miss)] : ['ok', t('setOk')];
 }
 function renderSettings(keep){
@@ -1928,58 +1924,15 @@ const diffText = x => !x ? t('noDiff') : x < 0 ? t('short', fmt(-x)) : t('over',
 const whenDay = x => `${dayName(x)} ${clock(x)}`;
 function renderCash(){
   const C = CASHBOX, last = C.counts[0], early = !C.dry && C.goLive && C.today < C.goLive;
-  const q = (k, act, label, pri) => `<button class="${pri ? 'pri' : ''}" onclick="${act}" ${C.missing.length ? 'disabled' : ''}>${svg(k)}<span>${label}</span></button>`;
   let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('cashBal')}${C.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small><button class="ghost sm" onclick="loadCash()">${t('refresh')}</button></div><div class="paysum"><div class="big"><bdi dir="ltr">${C.balance == null ? '—' : fmt(C.balance)}</bdi></div></div>
     <small>${esc(last ? t('cashLast', whenDay(last.t), diffText(last.x)) : t('cashNever'))}</small></div>`;
   if (C.missing.length) h += `<div class="warnbox">${esc(t('fxMissing', C.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('payroll','${esc(C.missing[0])}')">${t('openPaySettings')}</button></div>`;
   if (C.balanceError) h += `<div class="card"><div class="err" role="alert">${esc(C.balanceError)}</div></div>`;
   if (C.balance < 0) h += `<div class="warnbox">${t('cashNeg')}</div>`;
   if (early) h += `<div class="warnbox">${esc(t('cashEarly', C.goLive))}</div>`;
-  h += `<div class="quick">${q('down', `moveSheet('exp')`, t('exp'), true)}${q('payroll', `moveSheet('out')`, t('partner'))}${q('suppliers', `showTab('suppliers')`, t('payOne'))}${q('cash', 'countSheet()', t('count'))}</div>`;
-  const kind = { exp:'', out:t('kOut'), 'in':t('kIn') };
-  h += `<div class="hcols"><div><div class="kv" style="align-items:center"><h2 class="sub-h">${t('moves')}</h2><button class="ghost sm" onclick="cashSetupSheet()">${t('setupT')}</button></div>` +
-    (C.log.length ? `<div class="list" id="cashLog">${C.log.map(x => `<div class="li">${tile(x.k === 'in' ? 'down' : 'up', x.k === 'in' ? 'ok' : '')}<span class="tx wrap"><b dir="auto">${esc(x.n)}</b><small>${esc([kind[x.k], x.m, dayName(x.d), x.f === 'bank' ? t('bank') : '', t('entryN', x.q)].filter(Boolean).join(' · '))}</small></span><span class="amt"><bdi dir="ltr">${x.k === 'in' ? '+' : '−'}${fmt(x.a)}</bdi></span></div>`).join('')}</div>${C.log.length >= C.max ? `<div class="badge">${t('movesHint', C.max)}</div>` : ''}` : `<div class="card">${t('movesNone')}</div>`) + `</div>
-    <div>${C.counts.length ? `<h2 class="sub-h">${t('counts')}</h2><div class="list" id="cashCounts">${C.counts.slice(0, 10).map((x, i) => `<button class="li" onclick="countResult(${i})">${tile(x.x && !x.q ? '!' : 'check', x.x && !x.q ? 'warn' : 'ok')}<span class="tx"><b>${esc(whenDay(x.t))}</b><small>${esc(diffText(x.x) + (x.q ? ' · ' + t('entryN', x.q) : ''))}</small></span><span class="amt">${fmt(x.c)}</span><span class="chev"></span></button>`).join('')}</div>` : ''}</div></div>`;
+  h += `<div class="row"><button class="pri bigbtn" onclick="countSheet()" ${C.missing.length || C.balance == null ? 'disabled' : ''}>${t('count')}</button></div>`;
+  h += `<div><h2 class="sub-h">${t('counts')}</h2>${C.counts.length ? `<div class="list" id="cashCounts">${C.counts.map((x, i) => `<button class="li" onclick="countResult(${i})">${tile(x.x && !x.q ? '!' : 'check', x.x && !x.q ? 'warn' : 'ok')}<span class="tx"><b>${esc(whenDay(x.t))}</b><small>${esc(diffText(x.x) + (x.q ? ' · ' + t('entryN', x.q) : ''))}</small></span><span class="amt">${fmt(x.c)}</span><span class="chev"></span></button>`).join('')}</div>` : `<div class="card">${t('countsNone')}</div>`}</div>`;
   $('cashBody').innerHTML = h;
-}
-const minDay = S => { const d = new Date(Date.parse(S.today + 'T00:00:00Z') - S.backDays * 864e5).toISOString().slice(0, 10); return !S.dry && S.goLive && S.goLive > d && S.goLive <= S.today ? S.goLive : d; };
-const dayInput = S => `<label>${t('mDay')}<input id="mvDay" type="date" value="${esc(S.today)}" min="${minDay(S)}" max="${esc(S.today)}"></label>`;
-const picks = (id, list, cur) => `<div class="picks" id="${id}" role="group">${list.map(x => `<button type="button" class="${x.id === cur ? 'on' : ''} ${x.off ? 'no' : ''}" aria-pressed="${x.id === cur}" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`;
-function onPick(id, fn){ const el = $(id); if (el) el.onclick = e => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.v); }; }
-// مصروف (exp) أو حركة شريك (out سحب / in إيداع)
-function moveSheet(k){
-  const C = CASHBOX, isExp = k === 'exp', list = (isExp ? C.setup.cats : C.setup.partners).map(x => ({ ...x, off: !x.acc })), early = !C.dry && C.goLive && C.today < C.goLive;
-  const m = { k, id: (list.find(x => x.acc) || {}).id || '', from:'cash' };
-  if (!isExp && !list.length){ openModal(t('partner'), '', '', `<div>${t('noPartner')}</div><button class="pri bigbtn" onclick="cashSetupSheet()">${t('openSetup')}</button>`); return; }
-  openModal(t(isExp ? 'exp' : 'partner'), '', '', `${isExp ? '' : `<div class="seg" id="mvKind" role="group"><button data-v="out" class="on" aria-pressed="true">${t('pOut')}</button><button data-v="in" aria-pressed="false">${t('pIn')}</button></div>`}
-    <input id="mvAmt" class="bigin" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${t('pAmount')}">
-    <b>${isExp ? t('expQ') : ''}</b>${picks('mvWho', list, m.id)}<div id="mvNoAcc" class="warnbox hidden">${t('noAccH')} <button class="sm" onclick="cashSetupSheet()">${t('openSetup')}</button></div>
-    <div class="form">${dayInput(C)}${isExp || !C.bank ? '' : `<label><span id="mvFromL"></span><select id="mvFrom">${opt('cash', 'cash', t('cash'))}${opt('bank', 'cash', t('bank'))}</select></label>`}<label class="w">${t('mNote')}<input id="mvNote" maxlength="80" dir="auto" autocomplete="off"></label></div>
-    <div id="mvWarn" class="warnbox hidden"></div>${early ? `<div class="warnbox">${esc(t('cashEarly', C.goLive))}</div>` : ''}<button class="pri bigbtn ${C.dry ? '' : 'qbpost'}" id="mvGo"></button>`);
-  const sync = () => {
-    const a = toNum($('mvAmt').value), who = list.find(x => x.id === m.id), from = $('mvFrom') ? $('mvFrom').value : 'cash';
-    if ($('mvFromL')) $('mvFromL').textContent = t(m.k === 'in' ? 'inF' : 'outF');
-    $('mvNoAcc').classList.toggle('hidden', !(who ? who.off : list.length && !list.some(x => x.acc)));
-    const neg = m.k !== 'in' && from === 'cash' && a > 0 && C.balance != null && a > C.balance;
-    $('mvWarn').classList.toggle('hidden', !neg); $('mvWarn').textContent = neg ? t('moveOver', fmt(C.balance)) : '';
-    $('mvGo').disabled = !(a > 0) || !who || who.off || early; $('mvGo').textContent = C.dry ? t('payDoDry') : t('saveMove', a > 0 ? fmt(a) : '', who ? '· ' + who.name : '');
-  };
-  onPick('mvWho', v => { m.id = v; sync(); }); onPick('mvKind', v => { m.k = v; sync(); });
-  $('mBody').oninput = () => { if ($('mvGo')) sync(); }; sync(); setTimeout(() => { if ($('mvAmt')) $('mvAmt').focus(); }, 60);
-  $('mvGo').onclick = () => sendMove('api_cashMove', { k:m.k, id:m.id, amount:toNum($('mvAmt').value), from: $('mvFrom') ? $('mvFrom').value : 'cash', day:$('mvDay').value, note:$('mvNote').value.trim() }, s => { CASHBOX = s; renderCash(); }, loadCash);
-}
-// إرسال حركة: نفس البيانات بتاخد نفس رقم الطلب لحد ما السيرفر يأكد، فإعادة المحاولة مش بتكرر القيد
-async function sendMove(fn, m, set, reload){
-  if (RUNNING){ toast(t('busy')); return; }
-  const key = fn + JSON.stringify(m); RUNNING = true; lockSheet(true); toast(t('saving'), 0);
-  try{
-    const r = await call(fn, TOKEN, { ...m, req: advReq(key, m.amount) });
-    if (r.recorded) advReqDone(key, m.amount);
-    if (r.state) set(r.state); else reload();
-    if (r.recorded){ closeModal(); toast(r.qboId ? t('movedOk', r.qboId) : t('movedDry'), 4000, 'ok'); }
-    else toast(human(r.error || r.summary), 10000, 'err');
-  }catch(e){ if (errMsg(e) !== 'AUTH'){ toast(errMsg(e), 10000, 'err'); reload(); } }
-  finally{ RUNNING = false; lockSheet(false); }
 }
 function lockSheet(on){ document.querySelectorAll('#mBody button').forEach(b => { if (on){ b.dataset.was = b.disabled ? '1' : ''; b.disabled = true; } else if ('was' in b.dataset){ b.disabled = !!b.dataset.was; delete b.dataset.was; } }); }
 
@@ -2012,60 +1965,21 @@ async function postDiff(id){
   catch(e){ if (errMsg(e) !== 'AUTH'){ toast(errMsg(e), 10000, 'err'); loadCash(); } }
   finally{ RUNNING = false; lockSheet(false); }
 }
-async function openCashSetup(){ await showTab('cash'); await loadCash(); cashSetupSheet(); }
-// الأنواع والشركاء: الاسم والحساب. الحسابات بتتحمّل بالاسم من QuickBooks
-async function cashSetupSheet(){
-  if (!CASHBOX) return;
-  toast(t('loadingAcc'), 0);   // كل مرة، عشان حساب لسه معمول في QuickBooks يظهر
-  try{ ACCOUNTS = await call('api_qboAccounts', TOKEN); $('toast').classList.add('hidden'); }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); return; }
-  const S = CASHBOX.setup, EXP = ['Expense', 'Other Expense', 'Cost of Goods Sold'];
-  const fits = { cats: a => EXP.includes(a.type), partners: a => !EXP.includes(a.type) && !/^(Accounts |Bank$|Income|Other Income)/.test(a.type) };
-  const row = (g, x) => { const list = ACCOUNTS.filter(a => fits[g](a) || a.id === x.acc), known = !x.acc || list.some(a => a.id === x.acc);
-    return `<div class="strow" data-g="${g}" data-id="${esc(x.id || '')}"><input value="${esc(x.name || '')}" maxlength="40" dir="auto" placeholder="${t('stName')}" aria-label="${t('stName')}"><select aria-label="${t('stAcc')}"><option value="">${t('pickAcc')}</option>${known ? '' : `<option value="${esc(x.acc)}" selected>${t('notInQbo')}${esc(x.acc)}</option>`}${list.map(a => opt(a.id, x.acc, a.name)).join('')}</select></div>`; };
-  openModal(t('setupT'), '', '', `<div id="stForm" style="display:grid;gap:12px"><h3 class="sub-h">${t('stCats')}</h3><div id="st-cats" style="display:grid;gap:10px">${S.cats.map(x => row('cats', x)).join('')}</div><div><button class="sm" data-add="cats">${t('stAddC')}</button></div>
-    <h3 class="sub-h">${t('stParts')}</h3><div class="desc">${t('stPartH')}</div><div id="st-partners" style="display:grid;gap:10px">${(S.partners.length ? S.partners : [{}]).map(x => row('partners', x)).join('')}</div><div><button class="sm" data-add="partners">${t('stAddP')}</button></div></div>
-    <div class="badge">${t('stHint')}</div><button class="pri bigbtn" id="stGo">${t('save')}</button>`);
-  EDIT = { dirty:false }; const f = $('stForm'); f.oninput = () => { if (EDIT) EDIT.dirty = true; };
-  f.onclick = e => { const g = e.target.dataset.add; if (!g) return; const box = $('st-' + g); box.insertAdjacentHTML('beforeend', row(g, {})); box.lastElementChild.querySelector('input').focus(); };
-  $('stGo').onclick = async () => {
-    const get = g => [...f.querySelectorAll(`[data-g=${g}]`)].map(r => ({ id: r.dataset.id, name: r.querySelector('input').value.trim(), acc: r.querySelector('select').value })).filter(x => x.name);
-    lockSheet(true); toast(t('saving'), 0);
-    try{ CASHBOX = await call('api_cashSetup', TOKEN, { cats: get('cats'), partners: get('partners') }); EDIT = null; renderCash(); closeModal(); toast(t('savedOk'), 3500, 'ok'); }
-    catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
-    finally{ lockSheet(false); }
-  };
-}
-
 /* ---------- الموردين / Suppliers ---------- */
 function loadSup(){
   if (!SUPS) $('supBody').innerHTML = `<div class="hero">${sk(110, 14)}${sk(150, 34)}</div>${skList(4)}`;
   return loadBox('api_suppliers', 'supBody', r => { SUPS = r; renderSup(); });
 }
 function renderSup(){
-  const S = SUPS, owe = S.list.filter(v => v.bal > 0), early = !S.dry && S.goLive && S.today < S.goLive;
-  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('supOwe')}${S.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small><button class="ghost sm" onclick="loadSup()">${t('refresh')}</button></div><div class="paysum"><div class="big">${fmt(owe.reduce((n, v) => n + v.bal, 0))}</div></div><small>${owe.length ? t('supN', owe.length) : ''}</small></div>`;
-  if (early) h += `<div class="warnbox">${esc(t('cashEarly', S.goLive))}</div>`;
-  h += `<div class="hcols"><div>` + (S.list.length ? `<div class="list" id="supList">${S.list.map((v, i) => `<button class="li" onclick="supSheet(${i})">${tile([...String(v.name).trim()][0] || '؟')}<span class="tx wrap"><b dir="auto">${esc(v.name)}</b><small>${esc(v.bills.length ? t('billsN', v.bills.length) + ' · ' + t('supOld', dayName(v.bills[0].d)) : '')}</small></span><span class="amt"><bdi dir="ltr">${fmt(v.bal)}</bdi></span><span class="chev"></span></button>`).join('')}</div>` : `<div class="card">${t('supNone')}</div>`) + `</div>
-    <div>${S.log.length ? `<h2 class="sub-h">${t('supPaid')}</h2><div class="list" id="supLog">${S.log.slice(0, 15).map(x => `<div class="li">${tile('check', 'ok')}<span class="tx wrap"><b dir="auto">${esc(x.n)}</b><small>${esc([dayName(x.d), t('fromX', t(x.f === 'bank' ? 'accBank' : 'accCash')), t('entryN', x.q)].join(' · '))}</small></span><span class="amt">${fmt(x.a)}</span></div>`).join('')}</div>` : ''}</div></div>`;
-  $('supBody').innerHTML = h;
+  const S = SUPS, owe = S.list.filter(v => v.bal > 0);
+  $('supBody').innerHTML = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('supOwe')}</small><button class="ghost sm" onclick="loadSup()">${t('refresh')}</button></div><div class="paysum"><div class="big">${fmt(owe.reduce((n, v) => n + v.bal, 0))}</div></div><small>${owe.length ? t('supN', owe.length) : ''}</small></div>` +
+    (S.list.length ? `<div class="list" id="supList">${S.list.map((v, i) => `<button class="li" onclick="supSheet(${i})">${tile([...String(v.name).trim()][0] || '؟')}<span class="tx wrap"><b dir="auto">${esc(v.name)}</b><small>${esc(v.bills.length ? t('billsN', v.bills.length) + ' · ' + t('supOld', dayName(v.bills[0].d)) : '')}</small></span><span class="amt"><bdi dir="ltr">${fmt(v.bal)}</bdi></span><span class="chev"></span></button>`).join('')}</div>` : `<div class="card">${t('supNone')}</div>`) + `<div class="badge">${t('supHint')}</div>`;
 }
-// كام فاتورة هتتقفل من الأقدم للأحدث
-function supClosed(bills, amount){ let left = amount, n = 0; for (const b of bills){ if (left + 0.001 < b.bal) break; left = Math.round((left - b.bal) * 100) / 100; n++; } return n; }
 function supSheet(i){
-  const S = SUPS, v = S.list[i], early = !S.dry && S.goLive && S.today < S.goLive, gap = Math.round((v.bal - v.open) * 100) / 100;
-  openModal(v.name, '', '', (v.bills.length ? `<h3 class="sub-h">${t('supBills')}</h3><div class="list" id="supBills">${v.bills.map(b => `<div class="li"><span class="tx"><b>${esc(b.no ? t('billNo', b.no) : t('billNo', b.id))}</b><small>${esc(dayName(b.d) + (b.bal < b.total ? ' · ' + t('billOf', fmt(b.total)) : ''))}</small></span><span class="amt">${fmt(b.bal)}</span></div>`).join('')}</div>` : '') +
-    (gap > 0 ? `<div class="badge">${esc(t('supOther', fmt(gap)))}</div>` : gap < 0 ? `<div class="warnbox">${esc(t('supCredit', fmt(-gap)))}</div>` : '') +
-    (v.bills.length ? `<label style="display:grid;gap:8px"><b>${t('supAmt')}</b><input id="mvAmt" class="bigin" inputmode="decimal" autocomplete="off" value="${v.open}"></label><div id="supInfo" class="badge" aria-live="polite"></div>
-      <div class="form">${dayInput(S)}<label>${t('pFrom')}<select id="mvFrom">${opt('cash', 'cash', t('cash'))}${opt('bank', 'cash', t('bank'))}</select></label></div>${early ? `<div class="warnbox">${esc(t('cashEarly', S.goLive))}</div>` : ''}
-      <button class="pri bigbtn ${S.dry ? '' : 'qbpost'}" id="mvGo"></button><div class="badge">${t('supHint')}</div>` : ''));
-  if (!v.bills.length) return;
-  const sync = () => {
-    const a = toNum($('mvAmt').value), big = a > v.open, need = $('mvFrom').value === 'bank' ? 'QBO_BANK_ACCOUNT_ID' : 'QBO_CASH_ACCOUNT_ID', miss = S.missing.includes(need);
-    $('supInfo').textContent = miss ? t('fxMissing', keyLabel(need)) : big ? t('supMax', fmt(v.open)) : a > 0 ? t('supClose', supClosed(v.bills, a), a < v.open ? fmt(v.open - a) : '') : '';
-    $('mvGo').disabled = !(a > 0) || big || miss || early; $('mvGo').textContent = S.dry ? t('payDoDry') : t('supPay', a > 0 ? fmt(a) : '');
-  };
-  $('mBody').oninput = () => { if ($('supInfo')) sync(); }; sync();
-  $('mvGo').onclick = () => sendMove('api_supplierPay', { vendor:v.id, name:v.name, amount:toNum($('mvAmt').value), from:$('mvFrom').value, day:$('mvDay').value, open:v.open }, s => { SUPS = s; renderSup(); }, loadSup);
+  const v = SUPS.list[i], gap = Math.round((v.bal - v.open) * 100) / 100;
+  openModal(v.name, '', '', `<div class="kv"><span>${t('supOwe1')}</span><b style="font-size:22px"><bdi dir="ltr">${fmt(v.bal)}</bdi></b></div>` +
+    (v.bills.length ? `<h3 class="sub-h">${t('supBills')}</h3><div class="list" id="supBills">${v.bills.map(b => `<div class="li"><span class="tx"><b>${esc(t('billNo', b.no || b.id))}</b><small>${esc(dayName(b.d) + (b.bal < b.total ? ' · ' + t('billOf', fmt(b.total)) : ''))}</small></span><span class="amt">${fmt(b.bal)}</span></div>`).join('')}</div>` : '') +
+    (gap > 0 ? `<div class="badge">${esc(t('supOther', fmt(gap)))}</div>` : gap < 0 ? `<div class="warnbox">${esc(t('supCredit', fmt(-gap)))}</div>` : '') + `<div class="badge">${t('supHint')}</div>`);
 }
 
 /* ---------- النسخ الاحتياطية / Backups ---------- */
@@ -2093,7 +2007,7 @@ async function restoreBackup(name){
     const p = await call('api_backupPreview', TOKEN, name); $('toast').classList.add('hidden');
     if (!p.changes){ toast(t('bkSame'), 5000); return; }
     const pay = p.pay.map(x => '• ' + (x.k === 'back' ? t('bkIn', x.n, fmt(x.amount)) : x.k === 'gone' ? t('bkGone', x.n) : t('bkCh', x.n, x.amount.map(fmt), x.adv.map(fmt))));
-    const msg = [pay.length ? t('bkPay') + '\n' + pay.join('\n') : '', p.cash ? t('bkCash') : '', p.marks ? t('bkMarks') : '', p.settings.length ? t('bkSet', p.settings.map(keyLabel).join('، ')) : '', pay.length ? t('bkCare') : '', t('bkSafe')].filter(Boolean).join('\n\n');
+    const msg = [pay.length ? t('bkPay') + '\n' + pay.join('\n') : '', p.marks ? t('bkMarks') : '', p.settings.length ? t('bkSet', p.settings.map(keyLabel).join('، ')) : '', pay.length ? t('bkCare') : '', t('bkSafe')].filter(Boolean).join('\n\n');
     if (!await ask(msg, { kind:'warn', title:t('bkAsk', whenDay(name.replace('.', ':').replace(/ \(\d+\)$/, ''))), ok:t('bkBack') })) return;
     toast(t('runningToast', t('bkBack')), 0);
     const r = await call('api_backupRestore', TOKEN, name); toast(t('bkDone', r.restored), 5000, 'ok'); PAYROLL = CASHBOX = null; loadSettings(); loadBackups();

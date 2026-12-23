@@ -28,7 +28,7 @@ function alexDupOrders_(b) {
 }
 function alexProblems_(b, c) {
   const dup = alexDupOrders_(b);
-  return dup.length ? c.problems.concat(['أوردرات اترحّلت في دفعة قبل كده: ' + dup.join('، ')]) : c.problems;
+  return dup.length ? c.problems.concat(['طلبات رُحّلت في دفعة سابقة: ' + dup.join('، ')]) : c.problems;
 }
 
 function alexDry_() { return dryRun_(ALEX.DRY); }
@@ -43,14 +43,14 @@ function alexReadBatch_() {
   const P = PropertiesService.getScriptProperties();
   const tab = (P.getProperty('ALEX_TAB') || 'Alex orders').trim();
   const sh = SpreadsheetApp.openById(req_('ALEX_SHEET_ID')).getSheetByName(tab);
-  if (!sh) throw new Error('التاب "' + tab + '" مش موجود في شيت ALEX_SHEET_ID');
+  if (!sh) throw new Error('الورقة "' + tab + '" غير موجودة في جدول ALEX_SHEET_ID');
   const v = sh.getDataRange().getDisplayValues();
 
   let head = -1;
   for (let i = 0; i < v.length; i++) {
     if (v[i].some(function (c) { return /شحن\s*اجمالي|شحن\s*إجمالي/.test(c); })) { head = i; break; }
   }
-  if (head < 1) throw new Error('مش لاقي صف العناوين (اللي فيه "شحن اجمالي") في التاب "' + tab + '"');
+  if (head < 1) throw new Error('لم يُعثر على صف العناوين (الذي يحوي "شحن اجمالي") في الورقة "' + tab + '"');
 
   const tot = v[head - 1];
   const batch = { tab: tab, total: alexNum_(tot[4]), shipping: alexNum_(tot[5]), net: alexNum_(tot[6]), orders: [] };
@@ -74,12 +74,12 @@ function alexKey_(batch) {
 
 function alexCheck_(b) {
   const problems = [];
-  if (!b.orders.length) problems.push('مفيش أوردرات في التاب');
+  if (!b.orders.length) problems.push('لا توجد طلبات في الورقة');
   const sum = Math.round(b.orders.reduce(function (s, o) { return s + o.value; }, 0) * 100) / 100;
-  if (!isNaN(b.total) && Math.abs(sum - b.total) > 0.01) problems.push('مجموع الأوردرات ' + sum + ' مش مساوي لإجمالي التحصيل ' + b.total);
-  if (isNaN(b.shipping)) problems.push('الشحن الإجمالي مش رقم');
+  if (!isNaN(b.total) && Math.abs(sum - b.total) > 0.01) problems.push('مجموع الطلبات ' + sum + ' لا يساوي إجمالي التحصيل ' + b.total);
+  if (isNaN(b.shipping)) problems.push('إجمالي الشحن ليس رقمًا');
   const total = isNaN(b.total) ? sum : b.total, ship = isNaN(b.shipping) ? 0 : b.shipping;
-  if (!isNaN(b.net) && Math.abs((total - ship) - b.net) > 0.01) problems.push('الصافي ' + b.net + ' مش مساوي للإجمالي ناقص الشحن (' + (total - ship) + ')');
+  if (!isNaN(b.net) && Math.abs((total - ship) - b.net) > 0.01) problems.push('الصافي ' + b.net + ' لا يساوي الإجمالي ناقص الشحن (' + (total - ship) + ')');
   return { problems: problems, sum: sum, total: total, ship: ship, net: Math.round((total - ship) * 100) / 100 };
 }
 
@@ -87,7 +87,7 @@ function alexBuildJournal_(b, c, key) {
   const cash = req_('QBO_CASH_ACCOUNT_ID'), undep = req_('QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID');
   const shipAcc = req_('QBO_ALEX_SHIPPING_ACCOUNT_ID');
   const day = Utilities.formatDate(new Date(), APP.TZ, 'yyyy-MM-dd');
-  const label = 'مندوب إسكندرية ' + day + ' (' + b.orders.length + ' أوردر)';
+  const label = 'مندوب إسكندرية ' + day + ' (' + b.orders.length + ' طلب)';
   const lines = [];
   const add = function (type, acct, amt, desc) {
     amt = Math.round(Number(amt) * 100) / 100;
@@ -97,7 +97,7 @@ function alexBuildJournal_(b, c, key) {
   };
   add('Debit', cash, c.net, 'صافي ' + label + ' (صندوق)');
   add('Debit', shipAcc, c.ship, 'شحن ' + label);
-  b.orders.forEach(function (o) { add('Credit', undep, o.value, 'تحصيل أوردر ' + o.order + ' - مندوب إسكندرية'); });
+  b.orders.forEach(function (o) { add('Credit', undep, o.value, 'تحصيل طلب ' + o.order + ' - مندوب إسكندرية'); });
   return { DocNumber: ('ALX' + day.replace(/-/g, '') + '-' + key).substring(0, 21), TxnDate: day,
     PrivateNote: 'PetFriend Alex rider batch ' + key + ' | ' + b.orders.map(function (o) { return o.order; }).join(' '), Line: lines };
 }
@@ -108,7 +108,7 @@ function alexPreview() {
   const b = alexReadBatch_(), c = alexCheck_(b), key = alexKey_(b), posted = JSON.parse(PropertiesService.getScriptProperties().getProperty(ALEX.POSTED) || '{}');
   b.orders.forEach(function (o) { out_('', o.order + ' | ' + o.value + ' | ' + o.service + ' | ' + o.address.substring(0, 40)); });
   out_('', 'إجمالي ' + c.total + ' - شحن ' + c.ship + ' = صافي للصندوق ' + c.net);
-  if (posted[key]) out_('WARN', 'الدفعة دي اترحّلت قبل كده (QBO ' + posted[key] + ')');
+  if (posted[key]) out_('WARN', 'رُحّلت هذه الدفعة من قبل (QBO ' + posted[key] + ')');
   const probs = posted[key] ? c.problems : alexProblems_(b, c);
   probs.forEach(function (p) { out_('WARN', p); });
   return { ok: !probs.length, orders: b.orders.length, total: c.total, shipping: c.ship, net: c.net, alreadyPosted: !!posted[key] };
@@ -118,9 +118,9 @@ function alexPost() {
   const P = PropertiesService.getScriptProperties();
   const b = alexReadBatch_(), c = alexCheck_(b), key = alexKey_(b);
   const posted = JSON.parse(P.getProperty(ALEX.POSTED) || '{}');
-  if (posted[key]) throw new Error('الدفعة دي اترحّلت قبل كده (QBO ' + posted[key] + '). امسح الأوردرات من التاب وحط الدفعة الجديدة.');
+  if (posted[key]) throw new Error('رُحّلت هذه الدفعة من قبل (QBO ' + posted[key] + '). احذف الطلبات من الورقة وأدخل الدفعة الجديدة.');
   const probs = alexProblems_(b, c);
-  if (probs.length) throw new Error('مش هيترحّل لحد ما تتصلح: ' + probs.join(' · '));
+  if (probs.length) throw new Error('لن تُرحَّل حتى يُصحَّح الآتي: ' + probs.join(' · '));
   const je = alexBuildJournal_(b, c, key);
   if (alexDry_()) { out_('', 'DRY ' + JSON.stringify(je)); return { dry: true, orders: b.orders.length, net: c.net, shipping: c.ship }; }
   if (beforeGoLive_(todayCairo_())) throw new Error('قبل تاريخ البدء ' + goLive_());
@@ -130,7 +130,7 @@ function alexPost() {
   const hist = alexHist_(), prev = hist.length ? Number(hist[hist.length - 1].cum) || 0 : 0;
   hist.push({ d: je.TxnDate, key: key, n: b.orders.length, total: c.total, ship: c.ship, net: c.net,
     cum: Math.round((prev + c.net) * 100) / 100, q: posted[key], o: b.orders.map(function (o) { return o.order; }).join(' ') });
-  try { P.setProperty(ALEX.HIST, fitJson_(hist.slice(-ALEX.HIST_MAX))); } catch (err) { out_('WARN', 'WARN: سجل الصندوق متسجلش: ' + err); }
+  try { P.setProperty(ALEX.HIST, fitJson_(hist.slice(-ALEX.HIST_MAX))); } catch (err) { out_('WARN', 'WARN: لم يُحفظ سجل الصندوق: ' + err); }
   return { qboId: res.JournalEntry.Id, orders: b.orders.length, net: c.net, shipping: c.ship };
 }
 
