@@ -161,7 +161,7 @@ details.more .acts{border-top:none;padding-top:6px}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
-.pill.error,.pill.stopped{background:var(--red-soft);color:var(--red-dark)}
+.pill.error,.pill.stopped,.pill.late{background:var(--red-soft);color:var(--red-dark)}
 .pill.running{background:var(--cyan-soft);color:var(--cyan-ink)}
 .pill.none{background:var(--soft);color:var(--mute)}
 .drytag{background:var(--cyan-soft);color:var(--cyan-ink);border:1px solid var(--cyan);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
@@ -223,7 +223,7 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .li .amt{font-weight:700;font-size:16.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .li .go{min-height:44px;padding:6px 16px;border-radius:12px;flex:none}
 .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--mute);font-weight:700;font-size:17px}
-.ic.ok{background:var(--ok-soft);color:var(--ok)}.ic.warn{background:var(--warn-soft);color:var(--warn)}.ic.error,.ic.stopped{background:var(--red-soft);color:var(--red)}.ic.running{background:var(--cyan-soft);color:var(--cyan-ink)}
+.ic.ok{background:var(--ok-soft);color:var(--ok)}.ic.warn{background:var(--warn-soft);color:var(--warn)}.ic.error,.ic.stopped,.ic.late{background:var(--red-soft);color:var(--red)}.ic.running{background:var(--cyan-soft);color:var(--cyan-ink)}
 .ic svg,.done svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hero{background:var(--hero);border-radius:24px;padding:18px 20px 20px;display:grid;gap:14px}
 .hero h2{font-size:23px;line-height:1.35}.hero small{display:block;color:var(--hero-mute);font-size:13.5px}
@@ -556,18 +556,19 @@ const I18N = {
     needTitle:'محتاج منك خطوة', okTitle:'شغال تمام', restTitle:'باقي السكريبتات',
     payOk:'اتدفع واتسجل', nextPay:n => `اللي بعده: ${n}`, sendRcpt:'ابعت الإيصال', backList:'رجوع للقايمة', qbEntry:'قيد QuickBooks', rcpt:(n,p,g,d,a) => `${n} - ${p}\nالمبلغ: ${g}${d ? `\nالخصم: ${d}` : ''}\nالصافي المدفوع: ${a}`,
     grpConn:'الاتصال والبيانات', grpAcc:'حسابات QuickBooks', saved:'محفوظ', rejected:'محتاج تغيير', saveTest:'احفظ وجرّب الاتصال', testOk:x => `${x}: الاتصال شغال`, testBad:(x,f) => `${x}: ${f}`, testingC:'اتحفظ. جاري تجربة الاتصال... (حوالي 20 ثانية)',
+    connBad:n => `مشكلة في الاتصال: ${n}`, openConn:'افتح الاتصالات', autoCheck:'افحص لوحده كل يوم الساعة 8 الصبح', oldRec:n => ` · ${n} اتستلم قبل تاريخ البدء (من غير Bill)`, metaChg:n => ` · ${n === 1 ? 'يوم' : n + ' أيام'} مصروفه اتعدّل في ميتا (شوف السجل)`,
     navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', today:'النهارده', yesterday:'امبارح', am:'ص', pm:'م',
     schedN:n => `${n} مواعيد شغالة`, startsOn:d => `تاريخ البدء ${d}`, fixNow:'صلّح دلوقتي', openJob:'افتح السكريبت', hide:'إخفاء', logAll:'الكل', logProblems:n => `مشاكل · ${n}`,
     payLeft:'باقي للدفع', payDone:(a,b) => `اتدفع ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لسه مفيش بنود. دوس "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
     payGross:'المبلغ', payNet:x => `الصافي من ${x}`, payDo:a => `ادفع ${a} وسجّل في QuickBooks`, payDoDry:'جرّب من غير تسجيل', paidQb:id => `اتدفع · قيد QuickBooks رقم ${id}`, advAfter:a => `السلفة المتبقية بعد الدفع: ${a}`, advNow:a => `رصيد السلفة: ${a}`,
     edit:'تعديل', editTitle:'تعديل البند', needName:'اكتب الاسم', needAmount:'اكتب مبلغ أكبر من صفر', unsavedEdit:'التعديل ده لسه متحفظش. تسيبه؟', pDed1:'خصم المرة الجاية',
     fxMissing:k => `فيه إعداد ناقص: ${k}`, fxToken:x => `توكن ${x} انتهى أو مرفوض. حط توكن جديد.`, fxQbo:'الربط مع QuickBooks وقف. لازم تجيب رمز ربط جديد وتحطه في QBO_REFRESH_TOKEN.', fxShopify:'شوبيفاي رفض الاتصال. راجع CLIENT_ID و CLIENT_SECRET.',
-    fxSku:k => `أصناف مش موجودة في QuickBooks: ${k}. زامن المنتجات الأول، وبعدها شغّل أوامر الشراء.`, fxStopped:'السكريبت طوّل وجوجل وقفه قبل ما يخلص. شغّله تاني عشان يكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
+    fxSku:k => `أصناف مش موجودة في QuickBooks: ${k}. زامن المنتجات الأول، وبعدها شغّل أوامر الشراء.`, fxCost:k => `أصناف من غير تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك وشغّل أوامر الشراء تاني.`, fxLate:x => `الموعد اليومي متشتغلش من ${x}. شغّله دلوقتي، واقفل الموعد وافتحه تاني.`, fxStopped:'السكريبت طوّل وجوجل وقفه قبل ما يخلص. شغّله تاني عشان يكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
     moreTools:'شرح وأدوات أكتر', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
     writesQb:'الزرار ده بيكتب في QuickBooks',
     tm:'QuickBooks علامة تجارية مملوكة لـ Intuit Inc. التطبيق ده أداة داخلية لـ PetFriend ومش تابع لـ Intuit.', pw:'كلمة السر', signIn:'دخول', signOut:'خروج',
     tabHome:'الرئيسية', tabConn:'الاتصالات', tabLogs:'السجل', tabSettings:'الإعدادات', tabAccount:'الحساب',
-    ok:'تم', warn:'تحذير', error:'خطأ', running:'شغال', stopped:'اتوقف', none:'لم يُشغّل بعد',
+    ok:'تم', warn:'تحذير', error:'خطأ', running:'شغال', stopped:'اتوقف', late:'متشتغلش', none:'لم يُشغّل بعد',
     manual:'يدوي', schedule:'مجدول', webhook:'ويب هوك',
     notSet:'مش متحدد',
     alertHint:'"تم" بيخفي المشكلة دي لحد التشغيل الجاي. "متظهرهاش تاني" بيخفيها حتى لو اتكررت بنفس الرسالة، لحد ما تتغير أو تتحل.', alertDone:'تم', alertForget:'متظهرهاش تاني', alertHid:'اتخفت', allOk:'كله تمام، مفيش حاجة محتاجة انتباهك.', hiddenN:n => `متخفي: ${n}`, showHidden:'إظهار', view:'التفاصيل', agoNow:'دلوقتي', agoMin:n => `من ${n} دقيقة`, agoHour:n => `من ${n} ساعة`, agoDay:n => `من ${n} يوم`, noAuto:'التشغيل يدوي بس',
@@ -628,18 +629,19 @@ const I18N = {
     needTitle:'Needs a step from you', okTitle:'Running fine', restTitle:'Other scripts',
     payOk:'Paid and posted', nextPay:n => `Next: ${n}`, sendRcpt:'Send receipt', backList:'Back to list', qbEntry:'QuickBooks entry', rcpt:(n,p,g,d,a) => `${n} - ${p}\nAmount: ${g}${d ? `\nDeduction: ${d}` : ''}\nNet paid: ${a}`,
     grpConn:'Connection and data', grpAcc:'QuickBooks accounts', saved:'Saved', rejected:'Needs changing', saveTest:'Save and test connection', testOk:x => `${x}: connected`, testBad:(x,f) => `${x}: ${f}`, testingC:'Saved. Testing the connection… (about 20 seconds)',
+    connBad:n => `Connection problem: ${n}`, openConn:'Open connections', autoCheck:'Check by itself every day at 8 AM', oldRec:n => ` · ${n} received before go-live (no bill)`, metaChg:n => ` · ${n} day(s) changed in Meta (see log)`,
     navPayroll:'Payroll', navAlex:'Alex', navMore:'More', today:'Today', yesterday:'Yesterday', am:'AM', pm:'PM',
     schedN:n => `${n} active schedules`, startsOn:d => `Go-live ${d}`, fixNow:'Fix now', openJob:'Open script', hide:'Hide', logAll:'All', logProblems:n => `Problems · ${n}`,
     payLeft:'Left to pay', payDone:(a,b) => `${a} of ${b} paid`, salaries:'Salaries', rents:'Rent', payEmpty:'No lines yet. Press “Add line”.', fromX:x => `From ${x}`, dedOf:(k,a) => `Deduction (${k}) ${a}`,
     payGross:'Amount', payNet:x => `Net from ${x}`, payDo:a => `Pay ${a} and post to QuickBooks`, payDoDry:'Test without posting', paidQb:id => `Paid · QuickBooks entry ${id}`, advAfter:a => `Advance left after this payment: ${a}`, advNow:a => `Advance balance: ${a}`,
     edit:'Edit', editTitle:'Edit line', needName:'Enter the name', needAmount:'Enter an amount above zero', unsavedEdit:'This edit isn’t saved yet. Leave it?', pDed1:'Next-payment deduction',
     fxMissing:k => `A setting is missing: ${k}`, fxToken:x => `The ${x} token expired or was rejected. Paste a new one.`, fxQbo:'The QuickBooks connection stopped. Get a new connection token and paste it into QBO_REFRESH_TOKEN.', fxShopify:'Shopify refused the connection. Check CLIENT_ID and CLIENT_SECRET.',
-    fxSku:k => `Items missing in QuickBooks: ${k}. Sync products first, then run purchase orders.`, fxStopped:'The run took too long and Google stopped it. Run it again to continue.', nMeta:'Meta', nBosta:'Bosta', nKashier:'Kashier',
+    fxSku:k => `Items missing in QuickBooks: ${k}. Sync products first, then run purchase orders.`, fxCost:k => `Items without a cost in Shopify: ${k}. Add the cost there and run purchase orders again.`, fxLate:x => `The daily schedule has not run since ${x}. Run it now, then turn the schedule off and on.`, fxStopped:'The run took too long and Google stopped it. Run it again to continue.', nMeta:'Meta', nBosta:'Bosta', nKashier:'Kashier',
     moreTools:'About and more tools', install:'Install app', otherLang:'عربي', tagline:'Journals & sync control panel', cobrand:'PetFriend for QuickBooks Online',
     writesQb:'This button writes to QuickBooks',
     tm:'QuickBooks is a trademark of Intuit Inc. This is an internal PetFriend tool and is not affiliated with Intuit.', pw:'Password', signIn:'Sign in', signOut:'Sign out',
     tabHome:'Overview', tabConn:'Connections', tabLogs:'Run log', tabSettings:'Settings', tabAccount:'Account',
-    ok:'OK', warn:'Warning', error:'Failed', running:'Running', stopped:'Stopped', none:'Not run yet',
+    ok:'OK', warn:'Warning', error:'Failed', running:'Running', stopped:'Stopped', late:'Did not run', none:'Not run yet',
     manual:'Manual', schedule:'Scheduled', webhook:'Webhook',
     notSet:'Not set',
     alertHint:'“Done” hides this until the next run. “Don’t show again” hides it even if it repeats with the same message, until it changes or is fixed.', alertDone:'Done', alertForget:'Don’t show again', alertHid:'Hidden', allOk:'All good, nothing needs your attention.', hiddenN:n => `Hidden: ${n}`, showHidden:'Show', view:'Details', agoNow:'just now', agoMin:n => `${n} min ago`, agoHour:n => `${n} h ago`, agoDay:n => `${n} day${n===1?'':'s'} ago`, noAuto:'Manual only',
@@ -721,7 +723,7 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&am
 function $(id){ return document.getElementById(id); }
 function toast(msg, ms, kind){ const el=$('toast'); el.textContent=msg; el.className = kind ? 't-'+kind : ''; el.setAttribute('role', kind==='err'?'alert':'status'); clearTimeout(el._h); if(ms!==0) el._h=setTimeout(()=>el.classList.add('hidden'), ms||3500); }
 function errMsg(e){ return String((e && e.message) || e).replace(/^Error:\s*/,''); }
-function st(s){ return ['ok','warn','error','running','stopped'].includes(s) ? t(s) : s; }
+function st(s){ return ['ok','warn','error','running','stopped','late'].includes(s) ? t(s) : s; }
 function src(s){ return ['manual','schedule','webhook'].includes(s) ? t(s) : s; }
 function pill(s){ return `<span class="pill ${esc(s)}">${esc(st(s))}</span>`; }
 
@@ -771,14 +773,14 @@ function human(s){
     return !c ? (en ? 'Dry run: nothing new to post.' : 'تجربة: مفيش حاجة جديدة تترحّل.')
       : en ? `Dry run: ${c} ready, total ${n(o.total)}. Nothing posted.` : `تجربة: ${c} جاهز بإجمالي ${n(o.total)}، ومفيش حاجة اترحّلت.`;
   }
-  if ('beforeGoLive' in o && 'posted' in o) return !o.posted ? (en ? 'Nothing new to post.' : 'مفيش حاجة جديدة تترحّل.') : en ? `${o.posted} days posted, total ${n(o.total)}` : `اترحّل ${o.posted} يوم بإجمالي ${n(o.total)}`;
+  if ('beforeGoLive' in o && 'posted' in o) return (!o.posted ? (en ? 'Nothing new to post.' : 'مفيش حاجة جديدة تترحّل.') : en ? `${o.posted} days posted, total ${n(o.total)}` : `اترحّل ${o.posted} يوم بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '');
   if (Array.isArray(o.processed) && o.dryRun){
     return en ? `Dry run: ${o.processed.length} bills ready` + (o.failed.length ? ` · ${o.failed.length} with a problem` : '') + '. Nothing posted.'
               : `تجربة: ${o.processed.length} Bill جاهز` + (o.failed.length ? ` · ${o.failed.length} فيهم مشكلة` : '') + '، ومفيش حاجة اترحّلت.';
   }
   if (Array.isArray(o.processed)){
-    return en ? `${o.processed.length} transfers billed` + (o.failed && o.failed.length ? ` · ${o.failed.length} failed` : '')
-              : `اتعمل ${o.processed.length} Bill` + (o.failed && o.failed.length ? ` · ${o.failed.length} فشل` : '');
+    return (en ? `${o.processed.length} transfers billed` + (o.failed && o.failed.length ? ` · ${o.failed.length} failed` : '')
+              : `اتعمل ${o.processed.length} Bill` + (o.failed && o.failed.length ? ` · ${o.failed.length} فشل` : '')) + (o.oldReceived ? t('oldRec', o.oldReceived.length) : '');
   }
   if (o.beforeGoLive) return en ? `Before go-live (${o.beforeGoLive}): received transfers marked, no bills.` : `قبل تاريخ البدء (${o.beforeGoLive}): التحويلات اتعلّمت من غير Bills.`;
   if ('orders' in o && 'net' in o && !o.qboId && !o.dry){
@@ -793,6 +795,7 @@ function human(s){
 /* أشهر الأخطاء بكلام واضح + فين تتصلح. اللي مش معروف بيظهر زي ما هو، والأصل دايماً في "التفاصيل". */
 function problem(id, L){
   const s = String(L.summary || ''), set = (text, key) => ({ text, key }), job = (text, open) => ({ text, open });
+  if (L.status === 'late') return job(t('fxLate', `${dayName(L.time)} ${clock(L.time)}`), id);
   if (L.status === 'stopped') return job(t('fxStopped'), id);
   let m = s.match(/Missing script property: ([A-Z0-9_]+)/i);
   if (m) return set(t('fxMissing', keyLabel(m[1])), m[1]);
@@ -801,6 +804,7 @@ function problem(id, L){
   if (id === 'bosta' && /Bosta 40[13]/.test(s)) return set(t('fxToken', t('nBosta')), 'BOSTA_API_KEY');
   if (id === 'kashier' && /Kashier 40[13]/.test(s)) return set(t('fxToken', t('nKashier')), 'KASHIER_API_KEY');
   if ((id === 'po' || id === 'products') && /invalid_client|app_not_installed|Invalid API key or access token/i.test(s)) return set(t('fxShopify'), 'CLIENT_SECRET');
+  if ((m = s.match(/Items without a cost in Shopify: ([^"}]+)/))) return { text: t('fxCost', m[1].trim()) };
   if ((m = s.match(/SKUs not found in QBO: ([^"}\]]+)/))) return job(t('fxSku', m[1].trim()), 'products');
   return { text: human(s) };
 }
@@ -902,21 +906,23 @@ function hours(sel){ let o=''; for(let h=0;h<24;h++) o+=`<option value="${h}" ${
 let OPEN_JOB = '';
 function openJob(id){ OPEN_JOB = id; renderHome(); const el = $('job-' + id); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }
 function renderHome(){
-  const jobs = STATE.jobs, order = { error:0, stopped:0, warn:1 };
+  const jobs = STATE.jobs, order = { error:0, stopped:0, late:0, warn:1 };
+  const H = STATE.health, badConn = H && !STATE.healthHidden ? H.checks.filter(c => c.status === 'error') : [];
   const isBad = j => j.last && j.last.status in order;
   const bad = jobs.filter(j => isBad(j) && !j.hidden), hid = jobs.filter(j => isBad(j) && j.hidden);
   const activeSched = jobs.reduce((n, j) => n + j.triggers.filter(x => x.enabled).length, 0);
-  const hidHtml = hid.length ? `<span class="badge">${t('hiddenN', hid.length)}</span><button class="sm ghost" onclick="showHidden()">${t('showHidden')}</button>` : '';
+  const hidN = hid.length + (STATE.healthHidden ? 1 : 0);
+  const hidHtml = hidN ? `<span class="badge">${t('hiddenN', hidN)}</span><button class="sm ghost" onclick="showHidden()">${t('showHidden')}</button>` : '';
   const good = jobs.filter(j => j.last && j.last.status === 'ok').length, never = jobs.filter(j => !j.last).length;
   const arc = 2 * Math.PI * 31, allGood = good === jobs.length;
-  let h = `<div class="hero"><div class="kv" style="align-items:center"><div><h2>${allGood ? t('allFine') : t('okOf', good, jobs.length)}</h2><small>${bad.length ? t('needN', bad.length) : never ? t('neverN', never) : t('allOk')}</small></div>
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><div><h2>${allGood ? t('allFine') : t('okOf', good, jobs.length)}</h2><small>${bad.length + (badConn.length ? 1 : 0) ? t('needN', bad.length + (badConn.length ? 1 : 0)) : never ? t('neverN', never) : t('allOk')}</small></div>
     <svg class="ring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="31"/>${good ? `<circle class="v" cx="38" cy="38" r="31" stroke-dasharray="${(arc * good / jobs.length).toFixed(1)} 999" transform="rotate(-90 38 38)"/>` : ''}<text x="38" y="45" text-anchor="middle">${good}/${jobs.length}</text></svg></div>
     <small>${t('schedN', activeSched)} · ${esc(t('startsOn', STATE.goLive || t('notSet')))}</small></div>`;
 
   const jobRow = j => {
       const ji = jobs.indexOf(j);
       const L = j.last;
-      const line = L ? `${dayName(L.time)} ${clock(L.time)} · ${isBad(j) ? problem(j.id, L).text : human(L.summary)}` : t('none');
+      const line = L && L.status === 'late' ? problem(j.id, L).text : L ? `${dayName(L.time)} ${clock(L.time)} · ${isBad(j) ? problem(j.id, L).text : human(L.summary)}` : t('none');
       let h = '';
       h += `<details class="job" id="job-${j.id}" ${OPEN_JOB === j.id ? 'open' : ''} ontoggle="if(this.open)OPEN_JOB='${j.id}';else if(OPEN_JOB==='${j.id}')OPEN_JOB=''">
         <summary class="li">${tile(j.id, L ? esc(L.status) : '')}<span class="tx"><b>${esc(jn(j))}</b><small>${esc(line)}</small></span>${j.dry ? `<span class="drytag">${t('dry')}</span>` : ''}<span class="chev"></span></summary><div class="in">`;
@@ -934,13 +940,16 @@ function renderHome(){
       h += `<details class="more"><summary>${t('moreTools')}</summary><div class="desc">${esc(pick(j,'desc'))}</div>${more.length ? `<div class="acts">${more.map(x => btn(x)).join('')}</div>` : ''}</details></div></div></details>`;
       return h;
   };
-  if (bad.length){
+  const hideBox = id => `<details class="hide-d"><summary>${t('hide')}</summary><div class="row"><button class="sm" onclick="hideAlert('${id}','done')">${t('alertDone')}</button><button class="sm" onclick="hideAlert('${id}','forget')">${t('alertForget')}</button></div><div class="badge">${t('alertHint')}</div></details>`;
+  if (bad.length || badConn.length){
     h += `<h2 class="sub-h">${t('needTitle')}</h2><div class="list">`;
+    if (badConn.length) h += `<div class="prob" id="connProb"><div class="li">${tile('shared', 'error')}<span class="tx"><b>${esc(t('connBad', badConn.map(c => pick(c, 'name')).join('، ')))}</b><small>${esc(pick(badConn[0], 'fix') || badConn[0].msg)}</small></span></div>
+      <div class="probacts"><button class="sm pri" onclick="showTab('conn')">${t('openConn')}</button>${hideBox('health')}</div></div>`;
     bad.sort((a, b) => order[a.last.status] - order[b.last.status]).forEach(j => {
       const p = problem(j.id, j.last);
       const fix = p.key ? `<button class="sm pri" onclick="goSettings('${j.id}','${p.key}')">${t('fixNow')}</button>` : p.open ? `<button class="sm pri" onclick="openJob('${p.open}')">${t('openJob')}</button>` : '';
       h += `<div class="prob">${jobRow(j)}<div class="probacts">${fix}<button class="sm" onclick="jobLogs('${j.id}')">${t('view')}</button>
-        <details class="hide-d"><summary>${t('hide')}</summary><div class="row"><button class="sm" onclick="hideAlert('${j.id}','done')">${t('alertDone')}</button><button class="sm" onclick="hideAlert('${j.id}','forget')">${t('alertForget')}</button></div><div class="badge">${t('alertHint')}</div></details></div></div>`;
+        ${hideBox(j.id)}</div></div>`;
     });
     h += `</div>`;
   }
@@ -962,14 +971,15 @@ function agoHtml(time){
   return `<span class="badge" title="${esc(time)}">${esc(txt)}</span>`;
 }
 async function hideAlert(id, mode){
-  const j = STATE.jobs.find(x => x.id === id);
+  const time = id === 'health' ? STATE.health.time : STATE.jobs.find(x => x.id === id).last.time;
   document.querySelectorAll('.prob button').forEach(b => b.disabled = true);
-  try{ STATE = await call('api_hideAlert', TOKEN, id, j.last.time, mode); toast(t('alertHid'), 2500, 'ok'); }
+  try{ STATE = await call('api_hideAlert', TOKEN, id, time, mode); toast(t('alertHid'), 2500, 'ok'); }
   catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 6000, 'err'); }
   renderHome();
 }
 async function showHidden(){
-  try{ for (const j of STATE.jobs.filter(x => x.hidden)) STATE = await call('api_hideAlert', TOKEN, j.id, '', 'show'); }
+  const ids = STATE.jobs.filter(x => x.hidden).map(x => x.id).concat(STATE.healthHidden ? ['health'] : []);
+  try{ for (const id of ids) STATE = await call('api_hideAlert', TOKEN, id, '', 'show'); }
   catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 6000, 'err'); }
   renderHome();
 }
@@ -987,7 +997,8 @@ function healthHtml(){
   const H = STATE.health;
   let h = `<div class="card health"><div class="health-h"><h3>${t('healthTitle')}</h3>` +
     `<span class="badge" id="healthAt">${H ? esc(t('healthAt', H.time)) : ''}</span>` +
-    `<button class="sm" id="healthBtn" ${HEALTH_RUNNING?'disabled':''} onclick="runHealth()">${HEALTH_RUNNING ? t('healthChecking') : t('healthRun')}</button></div>`;
+    `<button class="sm" id="healthBtn" ${HEALTH_RUNNING?'disabled':''} onclick="runHealth()">${HEALTH_RUNNING ? t('healthChecking') : t('healthRun')}</button></div>` +
+    `<div class="srow"><label><input type="checkbox" class="switch" id="healthAuto" ${STATE.healthAuto ? 'checked' : ''} onchange="setHealthAuto(this.checked)"> ${t('autoCheck')}</label></div>`;
   if (!H){ return h + `<div class="badge">${t('healthNever')}</div></div>`; }
   const lab = {ok:t('hOk'), warn:t('hWarn'), error:t('hErr')};
   H.checks.forEach(c => {
@@ -1000,11 +1011,16 @@ function healthHtml(){
 async function runHealth(){
   if (HEALTH_RUNNING) return;
   HEALTH_RUNNING = true; renderConn();
-  try{ STATE.health = await call('api_healthCheck', TOKEN); }
+  try{ STATE.health = await call('api_healthCheck', TOKEN); STATE.healthHidden = false; }
   catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ HEALTH_RUNNING = false; if (STATE) renderConn(); }
 }
 
+async function setHealthAuto(on){
+  toast(t('saving'), 0);
+  try{ STATE = await call('api_setTrigger', TOKEN, 'cron_health', on, 8); renderConn(); toast(on ? t('schedOn') : t('schedOff')); }
+  catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 6000, 'err'); renderConn(); }
+}
 async function setTrig(ji, ti){
   const j = STATE.jobs[ji], tr = j.triggers[ti];
   const on = $(`tg-${ji}-${ti}`).checked, hr = $(`th-${ji}-${ti}`) ? Number($(`th-${ji}-${ti}`).value) : 0;
