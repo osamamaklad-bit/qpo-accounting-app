@@ -81,3 +81,50 @@ function metaCheckChanged_(day, amt, amounts, changed) {
 }
 function metaSpendDry()  { return metaSpendSync(true); }
 function metaSpendPost() { return metaSpendSync(dryRun_('META_DRY_RUN')); }
+
+/* ------------------------------------------------------------
+ * تجربة قراءة دفعات ميتا من سجل نشاط الحساب الإعلاني (act_X/activities).
+ * قراءة فقط: مفيش أي كتابة في QBO ولا في Script Properties.
+ * extra_data مش متوثقة عند ميتا، فبنعرضها زي ما هي. التوقع (من مشاريع تانية): new_value بالقروش + currency + transaction_id.
+ * الفلترة حسب نوع الحدث بتتعمل هنا، لأن ميتا مش موثقة فلتر event_type.
+ * ------------------------------------------------------------ */
+function metaPaymentsTest() {
+  const t0 = Date.now(), days = 90, acc = req_('META_AD_ACCOUNT_ID'), tok = req_('META_TOKEN');
+  const safe = function (s) { return String(s).split(tok).join('***').split(encodeURIComponent(tok)).join('***'); };
+  let url = 'https://graph.facebook.com/' + APP.META_VERSION + '/act_' + acc + '/activities?limit=100' +
+    '&fields=' + encodeURIComponent('event_time,date_time_in_timezone,event_type,extra_data') +
+    '&since=' + Math.floor((t0 - days * 864e5) / 1000) + '&until=' + Math.floor(t0 / 1000) +
+    '&access_token=' + encodeURIComponent(tok);
+  const found = [], types = {};
+  let events = 0;
+  for (let page = 0; url && page < 100 && Date.now() - t0 < 240000; page++) {
+    let r;
+    try { r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); }
+    catch (e) { throw new Error('Meta activities: ' + safe((e && e.message) || e)); }   // رسالة جوجل ممكن يكون فيها الرابط بالرمز
+    const body = r.getContentText();
+    let res; try { res = JSON.parse(body); } catch (e) { res = {}; }
+    if (r.getResponseCode() >= 300 || !res.data) throw new Error('Meta activities HTTP ' + r.getResponseCode() + ': ' + safe(body).substring(0, 400));
+    res.data.forEach(function (x) {
+      events++; types[x.event_type] = (types[x.event_type] || 0) + 1;
+      if (/billing|funding/.test(x.event_type)) found.push(x);
+    });
+    url = res.paging && res.paging.next;
+  }
+
+  const sum = { metaCharges: 0, withAmount: 0, days: days, events: events };
+  found.forEach(function (x) {
+    const raw = typeof x.extra_data === 'string' ? x.extra_data : JSON.stringify(x.extra_data || '');
+    let d; try { d = JSON.parse(raw) || {}; } catch (e) { d = {}; }
+    const v = d.new_value !== undefined ? d.new_value : d.amount;
+    const has = v !== undefined && v !== null && v !== '' && isFinite(Number(v));
+    if (x.event_type === 'ad_account_billing_charge') { sum.metaCharges++; if (has) sum.withAmount++; }
+    out_('', (x.date_time_in_timezone || x.event_time) + ' | ' + x.event_type +
+      (has ? ' | ' + v + ' (= ' + Number(v) / 100 + ' ' + (d.currency || '') + ' إذا كان الرقم بالقروش)' : '') +
+      ' | extra_data: ' + safe(raw).substring(0, 600));
+  });
+  if (!found.length) out_('', 'لا توجد أحداث دفع في آخر ' + days + ' يومًا.');
+  out_('', 'كل أنواع الأحداث وعددها: ' + JSON.stringify(types));
+  if (url) { sum.partial = true; out_('WARN', 'WARN: توقفت القراءة قبل نهاية السجل، فالقائمة ناقصة.'); }
+  out_('', 'قراءة فقط: لم يُرحَّل شيء.');
+  return sum;
+}
