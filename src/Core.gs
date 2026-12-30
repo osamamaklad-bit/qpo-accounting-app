@@ -40,6 +40,7 @@ const GROUPS = [
 //   post: بيرحّل لـ QBO فعلاً، فالواجهة بتطلب تأكيد (إلا لو السكريبت في وضع التجربة)
 //   confirm: بيطلب تأكيد دايماً
 //   dry: زرار التجربة، بيظهر في الإعدادات ← وضع التجربة بس. مش بيغيّر "آخر تشغيل" في الرئيسية
+//   extra: زرار تجربة إضافي بيظهر تحت زرار "جرّب" بتاع نفس السكريبت
 // dryKey: مفتاح وضع التجربة بتاع السكريبت (dryRun_)
 // triggers: المواعيد اللي الواجهة بتديرها (كل تشغيل مجدول بيتسجل في السجل)
 const JOBS = [
@@ -77,6 +78,7 @@ const JOBS = [
     dryKey: 'META_DRY_RUN',
     actions: [
       { fn: 'metaSpendDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
+      { fn: 'metaPaymentsTest', label: 'اقرأ دفعات ميتا', label_en: 'Read Meta payments', dry: true, extra: true },
       { fn: 'metaSpendPost', label: 'رحّل المصروف', label_en: 'Post spend', post: true }
     ],
     triggers: [{ fn: 'cron_meta', label: 'يوميًا (مصروف أمس)', label_en: 'Daily (yesterday’s spend)', type: 'daily', hour: 11 }],
@@ -839,7 +841,8 @@ function api_settings(t) {
   };
 
   const sections = [{ id: 'shared', name: 'إعدادات مشتركة (QBO + شوبيفاي)', name_en: 'Shared settings (QBO + Shopify)', items: SHARED_PROPS.map(mk) }]
-    .concat(JOBS.filter(function (j) { return j.props.length; }).map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk), test: j.actions.filter(function (a) { return a.dry; })[0].fn, webhook: j.webhook ? webhookUrl_(j.webhook) : null }; }));
+    .concat(JOBS.filter(function (j) { return j.props.length; }).map(function (j) { return { id: j.id, name: j.name, name_en: j.name_en, items: j.props.map(mk), test: j.actions.filter(function (a) { return a.dry && !a.extra; })[0].fn,
+      extra: j.actions.filter(function (a) { return a.extra; }).map(function (a) { return { fn: a.fn, label: a.label, label_en: a.label_en }; }), webhook: j.webhook ? webhookUrl_(j.webhook) : null }; }));
 
   const others = Object.keys(all).filter(function (k) { return !used[k] && !isStateKey_(k); }).sort().map(mk);
   const stateCount = Object.keys(all).filter(isStateKey_).length;

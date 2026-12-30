@@ -276,7 +276,7 @@ test('scripts that were live before stay live until dry run is switched on', () 
 });
 test('every script has a dry-run key among its settings and one test action', () => {
   app().run('JOBS').filter(j => j.id !== 'backup' && j.id !== 'suppliers').forEach(j => {   // النسخة الاحتياطية والموردون لا يكتبون في QBO
-    assert.ok(j.props.includes(j.dryKey), j.id); assert.equal(j.actions.filter(x => x.dry).length, 1, j.id);
+    assert.ok(j.props.includes(j.dryKey), j.id); assert.equal(j.actions.filter(x => x.dry && !x.extra).length, 1, j.id);
   });
 });
 const sheet = rows => ({ openById: () => ({ getSpreadsheetTimeZone: () => 'Africa/Cairo', getSheetByName: () => ({ getDataRange: () => ({ getDisplayValues: () => rows, getValues: () => rows }) }) }) });
@@ -380,6 +380,32 @@ test('Meta: a changed day warns until the QuickBooks entry is corrected', () => 
   assert.equal(a.g.metaSpendPost().changed[0].booked, 70); assert.equal(a.journals.length, 1);
   a.journals[0].Line.forEach(l => { l.Amount = 90; });
   assert.equal(a.g.metaSpendPost().changed, undefined); assert.equal(JSON.parse(a.props.META_DAY_AMOUNTS)['2027-01-05'], 90);
+});
+
+function payApp(pages) {   // كل رد من ميتا صفحة، والرابط التالي فيه الرمز زي الحقيقي
+  const a = app({ props: { META_AD_ACCOUNT_ID: '1', META_TOKEN: 'SECRET|1' } }); a.meta = [];
+  a.g.UrlFetchApp.fetch = u => { assert.match(u, /facebook/); a.meta.push(u); const r = pages[a.meta.length - 1]; if (r instanceof Error) throw r;
+    return { getResponseCode: () => r.code || 200, getContentText: () => JSON.stringify(r) }; };
+  return a;
+}
+test('Meta payments test: reads every page, shows the raw data and writes nothing', () => {
+  const ev = (type, extra) => ({ event_time: '2027-01-05T10:00:00+0000', event_type: type, extra_data: extra });
+  const a = payApp([{ data: [ev('update_ad_set_budget', '{}'), ev('ad_account_billing_charge', '{"currency":"EGP","new_value":123456,"transaction_id":"9-8"}')], paging: { next: 'https://graph.facebook.com/next?access_token=SECRET|1' } },
+    { data: [], paging: { next: 'https://graph.facebook.com/next2' } }, { data: [ev('ad_account_billing_charge', 'not json'), ev('ad_account_billing_refund')] }]);
+  const before = JSON.stringify(a.props), r = a.g.metaPaymentsTest(), log = a.g.Logger.getLog();
+  assert.equal(JSON.stringify(a.props), before); assert.equal(a.journals.length, 0); assert.equal(a.meta.length, 3);
+  assert.equal(r.metaCharges, 2); assert.equal(r.withAmount, 1); assert.equal(r.partial, undefined);
+  assert.match(log, /1234\.56 EGP/); assert.match(log, /"transaction_id":"9-8"/); assert.match(log, /not json/); assert.match(log, /billing_refund/); assert.ok(!/SECRET/.test(log));
+  assert.match(ui()(`human(${JSON.stringify(JSON.stringify(r))})`), /ظهر المبلغ في: 1/);
+});
+test('Meta payments test: an error never shows the token', () => {
+  [new Error('Address unavailable: https://x?access_token=SECRET%7C1'), { code: 400, error: { message: 'bad SECRET|1' } }].forEach(p => {
+    assert.throws(() => payApp([p]).g.metaPaymentsTest(), e => /Meta activities/.test(e.message) && !/SECRET/.test(e.message));
+  });
+});
+test('Meta payments test: the button shows in settings beside the main test', () => {
+  const s = app().g.api_settings('tok').sections.find(x => x.id === 'meta');
+  assert.equal(s.test, 'metaSpendDry'); assert.equal(s.extra.length, 1); assert.equal(s.extra[0].fn, 'metaPaymentsTest');
 });
 
 /* ---------- المواعيد وفحص الاتصالات ---------- */
