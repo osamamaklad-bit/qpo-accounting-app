@@ -265,6 +265,7 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .sect.changed>summary::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cyan-ink)}
 .sect .in{padding:4px 18px 18px;display:grid;gap:10px}
 .dryrow{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:60px}
+.dryrow.two{flex-wrap:wrap;row-gap:4px}.dryrow.two label{flex-basis:calc(100% - 110px)}.dryrow .extra{flex:1 1 100%}
 .dryrow label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;cursor:pointer}
 .dryrow b,.dryrow small,.sect>summary b,.sect>summary small{display:block;line-height:1.45}
 .dryrow small,.sect>summary small{font:500 13px var(--f-body);color:var(--mute)}
@@ -855,6 +856,11 @@ function human(s){
     return (o.dryRun ? (en ? 'Dry run: ' : 'تجربة: ') : '') + (en
       ? `${o.created} new · ${o.updated} updated · ${o.noChanges} unchanged · ${o.failed} problems` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · stopped early, press again' : '')
       : `${o.created} جديد · ${o.updated} مُحدَّث · ${o.noChanges} دون تغيير · ${o.failed} به مشكلة` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · توقف قبل أن يكتمل، اضغط مرة أخرى' : ''));
+  }
+  if ('metaCharges' in o){   // تجربة قراءة دفعات ميتا
+    return (!o.metaCharges ? (en ? `No Meta payments found in the last ${o.days} days` : `لم تظهر دفعات لميتا في آخر ${o.days} يومًا`)
+      : en ? `Meta payments in the last ${o.days} days: ${o.metaCharges} · with an amount: ${o.withAmount}` : `دفعات ميتا في آخر ${o.days} يومًا: ${o.metaCharges} · ظهر المبلغ في: ${o.withAmount}`)
+      + (o.partial ? (en ? ' · list incomplete' : ' · القائمة ناقصة') : '') + (en ? '. Read only, nothing posted.' : '. قراءة فقط، ولم يُرحَّل شيء.');
   }
   if (o.dryRun && ('ready' in o || 'pending' in o)){   // جوجل وميتا في التجربة
     const c = 'ready' in o ? o.ready : o.pending;
@@ -1452,14 +1458,14 @@ function propRow(p, canDelete){
 const dryProps = () => SETTINGS.sections.flatMap(s => s.items.filter(p => p.type === 'bool').map(p => ({ s, p })));
 function dryHtml(){
   return dryProps().map(({ s, p }) =>
-    `<div class="dryrow"><label><input type="checkbox" class="switch" ${p.dry?'checked':''} onchange="toggleDry('${esc(p.key)}')"><span><b>${esc(jn(s))}</b><small class="${p.dry?'on':''}">${p.dry?t('dryOnS'):t('live')}</small></span></label><button class="sm" onclick="runTest('${esc(s.id)}')" aria-label="${esc(t('dryTry') + ' ' + jn(s))}">${t('dryTry')}</button></div>`).join('');
+    `<div class="dryrow${(s.extra||[]).length ? ' two' : ''}"><label><input type="checkbox" class="switch" ${p.dry?'checked':''} onchange="toggleDry('${esc(p.key)}')"><span><b>${esc(jn(s))}</b><small class="${p.dry?'on':''}">${p.dry?t('dryOnS'):t('live')}</small></span></label><button class="sm" onclick="runTest('${esc(s.id)}')" aria-label="${esc(t('dryTry') + ' ' + jn(s))}">${t('dryTry')}</button>${(s.extra||[]).map(a => `<button class="sm extra" onclick="runTest('${esc(s.id)}','${esc(a.fn)}')">${esc(pick(a,'label'))}</button>`).join('')}</div>`).join('');
 }
-async function runTest(id){
+async function runTest(id, fn){
   if (RUNNING){ toast(t('busy')); return; }
-  const s = SETTINGS.sections.find(x => x.id === id), label = jn(s) + ' ← ' + t('dryTry'), t0 = Date.now(), lock = on => document.querySelectorAll('#dryBody button').forEach(b => b.disabled = on);
+  const s = SETTINGS.sections.find(x => x.id === id), ex = (s.extra||[]).find(a => a.fn === fn), label = jn(s) + ' ← ' + (ex ? pick(ex,'label') : t('dryTry')), t0 = Date.now(), lock = on => document.querySelectorAll('#dryBody button').forEach(b => b.disabled = on);
   RUNNING = true; lock(true); toast(t('runningToast', label), 0);
   try{
-    const r = await call('api_runAction', TOKEN, id, s.test);
+    const r = await call('api_runAction', TOKEN, id, ex ? ex.fn : s.test);
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'));
     openModal(label, `${pill(r.status)} ${esc(human(r.summary))}`, r.log);
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(Date.now() - t0 > 300000 ? t('tooLong') : errMsg(e), 12000, 'err'); }
