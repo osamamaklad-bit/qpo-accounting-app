@@ -280,10 +280,14 @@ test('every script has a dry-run key among its settings and one test action', ()
   });
 });
 const sheet = rows => ({ openById: () => ({ getSpreadsheetTimeZone: () => 'Africa/Cairo', getSheetByName: () => ({ getDataRange: () => ({ getDisplayValues: () => rows, getValues: () => rows }) }) }) });
-const GADS = [['Date', 'Type', 'Description', 'Costs', 'Credits', 'Running balance'], ['2027-01-05', 'Campaign', '', '100', '', ''], ['2027-01-06', 'Campaign', '', '50.5', '', '']];
+// جدول جوجل أدز: ورقة GADS (المصروف، دون عناوين) وورقة GADS_TX (تقرير الفوترة). null = الورقة غير موجودة
+const TXH = ['Date', 'Type', 'Description', 'Costs', 'Credits', 'Running balance'];
+const adsSheet = (spend, tx) => { const tab = rows => rows && { getDataRange: () => ({ getDisplayValues: () => rows.map(r => r.map(String)), getValues: () => rows }) };
+  return { openById: () => ({ getSpreadsheetTimeZone: () => 'Africa/Cairo', getSheets: () => [], getSheetByName: n => tab(n === 'GADS' ? spend : tx && [TXH, ...tx]) || null }) }; };
+const GADS = [['2027-01-05', 100, 'EGP'], ['2027-01-06', 50.5, 'EGP']];
 test('Google Ads: dry run posts and marks nothing, live posts once', () => {
   const a = app({ props: { QBO_GADS_EXPENSE_ACCOUNT_ID: '8', QBO_GADS_CLEARING_ACCOUNT_ID: '9', GADS_DRY_RUN: 'true' } });
-  a.g.SpreadsheetApp = sheet(GADS);
+  a.g.SpreadsheetApp = adsSheet(GADS, []);
   const r = a.g.gadsSync50Post();
   assert.equal(r.ready, 2); assert.equal(r.total, 150.5); assert.equal(a.journals.length, 0); assert.equal(a.props.GADS_DAYS_PROCESSED, undefined);
   a.props.GADS_DRY_RUN = 'false'; a.g.gadsSync50Post(); a.g.gadsSync50Post();
@@ -768,7 +772,7 @@ test('Alexandria: a value that is not a number, or a repeated order, stops the b
   const a = alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '']]); a.g.alexPost(); assert.equal(sides(a.journals[0]), 'D 3 450 | D 177 50 | C 72 500');
 });
 const gadsApp = (rows, props) => { const a = app({ props: Object.assign({ QBO_GADS_EXPENSE_ACCOUNT_ID: 'E', QBO_GADS_CLEARING_ACCOUNT_ID: 'C', QBO_META_PAYMENT_ACCOUNT_ID: 'P' }, props) });
-  a.set = r => { a.g.SpreadsheetApp = sheet([GADS[0], ...r]); }; a.set(rows); return a; };
+  a.set = (tx, spend) => { a.g.SpreadsheetApp = adsSheet(spend || [], tx); }; a.set(rows); return a; };
 const gPay = (credit, bal, text) => ['Jan 5, 2027', 'Payments', text || 'Manual payment: Visa 4220. A97', '--', credit, bal];
 test('Google payments: a new export of the same payment is not posted twice, equal payments are both posted', () => {
   const a = gadsApp([gPay('-EGP1,500.92', 'EGP49.89')]); a.g.gadsSync50Post();
@@ -782,12 +786,12 @@ test('Google: a refund and a credit are posted in the right direction', () => {
   a.g.gadsSync50Post(); assert.deepEqual(a.journals.map(sides).sort(), ['D C 30 | C E 30', 'D P 200 | C C 200']);
 });
 test('Google: a posted day whose spend changed warns until the QuickBooks entry is corrected', () => {
-  const day = v => [['2027-01-05', 'Campaigns', 'x', 'EGP' + v, 'EGP0.00', '']], a = gadsApp(day(100)); a.g.gadsSync50Post();
-  a.set(day('100.50')); assert.equal(a.g.gadsSync50Post().changed, undefined);
-  a.set(day(180)); const r = a.g.api_runAction('tok', 'gads', 'gadsSync50Post'), txt = ui()(`human(${JSON.stringify(r.summary)})`);
+  const a = gadsApp([]), day = v => [['2027-01-05', Number(v), 'EGP']]; a.set([], day(100)); a.g.gadsSync50Post();
+  a.set([], day('100.50')); assert.equal(a.g.gadsSync50Post().changed, undefined);
+  a.set([], day(180)); const r = a.g.api_runAction('tok', 'gads', 'gadsSync50Post'), txt = ui()(`human(${JSON.stringify(r.summary)})`);
   assert.equal(r.status, 'warn'); assert.match(r.log, /جوجل ليوم 2027-01-05.*GADS-2027-01-05/); assert.match(txt, /لا يوجد جديد.*بعد ترحيلها: 1/); assert.equal(a.journals.length, 1);
-  a.set(day(0)); assert.equal(a.g.gadsSync50Post().changed[0].now, 0);
-  a.set(day(180)); a.journals[0].Line.forEach(l => { l.Amount = 180; }); assert.equal(a.g.gadsSync50Post().changed, undefined);
+  a.set([], day(0)); assert.equal(a.g.gadsSync50Post().changed[0].now, 0);
+  a.set([], day(180)); a.journals[0].Line.forEach(l => { l.Amount = 180; }); assert.equal(a.g.gadsSync50Post().changed, undefined);
   assert.equal(JSON.parse(a.props.GADS_DAY_AMOUNTS)['2027-01-05'], 180);
 });
 test('Bosta and Kashier: a one-piastre rounding gap is posted as its own line, so the entry balances', () => {
@@ -797,4 +801,39 @@ test('Bosta and Kashier: a one-piastre rounding gap is posted as its own line, s
   const a = app({ props: { KASHIER_QBO_CLEARING_ACC_ID: 'C', KASHIER_FEES_ACC_ID: 'F', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: 'U' } });
   [97.01, 96.99, 97].forEach(x => { const je = a.run(`kashierBuildJournal_({ id: 'BT-1', date: '2027-01-05', net: ${x} }, [{ id: 'S', gross: 100, net: 97, fee: 3 }], {})`);
     assert.equal(net(je.Line.map(l => [l.JournalEntryLineDetail.PostingType, '', l.Amount])), 0); });
+});
+test('Google: spend comes from GADS only, and a payments problem does not stop it', () => {
+  const camp = ['Jan 5, 2027', 'Campaigns', 'x', 'EGP99.00', 'EGP0.00', ''], a = gadsApp([]);
+  a.set([camp, ['Jan 5, 2027', 'Taxes', 'VAT', 'EGP14.00', 'EGP0.00', ''], gPay('-EGP70.00', '')], [['2026-10-11', 10, 'EGP'], ['2027-01-05', 71.951549, 'EGP'], ['2027-01-05', 80.004, 'EGP'], ['2027-01-10', 5, 'EGP']]);
+  a.props.GO_LIVE_DATE = '2027-01-01'; a.g.gadsSync50Post();
+  assert.deepEqual(a.journals.map(sides).sort(), ['D C 70 | C P 70', 'D E 14 | C C 14', 'D E 80 | C C 80']);   // الصف الأخير لليوم، دون اليوم الجاري
+  a.set(null, [['2027-01-06', 20, 'EGP']]); const r = a.g.gadsSync50Post(); assert.equal(r.posted, 1); assert.match(r.payError, /GADS_TX/);
+  assert.match(ui()(`human(${JSON.stringify(JSON.stringify(r))})`), /لم تُقرأ الدفعات/);
+  a.set([], [['2027-01-07', 20, 'USD']]); assert.throws(() => a.g.gadsSync50Post(), /USD/);
+  a.g.SpreadsheetApp = adsSheet(null, []); assert.throws(() => a.g.gadsSync50Post(), /GADS/);
+});
+test('Google: a payment pasted late is still posted', () => {
+  const a = gadsApp([], { GO_LIVE_DATE: '2027-01-01' }), d = i => new Date(Date.UTC(2027, 0, i)).toISOString().slice(0, 10);
+  const spend = Array.from({ length: 80 }, (_, i) => [d(i + 1), 10, 'EGP']); a.now = new Date('2027-03-25T10:00:00Z');
+  a.set([], spend); assert.equal(a.g.gadsSync50Post().posted, 80);
+  a.set([gPay('-EGP70.00', '')], spend); assert.equal(a.g.gadsSync50Post().posted, 1);
+});
+function adsScript(rows, costs, now) {   // سكريبت حساب جوجل أدز بورقة وهمية
+  const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'google-ads-spend.js'), 'utf8'), q = [];
+  const sh = { getLastRow: () => rows.length, appendRow: r => rows.push(r), getRange: (r, c) => ({ getValues: () => rows.map(x => x.slice(0, 2)), setValue: v => { rows[r - 1][c - 1] = v; } }) };
+  const g = vm.createContext({ Logger: { log() {} }, SpreadsheetApp: { openById: () => ({ getSheetByName: () => sh, getSpreadsheetTimeZone: () => 'Africa/Cairo' }) },
+    Utilities: { formatDate: d => d.toISOString().slice(0, 10) }, AdsApp: { currentAccount: () => ({ getTimeZone: () => 'Africa/Cairo', getCurrencyCode: () => 'EGP' }),
+      search: s => { q.push(s); const L = Object.keys(costs).map(d => ({ segments: { date: d }, metrics: { costMicros: String(costs[d] * 1e6) } })); return { hasNext: () => L.length > 0, next: () => L.shift() }; } } });
+  vm.runInContext(`{ const D = Date, N = ${Date.parse(now)}; Date = class extends D { constructor(...a) { a.length ? super(...a) : super(N); } }; }`, g);
+  rows.forEach(r => { if (r[0] === 'date') r[0] = vm.runInContext(`new Date('${r[3]}')`, g); });
+  vm.runInContext(src + '; main()', g); return q;
+}
+test('Google Ads script: fills missing days, updates changed ones, never duplicates or touches older rows', () => {
+  const rows = [['2026-10-11', 10, 'EGP'], ['2026-10-11', 10, 'EGP'], ['date', 100, 'EGP', '2027-01-07T00:00:00Z'], ['2027-01-08', 50, 'EGP'], ['2027-01-05', 7, 'EGP']];
+  const costs = { '2027-01-07': 90.5, '2027-01-08': 50, '2027-01-09': 12.41 }, q = adsScript(rows, costs, '2027-01-10T05:30:00Z');
+  assert.match(q[0], /BETWEEN '2026-12-06' AND '2027-01-09'/);
+  assert.deepEqual(rows.slice(0, 2).map(r => r[1]), [10, 10]); assert.equal(rows[2][1], 90.5); assert.equal(rows[3][1], 50);
+  assert.equal(rows[4][1], 7);                                        // جوجل لم ترسل شيئًا لليوم: المبلغ يبقى
+  assert.equal(rows.length, 5 + 35 - 3); assert.deepEqual(rows.find(r => r[0] === '2027-01-09'), ['2027-01-09', 12.41, 'EGP']); assert.equal(rows.find(r => r[0] === '2027-01-06')[1], 0);
+  const n = rows.length; rows[2][0] = 'date'; adsScript(rows, costs, '2027-01-10T06:30:00Z'); assert.equal(rows.length, n);
 });

@@ -867,7 +867,7 @@ function human(s){
   }
   if ('payDue' in o) return !o.payDue ? (en ? 'No unpaid salaries or rent due today.' : 'لا توجد رواتب أو إيجارات مستحقة.')
     : en ? `Due and not paid: ${o.payDue}, total ${n(o.total)}. Nothing was posted; pay from the Payroll tab.` : `رواتب وإيجارات مستحقة لم تُدفع: ${o.payDue} بإجمالي ${n(o.total)}. لم يُرحَّل شيء، ادفعها من صفحة الرواتب.`;
-  if (o.gads) return (!o.posted ? (en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.') : en ? `${o.posted} items posted, total ${n(o.total)}` : `الحركات المُرحَّلة: ${o.posted} بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '');
+  if (o.gads) return (!o.posted ? (en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.') : en ? `${o.posted} items posted, total ${n(o.total)}` : `الحركات المُرحَّلة: ${o.posted} بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '') + (o.payError ? (en ? ' · payments not read (see log)' : ' · لم تُقرأ الدفعات (انظر السجل)') : '');
   if ('stock' in o) return stockText(o);
   if ('metaCharges' in o){   // تجربة قراءة دفعات ميتا
     return (!o.metaCharges ? (en ? `No Meta payments found in the last ${o.days} days` : `لم تظهر دفعات لميتا في آخر ${o.days} يومًا`)
@@ -1369,7 +1369,7 @@ const HELP = {
   SPREAD_SHEET_ID:['جدول أوامر الشراء (فيه ورقة PO). الـ ID من رابط الجدول.','Purchase-order sheet (has a PO tab). The ID is in the sheet URL.'],
   QBO_INVENTORY_ASSET_ACCOUNT_ID:['حساب أصل المخزون لقيد إعادة التصنيف. مطلوب لأوامر الشراء.','Inventory asset account for the reclass journal (empty = 121).'],
   QBO_INVENTORY_OFFSET_ACCOUNT_ID:['حساب Inventory Offset لقيد إعادة التصنيف. مطلوب لأوامر الشراء.','Inventory offset account for the reclass journal (empty = 315).'],
-  SPREAD_SHEET_ID2:['جدول إعلانات جوجل (فيه ورقة GADS_TX).','Google Ads sheet (has a GADS_TX tab).'],
+  SPREAD_SHEET_ID2:['جدول إعلانات جوجل: ورقة GADS للمصروف اليومي، وورقة GADS_TX للدفعات.','Google Ads sheet: the GADS tab for daily spend, GADS_TX for payments.'],
   QBO_GADS_EXPENSE_ACCOUNT_ID:['حساب مصروف إعلانات جوجل.','Google Ads expense account.'],
   QBO_GADS_CLEARING_ACCOUNT_ID:['حساب جوجل الوسيط (يُسجَّل المصروف مقابله ويُغلقه السداد).','Google Ads clearing account (spend against it, payments clear it).'],
   QBO_META_PAYMENT_ACCOUNT_ID:['الحساب الذي تُدفع منه إعلانات جوجل وميتا معًا (بنك أو بطاقة أو جاري شريك). تغييره في أحد القسمين يغيّره في الآخر.','The account that pays both Google and Meta ads (bank, card or partner account). Changing it in one section changes it in the other.'],
