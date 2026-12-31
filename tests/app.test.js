@@ -38,7 +38,7 @@ function app(opts) {
   const RealDate = Date;
   g.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(w.now); } static now() { return w.now.getTime(); } };
   vm.createContext(g);
-  ['Alex', 'Backup', 'Bosta', 'Cash', 'Core', 'GoogleAds', 'Kashier', 'MetaAds', 'PO', 'Payroll', 'Products', 'Stock', 'Suppliers'].forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f + '.gs'), 'utf8'), g, { filename: f + '.gs' }));
+  ['Alex', 'Backup', 'Bosta', 'Cash', 'Core', 'GoogleAds', 'Kashier', 'MetaAds', 'Noon', 'PO', 'Payroll', 'Products', 'Stock', 'Suppliers'].forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f + '.gs'), 'utf8'), g, { filename: f + '.gs' }));
   vm.runInContext('writeLog_ = finishLog_ = function () {};', g);
   w.g = g; w.run = c => vm.runInContext(c, g);
   w.item = () => JSON.parse(w.props.PAYROLL_ITEMS)[0];
@@ -740,7 +740,7 @@ test('a posting button is refused when the dry-run mode is not the one the scree
 });
 test('every posting call in the dashboard sends the mode it showed', () => {
   const h = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8');
-  ['api_payrollPay', 'api_payrollAdvance', 'api_cashAdjust'].forEach(f => { assert.ok(h.includes(`callSeen(dry, '${f}'`), f); assert.ok(!h.includes(`call('${f}'`), f); });
+  ['api_payrollPay', 'api_payrollAdvance', 'api_cashAdjust', 'api_noonPost'].forEach(f => { assert.ok(h.includes(`callSeen(dry, '${f}'`), f); assert.ok(!h.includes(`call('${f}'`), f); });
   assert.deepEqual([...h.matchAll(/[^n]\bcall\('api_runAction', TOKEN, ([^)]*)\)/g)].map(m => m[1]), ['j.id, a.preview', 'id, ex ? ex.fn : s.test', "'payroll', 'payrollPreview'", "'backup', 'backupNow'"]);
 });
 test('cash count: no difference is posted while the books have no opening balance', () => {
@@ -843,4 +843,107 @@ test('Google Ads script: fills missing days, updates changed ones, never duplica
   assert.equal(rows[4][1], 7);                                        // جوجل لم ترسل شيئًا لليوم: المبلغ يبقى
   assert.equal(rows.length, 5 + 35 - 3); assert.deepEqual(rows.find(r => r[0] === '2027-01-09'), ['2027-01-09', 12.41, 'EGP']); assert.equal(rows.find(r => r[0] === '2027-01-06')[1], 0);
   const n = rows.length; rows[2][0] = 'date'; adsScript(rows, costs, '2027-01-10T06:30:00Z'); assert.equal(rows.length, n);
+});
+
+/* ---------- كشف نون ---------- */
+// بيانات مخترعة. الصف: [الكشف أو التحويل, الطلب, تاريخ الطلب, التاريخ, النوع, بيع, عمولة, شحن, شحن محصّل, رسوم طلب, إعلانات, دعم, تحويل]
+const NH = 'Contract,Contract Title,Reference Nr,Order Nr,Item Nr,Order Date,Transaction Date,Title,Product Fulltype Code,Family,SKUs,Partner SKUs,Transaction Type,Currency,Net Proceeds,Referral Fee including VAT,Fullfilment & Logistics Fees including VAT,Shipping Credits including VAT,Other Order Fees including VAT,Order Subsidies including VAT,Non-Order Fees including VAT,Non-Order Subsidies including VAT,Others including VAT,Total';
+const nrow = (ref, order, od, date, type, m, title) => { const v = Object.assign({ sale: 0, comm: 0, ship: 0, cred: 0, oth: 0, ads: 0, sub: 0, pay: 0 }, m);
+  const sum = Math.round(Object.values(v).reduce((a, b) => a + b, 0) * 100) / 100;
+  return ['C1', 'NOON-EG', ref, order || 'NA', '""', od || '', date, title || '"Item, ""large"" 2 KG"', '', '', '', '', type, 'EGP', v.sale, v.comm, v.ship, v.cred, v.oth, 0, v.ads, v.sub, v.pay, sum].join(','); };
+const nst = d => 'PS-1-EG' + d.replace(/-/g, '');
+const nsale = (d, o, amt, od) => [nrow(nst(d), o, od || d, d, 'order', { sale: amt, comm: -amt / 10 }), nrow(nst(d), o, od || d, d, 'order', { ship: -60, cred: 10 }, '"P1,Shipping Fee"')];
+const nret = (d, o, amt, od) => [nrow(nst(d), o, od || d, d, 'order_update', { sale: -amt, comm: amt / 10, oth: -15 })];
+const nads = (d, amt, sub) => [nrow(nst(d), '', '', d, 'statement_fee', { ads: -amt, sub: sub || 0 }, 'Advertising Fee')];
+const npay = (d, amt) => [nrow(d + ' Bank Transfer', '', '', d, 'payment', { pay: -amt }, 'Payment Disbursal')];
+const ncsv = (...rows) => '\uFEFF' + [NH, ...rows.flat()].join('\r\n') + '\r\n';
+const nord = (nr, total, day, o) => Object.assign({ name: '#' + nr.slice(-3), createdAt: (day || '2027-01-03') + 'T10:00:00Z', poNumber: nr, note: '', displayFinancialStatus: 'PAID', total, back: 0 }, o);
+function noonApp(orders, props) {
+  const a = app({ now: '2027-01-20T10:00:00Z', props: Object.assign({ NOON_DRY_RUN: 'false', GO_LIVE_DATE: '2027-01-01', QBO_NOON_CLEARING_ACCOUNT_ID: '225', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: '72', QBO_NOON_FEES_ACCOUNT_ID: '171', QBO_NOON_ADS_ACCOUNT_ID: '168', QBO_BANK_ACCOUNT_ID: '31' }, props),
+    shopify: q => { assert.match(q, /^query/); return { orders: { pageInfo: { hasNextPage: false }, nodes: a.orders.map(o => ({ ...o, totalPriceSet: { shopMoney: { amount: String(o.total) } }, totalRefundedSet: { shopMoney: { amount: String(o.back) } } })) } }; } });
+  a.orders = orders; a.run("pqShopifyToken_ = () => 't'");
+  a.bal = acc => Math.round(a.journals.concat(a.qbo.JournalEntry || []).flatMap(j => j.Line).reduce((s, l) => { const x = l.JournalEntryLineDetail; return s + (x.AccountRef.value === acc ? (x.PostingType === 'Debit' ? 1 : -1) * l.Amount : 0); }, 0) * 100) / 100;
+  Object.defineProperty(a.qbo, 'Account', { get: () => [{ Id: '225', CurrentBalance: (a.open || 0) + a.bal('225') }] });
+  a.preview = csv => plain(a.g.api_noonPreview('tok', csv));
+  a.post = csv => a.g.api_noonPost('tok', csv, a.preview(csv).key);
+  a.held = () => JSON.parse(a.props.NOON_HELD || '[]').map(h => h.o + ':' + h.w);
+  return a;
+}
+test('Noon: matched sales move, fees and ads are expensed, the payout clears the statement and revenue is never touched', () => {
+  const a = noonApp([nord('NEGA0000000001', 1000), nord('NEGA0000000002', 500)]);
+  const csv = ncsv(nsale('2027-01-06', 'NEGA0000000001', 1000), nsale('2027-01-06', 'NEGA0000000002', 500), nads('2027-01-06', 80, 30), npay('2027-01-13', 1200.02));
+  const v = a.preview(csv); assert.equal(a.journals.length, 0); assert.equal(v.todo, 2); assert.equal(v.owed, 0); assert.equal(v.diff, 0); assert.equal(v.statements[0].net, 1200);
+  const r = a.post(csv); assert.equal(r.status, 'ok', r.log);
+  assert.deepEqual(a.journals.map(j => [j.DocNumber, j.TxnDate]), [['PS-1-EG20270106', '2027-01-06'], ['NP-270113-120002', '2027-01-13']]);
+  assert.deepEqual(['225', '72', '171', '168', '31'].map(a.bal), [0, -1500, 249.98, 50, 1200.02]);   // قرشان فرق تقريب
+  assert.ok(a.journals.every(j => j.Line.every(l => ['225', '72', '171', '168', '31'].includes(l.JournalEntryLineDetail.AccountRef.value))));
+  a.post(csv); assert.equal(a.journals.length, 2);
+  a.props.NOON_POSTED = '{}'; const again = a.preview(csv); assert.equal(again.todo, 0); a.post(csv); assert.equal(a.journals.length, 2); assert.equal(Object.keys(JSON.parse(a.props.NOON_POSTED)).length, 2);   // ضاعت العلامات
+});
+test('Noon: overlapping files add only what is new, and a payout may cover several statements', () => {
+  const a = noonApp([1, 2, 3].map(i => nord('NEGA000000000' + i, 1000))), s = (d, i) => nsale(d, 'NEGA000000000' + i, 1000);
+  a.post(ncsv(s('2027-01-06', 1), s('2027-01-09', 2))); assert.equal(a.bal('225'), 1700);
+  const v = a.preview(ncsv(s('2027-01-09', 2), s('2027-01-13', 3), npay('2027-01-13', 1700))); assert.equal(v.todo, 2); assert.equal(v.payouts[0].covers, 2); assert.equal(v.owed, 850); assert.equal(v.diff, 0);
+  a.post(ncsv(s('2027-01-09', 2), s('2027-01-13', 3), npay('2027-01-13', 1700))); assert.equal(a.bal('225'), 850); assert.equal(a.journals.length, 4);
+  const p = a.preview(ncsv(npay('2027-01-20', 850), npay('2027-01-20', 850))); assert.deepEqual(p.payouts.map(x => x.covers), [0, 1]); assert.equal(p.problems.length, 1); assert.equal(p.owed, null); assert.equal(p.todo, 2);
+});
+test('Noon: missing, different, unpaid and repeated orders wait without stopping the fees, then post once when fixed', () => {
+  const [A, B, C, D] = ['NEGA0000000011', 'NEGA0000000012', 'NEGA0000000013', 'NEGA0000000014'];
+  const a = noonApp([nord(B, 634), nord(C, 300, '', { displayFinancialStatus: 'VOIDED' }), nord(D, 400), nord(D, 400)]);
+  const csv = ncsv(nsale('2027-01-06', A, 100), nsale('2027-01-06', B, 850), nsale('2027-01-06', C, 300), nsale('2027-01-06', D, 400)), v = a.preview(csv);
+  assert.deepEqual(v.held.map(h => h.w), ['missing', 'amount', 'unpaid', 'dupe']); assert.equal(v.heldSum, 1650); assert.equal(v.diff, 0);
+  const r = a.post(csv); assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /كشوف: 1.*تنتظر مراجعتكم: 4/);
+  assert.equal(a.bal('72'), 0); assert.equal(a.bal('225'), -(165 + 200)); assert.equal(a.held().length, 4);
+  a.post(csv); assert.equal(a.journals.length, 1); assert.equal(a.held().length, 4);
+  a.orders = [nord(A, 100), nord(B, 850), nord(C, 300, '', { displayFinancialStatus: 'VOIDED' }), nord(D, 400)];
+  assert.equal(a.preview('').late.length, 3); a.post(''); assert.deepEqual(a.held(), [C + ':unpaid']); assert.equal(a.bal('72'), -1350); assert.ok(a.journals.every(j => j.DocNumber.length <= 21));
+  a.post(''); a.post(csv); assert.equal(a.journals.length, 4);
+  const box = a.g.api_noonSettle('tok', JSON.parse(a.props.NOON_HELD)[0].id); assert.equal(box.held.length, 0); assert.equal(a.journals.length, 4); assert.throws(() => a.g.api_noonSettle('tok', 'x'));
+});
+test('Noon: an order split over two statements waits, then both parts move together', () => {
+  const O = 'NEGA0000000021', a = noonApp([nord(O, 900)]);
+  a.post(ncsv(nsale('2027-01-06', O, 500))); assert.deepEqual(a.held(), [O + ':amount']);
+  a.post(ncsv(nsale('2027-01-06', O, 500), nsale('2027-01-13', O, 400))); assert.deepEqual(a.held(), []); assert.equal(a.bal('72'), -900); assert.equal(a.bal('225'), 710);
+});
+test('Noon: a return moves only against one Shopify refund of the same amount', () => {
+  const O = 'NEGA0000000031', a = noonApp([nord(O, 1000)]), one = nsale('2027-01-06', O, 1000), two = nret('2027-01-13', O, 1000, '2027-01-06');
+  a.post(ncsv(one, two)); assert.deepEqual(a.held(), [O + ':norefund']); assert.equal(a.bal('72'), -1000);
+  a.orders[0].back = 400; a.post(''); assert.deepEqual(a.held(), [O + ':refund']);
+  a.orders[0].back = 1000; a.orders[0].displayFinancialStatus = 'REFUNDED'; a.post(''); assert.deepEqual(a.held(), []);
+  assert.equal(a.bal('72'), 0); assert.equal(a.bal('225'), -65); assert.equal(a.bal('171'), 65);   // الشحن ورسم المرتجع فقط
+  a.post(ncsv(one, two)); assert.equal(a.journals.length, 3);
+  const b = noonApp([nord(O, 1000, '', { back: 400 })]); b.post(ncsv(one, nret('2027-01-13', O, 400))); b.orders[0].back = 1000; b.post(ncsv(nret('2027-01-20', O, 600))); assert.deepEqual(b.held(), []); assert.equal(b.bal('72'), 0);
+});
+test('Noon: nothing before go-live posts, and orders sold before it stay in the opening balance', () => {
+  const [A, B, C, W] = ['NEGA0000000041', 'NEGA0000000042', 'NEGA0000000043', 'NEGA0000000044'], a = noonApp([nord(B, 1000, '2026-12-31'), nord(C, 200, '2027-01-02'), nord(W, 70, '2026-12-30')]);
+  const csv = ncsv(nsale('2026-12-30', A, 1000, '2026-12-25'), nsale('2027-01-06', B, 1000, '2026-12-31'), nsale('2027-01-06', C, 200, '2026-12-31'), npay('2027-01-06', 850));
+  const v = a.preview(csv); assert.deepEqual(v.opening, { owed: 850, orders: 2, sales: 1070 }); assert.equal(v.openSales, 1000); assert.equal(v.held.length, 0);
+  a.open = 1920; a.post(csv); assert.equal(a.journals.length, 2); assert.equal(a.bal('72'), -200);
+  assert.equal(a.preview(csv).bal, 980 + 70); assert.equal(a.preview(csv).owed, 980);
+  const late = noonApp([nord(B, 1000, '2026-12-31', { back: 1000 })]); late.post(ncsv(nret('2027-01-13', B, 1000, '2026-12-31'))); assert.deepEqual(late.held(), [B + ':oldreturn']);
+  const e = noonApp([], { GO_LIVE_DATE: '' }); assert.equal(e.post(csv).status, 'error'); assert.equal(e.journals.length, 0);
+});
+test('Noon: a payout already in QuickBooks is not posted again', () => {
+  const O = 'NEGA0000000051', csv = ncsv(nsale('2027-01-06', O, 1000), npay('2027-01-13', 850));
+  const dep = acc => [{ Id: 'D9', TxnDate: '2027-01-14', TotalAmt: 850, DepositToAccountRef: { value: '31' }, Line: [{ DepositLineDetail: { AccountRef: { value: acc } } }] }];
+  const a = noonApp([nord(O, 1000)]); a.qbo.Deposit = dep('225'); a.post(csv); assert.equal(a.journals.length, 1); assert.match(a.props.NOON_POSTED, /"D9"/); a.post(csv); assert.equal(a.journals.length, 1);
+  const b = noonApp([nord(O, 1000)]); b.qbo.Deposit = dep('99'); const r = b.post(csv); assert.equal(b.journals.length, 1); assert.equal(r.status, 'warn'); assert.match(r.log, /D9/);
+  b.qbo.Deposit = dep('225'); b.post(csv); assert.match(b.props.NOON_POSTED, /"D9"/);
+  const c = noonApp([nord(O, 1000)]); c.qbo.Transfer = [{ Id: 'T1', TxnDate: '2027-01-13', Amount: 850, FromAccountRef: { value: '225' }, ToAccountRef: { value: '31' } }]; c.post(csv); assert.equal(c.journals.length, 1);
+});
+test('Noon: dry run, a changed preview and a failure halfway never lose or repeat an entry', () => {
+  const [A, B] = ['NEGA0000000061', 'NEGA0000000062'], csv = ncsv(nsale('2027-01-06', A, 1000), nsale('2027-01-09', B, 500), npay('2027-01-13', 1250));
+  const d = noonApp([nord(A, 1000), nord(B, 500)], { NOON_DRY_RUN: '' }); assert.equal(d.preview(csv).dry, true); assert.match(d.post(csv).log, /DRY/); assert.equal(d.journals.length, 0); assert.equal(d.props.NOON_POSTED, undefined);
+  const a = noonApp([nord(A, 1000), nord(B, 500)]), key = a.preview(csv).key; a.orders.pop(); assert.match(a.g.api_noonPost('tok', csv, key).error, /تغيّرت البيانات/); assert.equal(a.journals.length, 0);
+  a.orders.push(nord(B, 500)); const old = a.g.UrlFetchApp.fetch; let n = 0;
+  a.g.UrlFetchApp.fetch = (u, o) => { if (/\/journalentry\?/.test(u) && ++n === 2) { old(u, o); throw new Error('timeout'); } return old(u, o); };   // رُحّل وضاع الرد
+  assert.match(a.post(csv).error, /توقف الترحيل بعد 1 من 3/); assert.equal(a.journals.length, 2);
+  a.g.UrlFetchApp.fetch = old; a.post(csv); assert.equal(a.journals.length, 3); assert.equal(a.bal('225'), 0); assert.deepEqual(a.held(), []);
+});
+test('Noon: a changed statement, an unknown amount or a wrong file is refused, not guessed', () => {
+  const O = 'NEGA0000000071', a = noonApp([nord(O, 1000)]), csv = ncsv(nsale('2027-01-06', O, 1000)); a.post(csv);
+  const v = a.preview(ncsv(nsale('2027-01-06', O, 1000), nads('2027-01-06', 9))); assert.equal(v.statements[0].status, 'changed'); assert.equal(v.todo, 0); assert.equal(v.problems.length, 1);
+  const odd = a.preview(ncsv([nrow(nst('2027-01-13'), '', '', '2027-01-13', 'other', { pay: -5 })])); assert.equal(odd.statements[0].status, 'bad'); assert.equal(odd.todo, 0);
+  assert.throws(() => a.preview('a,b\n1,2'), /ليس ملف معاملات نون/); assert.throws(() => a.preview(csv.replace('EGP', 'USD')), /USD/); assert.throws(() => a.preview(csv.replace(/900(?=\r)/, '901')), /لا يساوي الإجمالي/); assert.throws(() => a.preview(csv.replace(/,2027-01-06(?=,)/g, ',1/6/2027')), /إكسل/);
+  assert.throws(() => a.g.api_noonPreview('bad', csv), /AUTH/); assert.equal(a.journals.length, 1);
 });

@@ -15,7 +15,7 @@ var DARK_MQ = window.matchMedia('(prefers-color-scheme: dark)');
 function paintTheme() {
   var dark = THEME === 'dark' || (THEME === 'auto' && DARK_MQ.matches), root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
-  var app = document.getElementById('app'), hero = app && !app.classList.contains('hidden') && /^(home|payroll|alex|cash|suppliers)$/.test(app.dataset.tab || '');
+  var app = document.getElementById('app'), hero = app && !app.classList.contains('hidden') && /^(home|payroll|alex|cash|suppliers|noon)$/.test(app.dataset.tab || '');
   root.classList.toggle('hero-top', !!hero);
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = hero ? (dark ? '#2b201b' : '#ffeee6') : (dark ? '#1e1d1b' : '#ffffff');
 }
@@ -377,7 +377,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   #toast.t-ok{background:#17361f;color:#fff}
   #toast.t-ok::before{content:"✓"}#toast.t-err::before{content:"!"}#toast::before{font-size:20px;line-height:1}
   .stick{position:fixed;inset:auto 0 calc(65px + env(safe-area-inset-bottom,0px));z-index:6;max-width:none;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px}
-  #app[data-tab=alex] footer{padding-bottom:calc(164px + env(safe-area-inset-bottom,0px))}
+  #app:is([data-tab=alex],[data-tab=noon]) footer{padding-bottom:calc(164px + env(safe-area-inset-bottom,0px))}
   .sect{scroll-margin-top:70px}
   /* مساحة لمس 44 بكسل، وخط 16 عشان الموبايل ميعملش زووم وانت بتكتب */
   button,button.sm,input:not([type=checkbox]),select{min-height:44px}
@@ -389,10 +389,10 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   #modal{align-items:flex-end;padding:0}
   #modal .box{border-radius:22px 22px 0 0;max-height:92vh;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
-@media(min-width:761px){.hero,#payBody,#logsBody,#alexBody,#cashBody,#supBody,#homeBody,#settingsBody,#setQ{max-width:860px}}
+@media(min-width:761px){.hero,#payBody,#logsBody,#alexBody,#cashBody,#supBody,#noonBody,#homeBody,#settingsBody,#setQ{max-width:860px}}
 /* الكمبيوتر: التفاصيل جنب القايمة بدل نافذة فوقها. نفس الشرط في docked() */
 @media(min-width:1100px){
-  #homeBody,#alexBody,#cashBody,#supBody,#tab-home .hero,#tab-alex .hero,#tab-cash .hero,#tab-suppliers .hero{max-width:none}
+  #homeBody,#alexBody,#cashBody,#supBody,#noonBody,#tab-home .hero,#tab-alex .hero,#tab-cash .hero,#tab-suppliers .hero,#tab-noon .hero{max-width:none}
   .hcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}.hcols>div:only-child{grid-column:1/-1}
   body{--dock:min(500px,42vw);--dockx:calc((100% - min(100%,1240px))/2 + 16px)}
   #tab-payroll,#tab-logs{padding-inline-end:calc(var(--dock) + 22px)}
@@ -435,6 +435,7 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
         <button data-tab="suppliers" onclick="showTab('suppliers')" data-i="tabSup"></button>
         <button data-tab="payroll" onclick="showTab('payroll')" data-i="navPayroll"></button>
         <button data-tab="alex" onclick="showTab('alex')" data-i="navAlex"></button>
+        <button data-tab="noon" onclick="showTab('noon')" data-i="tabNoon"></button>
         <button data-tab="conn" onclick="showTab('conn')" data-i="tabConn"></button>
         <button data-tab="logs" onclick="showTab('logs')" data-i="tabLogs"></button>
         <button data-tab="settings" onclick="showTab('settings')" data-i="tabSettings"></button>
@@ -475,6 +476,8 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
 
     <section id="tab-cash" class="hidden"><div id="cashBody" style="display:grid;gap:16px;min-width:0"></div></section>
     <section id="tab-suppliers" class="hidden"><div id="supBody" style="display:grid;gap:16px;min-width:0"></div></section>
+
+    <section id="tab-noon" class="hidden"><div id="noonBody" style="display:grid;gap:16px;min-width:0"></div></section>
 
     <section id="tab-conn" class="hidden"></section>
 
@@ -588,6 +591,15 @@ const I18N = {
     bkTitle:'النسخ الاحتياطية', bkDesc:'تُحفظ كل جمعة نسخة من الرواتب والسلف وسجل عدّ الخزنة وعلامات الترحيل والإعدادات، في جدول خاص بك ودون المفاتيح السرية.', bkNow:'أنشئ نسخة الآن', bkOpen:'افتح الجدول ↗', bkNone:'لا توجد نسخ بعد.', bkBack:'استرجع', bkItems:n => `العناصر: ${n}`, bkSame:'هذه النسخة مطابقة للوضع الحالي، ولا يوجد ما يُسترجع.', bkAsk:n => `استرجاع نسخة ${n}`, bkSafe:'ستُحفظ نسخة من الوضع الحالي قبل الاسترجاع.', bkPay:'بنود الرواتب:', bkIn:(n,a) => `${n}: سيعود (${a})`, bkCh:(n,a,b) => `${n}: المبلغ ${a[0]} ← ${a[1]}، السلفة ${b[0]} ← ${b[1]}`, bkGone:n => `${n}: سيُحذف`, bkMarks:'ستُضاف علامات الترحيل القديمة إلى الموجودة، ولن تُحذف أي علامة.', bkSet:k => `إعدادات فارغة ستُملأ: ${k}`, bkCare:'لن تظهر في الأرصدة السلف والخصومات المسجّلة بعد هذه النسخة. راجعها بعد الاسترجاع.', bkDone:n => `تم الاسترجاع. العناصر: ${n}`,
     healthTitle:'حالة الاتصالات', healthRun:'افحص الآن', healthNever:'لم يُجرَ أي فحص بعد. اضغط "افحص الآن" (لا يرحّل أي شيء).',
     healthChecking:'جارٍ الفحص... (نحو 20 ثانية)', healthAt:x => `آخر فحص: ${x}`, hOk:'يعمل', hWarn:'يحتاج إلى انتباه', hErr:'لا يعمل',
+    tabNoon:'نون', noonBal:'رصيد نون في QuickBooks', noonPick:'ارفع كشف نون', noonRe:'أعد مطابقة الطلبات المعلقة', noonHow:'من حساب البائع في نون: نزّل تقرير المعاملات (Transaction View) بصيغة CSV، وارفعه هنا كما هو. الفترات المتداخلة لا تكرر شيئًا.',
+    noonBusy:'جارٍ قراءة الكشف ومطابقته بشوبيفاي وQuickBooks، ولن يُرحَّل شيء قبل موافقتك...', noonCsv:'اختر ملف CSV كما نزل من نون، وليس ملف إكسل.', noonFile:f => `معاينة: ${f}`, noonDo:n => `رحّل القيود (${n})`, noonDoDry:'اعرض القيود (تجربة)', noonNone:'لا يوجد جديد للترحيل في هذا الملف.',
+    noonAsk:(n,h) => `سيُرحَّل إلى QuickBooks: ${n} قيد.${h ? `\n\nطلبات لن تُنقل الآن وستبقى في قائمة المراجعة: ${h}.` : ''}\n\nهل تؤكد؟`,
+    noonSt:'الكشوف', noonPay:'التحويلات البنكية', noonHeld:'طلبات تحتاج إلى مراجعة', noonLate:'طلبات معلقة أصبحت مطابقة وستُرحَّل', noonHist:'ما رُحّل من قبل', noonHistNone:'لم يُرحَّل أي كشف بعد.', noonSales:'مبيعات (تُنقل من الأموال غير المودعة)', noonRet:'مرتجعات', noonComm:'عمولة نون', noonShip:'الشحن والتجهيز', noonAds:'الإعلانات', noonOther:'رسوم أخرى', noonNet:'الصافي',
+    noonS:{ new:'جديد', posted:'مُرحَّل من قبل', found:'موجود في QuickBooks', old:'قبل تاريخ البدء', changed:'مختلف', bad:'موقوف', bank:'موقوف' }, noonMoved:n => `مطابقة: ${n}`, noonOpenN:n => `من الرصيد الافتتاحي: ${n}`, noonHoldN:n => `للمراجعة: ${n}`, noonCovers:n => n ? `يغطي كشوفًا عددها ${n}` : 'لا يطابق كشوف هذا الملف',
+    noonOwed:'على نون لكم حسب الكشوف', noonWait:'منها طلبات للمراجعة', noonAfter:'رصيد نون في QuickBooks بعد الترحيل', noonDiff:'الفرق', noonDiffTip:'الفرق غالبًا هو رصيد نون الافتتاحي إذا لم يُدخل بعد، أو طلبات ديسمبر التي لم تصل في كشف بعد، أو طلب سوّيته ولم تسجّل قيده.', noonOk:'مطابق',
+    noonOpenT:'رصيد نون الافتتاحي', noonOpenA:'كشوف لم تُدفع قبل تاريخ البدء', noonOpenB:n => `طلبات مدفوعة في شوبيفاي ولم تدخل كشفًا (${n})`, noonOpenSum:'المجموع حتى الآن', noonOpenTip:'للاسترشاد عند إدخال الأرصدة الافتتاحية. لا يسجله التطبيق، ويتغير حتى تاريخ البدء.', noonOpenS:a => `مبيعات قبل تاريخ البدء في هذه الكشوف: ${a}. لا تُنقل، لأنها جزء من الرصيد الافتتاحي.`,
+    noonSettle:'سجّلته بنفسي', noonSettleQ:o => `سيخرج الطلب ${o} من القائمة، ولن يسجل التطبيق له شيئًا.\n\nاضغط فقط إذا سجّلت قيده بنفسك في QuickBooks.`, noonIn:(a,b) => `في نون ${a} · في شوبيفاي ${b}`,
+    noonW:{ missing:['غير موجود في شوبيفاي بوسم Noon','أضف الطلب في شوبيفاي بوسم Noon ورقم نون في خانة PO number، ثم أعد المطابقة.'], dupe:['رقمه مكرر في شوبيفاي','أكثر من طلب في شوبيفاي يحمل رقم نون نفسه. ألغِ المكرر أو صحّح رقمه، ثم أعد المطابقة.'], unpaid:['غير مدفوع أو ملغى في شوبيفاي','إذا كان البيع صحيحًا فعلّمه مدفوعًا في شوبيفاي، ثم أعد المطابقة.'], amount:['المبلغ مختلف','صحّح سعر الطلب في شوبيفاي ليساوي سعر نون، وتأكد من أن مبلغه في QuickBooks تغيّر أيضًا، ثم أعد المطابقة.'], norefund:['مرتجع لم يُسجَّل في شوبيفاي','سجّل استرداد الطلب في شوبيفاي مرة واحدة بمبلغ نون نفسه، وأعد الصنف إلى المخزون إذا رجع إليكم، ثم أعد المطابقة. لا تسجل المرتجع في QuickBooks يدويًا.'], refund:['مبلغ الاسترداد مختلف','المبلغ المسترد في شوبيفاي لا يساوي مرتجع نون. صحّحه، ثم أعد المطابقة.'], oldreturn:['مرتجع لطلب بيع قبل تاريخ البدء','بيعه ليس في QuickBooks. سجّل المرتجع بقيد يدوي مع المحاسب: مدين مردودات المبيعات / دائن حساب نون، ثم اضغط «سجّلته بنفسي».'], unknown:['حركة من نوع غير معروف','راجعها في حساب نون، وسجّلها يدويًا مع المحاسب.'], '':['أصبح مطابقًا','اضغط «أعد مطابقة الطلبات المعلقة» لترحيله.'] },
     tabPayroll:'الرواتب والإيجارات', tabAlex:'صندوق إسكندرية', alexPost:'رحّل الدفعة للصندوق', alexPreview:'تجربة الدفعة', alexOpenSheet:'فتح الجدول ↗',
     alexTotal:'إجمالي التحصيل', alexShip:'شحن المندوب', alexCount:'عدد الطلبات', alexCum:'إجمالي ما دخل الصندوق',
     alexBatch:'الدفعة الحالية في الجدول', alexHist:'الدفعات المُرحَّلة', alexHistNone:'لم تُرحَّل أي دفعة بعد.', alexPosted:id => `رُحّلت هذه الدفعة من قبل (QBO ${id}). احذف طلباتها من الجدول وأدخل الدفعة الجديدة.`,
@@ -684,6 +696,15 @@ const I18N = {
     bkTitle:'Backups', bkDesc:'Every Friday a copy of payroll, advances, cash counts, posted markers and settings is saved to a private sheet of yours, without secret keys.', bkNow:'Back up now', bkOpen:'Open sheet ↗', bkNone:'No backups yet.', bkBack:'Restore', bkItems:n => `${n} items`, bkSame:'This backup matches what you have now, so there is nothing to restore.', bkAsk:n => `Restore ${n}`, bkSafe:'The current state is backed up first.', bkPay:'Payroll lines:', bkIn:(n,a) => `${n}: comes back (${a})`, bkCh:(n,a,b) => `${n}: amount ${a[0]} → ${a[1]}, advance ${b[0]} → ${b[1]}`, bkGone:n => `${n}: is removed`, bkMarks:'Old posted markers are added to the current ones; none are removed.', bkSet:k => `Empty settings to fill: ${k}`, bkCare:'Advances and deductions recorded after this backup won’t be in the balances. Check them after restoring.', bkDone:n => `Restored ${n} items`,
     healthTitle:'Connection health', healthRun:'Check now', healthNever:'Not checked yet. Press “Check now” (it posts nothing).',
     healthChecking:'Checking… (about 20 seconds)', healthAt:x => `Last checked: ${x}`, hOk:'Working', hWarn:'Needs attention', hErr:'Not working',
+    tabNoon:'Noon', noonBal:'Noon balance in QuickBooks', noonPick:'Upload Noon statement', noonRe:'Match waiting orders again', noonHow:'In Noon’s seller account, download the transaction report (Transaction View) as CSV and upload it here unchanged. Overlapping periods never post twice.',
+    noonBusy:'Reading the statement and matching it with Shopify and QuickBooks. Nothing is posted until you agree...', noonCsv:'Pick the CSV file as downloaded from Noon, not an Excel file.', noonFile:f => `Preview: ${f}`, noonDo:n => `Post entries (${n})`, noonDoDry:'Show entries (dry run)', noonNone:'Nothing new to post in this file.',
+    noonAsk:(n,h) => `Entries to post to QuickBooks: ${n}.${h ? `\n\nOrders that will not move now and stay in the review list: ${h}.` : ''}\n\nContinue?`,
+    noonSt:'Statements', noonPay:'Bank payouts', noonHeld:'Orders to review', noonLate:'Waiting orders that now match and will be posted', noonHist:'Already posted', noonHistNone:'No statement posted yet.', noonSales:'Sales (moved from Undeposited Funds)', noonRet:'Returns', noonComm:'Noon commission', noonShip:'Shipping and fulfilment', noonAds:'Ads', noonOther:'Other fees', noonNet:'Net',
+    noonS:{ new:'New', posted:'Already posted', found:'Already in QuickBooks', old:'Before go-live', changed:'Different', bad:'Stopped', bank:'Stopped' }, noonMoved:n => `matched: ${n}`, noonOpenN:n => `in the opening balance: ${n}`, noonHoldN:n => `to review: ${n}`, noonCovers:n => n ? `covers ${n} statement(s)` : 'matches no statement in this file',
+    noonOwed:'Noon owes you, per the statements', noonWait:'Of which orders to review', noonAfter:'Noon balance in QuickBooks after posting', noonDiff:'Difference', noonDiffTip:'Usually Noon’s opening balance if not entered yet, December orders not on a statement yet, or an order you marked as handled without an entry.', noonOk:'Matches',
+    noonOpenT:'Noon opening balance', noonOpenA:'Statements unpaid before go-live', noonOpenB:n => `Orders paid in Shopify and not on a statement (${n})`, noonOpenSum:'Total so far', noonOpenTip:'A guide for entering opening balances. The app does not post it, and it changes until the go-live date.', noonOpenS:a => `Sales from before go-live in these statements: ${a}. They are not moved, because they are part of the opening balance.`,
+    noonSettle:'I recorded it myself', noonSettleQ:o => `Order ${o} will leave the list and the app will post nothing for it.\n\nOnly continue if you recorded its entry in QuickBooks yourself.`, noonIn:(a,b) => `Noon ${a} · Shopify ${b}`,
+    noonW:{ missing:['Not in Shopify with the Noon tag','Add the order in Shopify with the Noon tag and the Noon number as PO number, then match again.'], dupe:['Repeated in Shopify','More than one Shopify order has this Noon number. Cancel or correct the extra one, then match again.'], unpaid:['Unpaid or cancelled in Shopify','If the sale is real, mark it as paid in Shopify, then match again.'], amount:['Different amount','Correct the order’s price in Shopify to equal Noon’s, check that QuickBooks changed too, then match again.'], norefund:['Return not refunded in Shopify','Refund the order in Shopify once, for Noon’s amount, restock the item if it came back, then match again. Do not record the return in QuickBooks by hand.'], refund:['Different refund amount','The Shopify refund does not equal Noon’s return. Correct it, then match again.'], oldreturn:['Return of a sale from before go-live','Its sale is not in QuickBooks. Record it by hand with your accountant: debit sales returns / credit the Noon account, then press “I recorded it myself”.'], unknown:['Unknown kind of movement','Check it in Noon and record it by hand with your accountant.'], '':['Now matches','Press “Match waiting orders again” to post it.'] },
     tabPayroll:'Payroll & rent', tabAlex:'Alex cash box', alexPost:'Post batch to cash box', alexPreview:'Preview batch', alexOpenSheet:'Open sheet ↗',
     alexTotal:'Total collected', alexShip:'Rider shipping', alexCount:'Orders', alexCum:'Total into cash box',
     alexBatch:'Current batch in the sheet', alexHist:'Posted batches', alexHistNone:'No batches posted yet.', alexPosted:id => `This batch was already posted (QBO ${id}). Clear its orders from the sheet and add the next batch.`,
@@ -769,19 +790,19 @@ const I18N = {
 };
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k, v){ try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }
-const TAB_T = { home:'tabHome', payroll:'tabPayroll', cash:'tabCash', suppliers:'tabSup', alex:'tabAlex', conn:'tabConn', logs:'tabLogs', settings:'tabSettings', account:'tabAccount' };
+const TAB_T = { home:'tabHome', payroll:'tabPayroll', cash:'tabCash', suppliers:'tabSup', alex:'tabAlex', noon:'tabNoon', conn:'tabConn', logs:'tabLogs', settings:'tabSettings', account:'tabAccount' };
 let CUR = 'home', LOG_BAD = false, LOG_ROWS = [];
 let LANG = lsGet('qboLang') === 'en' ? 'en' : 'ar';
 function t(k, ...a){ const v = I18N[LANG][k]; return typeof v === 'function' ? v(...a) : (v == null ? k : v); }
 // أسماء قصيرة للسكريبتات في الواجهة (الاسم الكامل بيفضل في السيرفر)
 const SHORT = { po:['أوامر الشراء','Purchase orders'], gads:['إعلانات جوجل','Google Ads'], meta:['إعلانات ميتا','Meta Ads'], bosta:['تحويلات بوسطة','Bosta payouts'],
   kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], stock:['المخزون','Stock'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'],
-  cash:['الخزنة اليومية','Cash box'], suppliers:['الموردون','Suppliers'], backup:['نسخة احتياطية','Backup'] };
+  cash:['الخزنة اليومية','Cash box'], suppliers:['الموردون','Suppliers'], backup:['نسخة احتياطية','Backup'], noon:['نون','Noon'] };
 const ICON = { po:'<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>', gads:'<path d="M3 10v4h4l9 5V5L7 10zM20 9v6"/>', bosta:'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
   kashier:'<path d="M2 6h20v13H2zM2 10h20M6 15h4"/>', products:'<path d="M20 11l-9-8H4v7l9 9zM8 7h.01"/>', stock:'<path d="M3 21h18M5 21v-8h7v8M12 21v-8h7v8M8.5 13V5h7v8"/>', alex:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', payroll:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
   rent:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', shared:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', check:'<path d="M5 13l5 5L20 7"/>',
   cash:'<path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/>', suppliers:'<path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/>', backup:'<path d="M4 6c0-4 16-4 16 0s-16 4-16 0zM4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>', };
-ICON.meta = ICON.gads; ICON.others = ICON.shared;
+ICON.noon = '<path d="M4 9h16l-1 12H5zM8 9V7a4 4 0 0 1 8 0v2M9 14c1 3 5 3 6 0"/>'; ICON.meta = ICON.gads; ICON.others = ICON.shared;
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const tile = (k, cls) => `<span class="ic ${cls || ''}" aria-hidden="true">${ICON[k] ? svg(k) : esc(k)}</span>`;
 function setTheme(v){ THEME = v; lsSet('qboTheme', v === 'auto' ? null : v); paintTheme(); renderTheme(); }
@@ -807,6 +828,7 @@ function toggleLang(){
     if (PAYROLL) renderPayroll();
     if (ALEX) renderAlex();
     if (CASHBOX) renderCash();
+    if (NOONBOX) renderNoon();
     if (SUPS) renderSup();
     if (BACKUPS) renderBackups();
     $('logJob').innerHTML = '';
@@ -869,6 +891,8 @@ function human(s){
     : en ? `Due and not paid: ${o.payDue}, total ${n(o.total)}. Nothing was posted; pay from the Payroll tab.` : `رواتب وإيجارات مستحقة لم تُدفع: ${o.payDue} بإجمالي ${n(o.total)}. لم يُرحَّل شيء، ادفعها من صفحة الرواتب.`;
   if (o.gads) return (!o.posted ? (en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.') : en ? `${o.posted} items posted, total ${n(o.total)}` : `الحركات المُرحَّلة: ${o.posted} بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '') + (o.payError ? (en ? ' · payments not read (see log)' : ' · لم تُقرأ الدفعات (انظر السجل)') : '');
   if ('stock' in o) return stockText(o);
+  if (o.noon) return noonText(o);
+  if (o.noonCheck) return (en ? `Settings OK · Noon balance ${n(o.balance)} · waiting orders: ${o.held}` : `الإعدادات سليمة · رصيد نون ${n(o.balance)} · طلبات معلقة: ${o.held}`) + (o.ready ? (en ? ` · ready to post: ${o.ready}` : ` · أصبح جاهزًا للترحيل: ${o.ready}`) : '');
   if ('metaCharges' in o){   // تجربة قراءة دفعات ميتا
     return (!o.metaCharges ? (en ? `No Meta payments found in the last ${o.days} days` : `لم تظهر دفعات لميتا في آخر ${o.days} يومًا`)
       : en ? `Meta payments in the last ${o.days} days: ${o.metaCharges} · with an amount: ${o.withAmount}` : `دفعات ميتا في آخر ${o.days} يومًا: ${o.metaCharges} · ظهر المبلغ في: ${o.withAmount}`)
@@ -904,6 +928,19 @@ function human(s){
   if (o.ok === true) return en ? 'Done.' : 'تم.';
   return s;
 }
+function noonText(o){
+  const en = LANG === 'en', p = [];
+  if (o.dryRun) p.push(o.ready ? (en ? `Dry run: ${o.ready} entries ready, nothing posted` : `تجربة: قيود جاهزة ${o.ready}، ولم يُرحَّل شيء`) : (en ? 'Dry run: nothing new to post' : 'تجربة: لا يوجد جديد للترحيل'));
+  else {
+    if (o.statements) p.push(en ? `Statements: ${o.statements}` : `كشوف: ${o.statements}`);
+    if (o.payouts) p.push(en ? `Payouts: ${o.payouts}` : `تحويلات: ${o.payouts}`);
+    if (o.late) p.push(en ? `waiting orders now posted: ${o.late}` : `طلبات معلقة رُحّلت: ${o.late}`);
+    if (!p.length) p.push(en ? 'Nothing new to post' : 'لا يوجد جديد للترحيل');
+    if (o.left) p.push(en ? `${o.left} left, upload the file again` : `المتبقي ${o.left}، ارفع الملف مرة أخرى`);
+  }
+  if (o.held) p.push(en ? `orders waiting for you: ${o.held}` : `طلبات تنتظر مراجعتكم: ${o.held}`);
+  return p.join(' · ');
+}
 // نتيجة مزامنة المخزون، وهي نفسها أرقام نافذة التأكيد
 function stockText(o){
   const en = LANG === 'en', p = [];
@@ -929,7 +966,7 @@ function problem(id, L){
   if (id === 'meta' && /OAuthException|access token|token expired|HTTP 401/i.test(s)) return set(t('fxToken', t('nMeta')), 'META_TOKEN');
   if (id === 'bosta' && /Bosta 40[13]/.test(s)) return set(t('fxToken', t('nBosta')), 'BOSTA_API_KEY');
   if (id === 'kashier' && /Kashier 40[13]/.test(s)) return set(t('fxToken', t('nKashier')), 'KASHIER_API_KEY');
-  if ((id === 'po' || id === 'products' || id === 'stock') && /invalid_client|app_not_installed|Invalid API key or access token/i.test(s)) return set(t('fxShopify'), 'CLIENT_SECRET');
+  if ((id === 'po' || id === 'products' || id === 'stock' || id === 'noon') && /invalid_client|app_not_installed|Invalid API key or access token/i.test(s)) return set(t('fxShopify'), 'CLIENT_SECRET');
   if ((m = s.match(/Items without a cost in Shopify: ([^"}]+)/))) return { text: t('fxCost', m[1].trim()) };
   if ((m = s.match(/SKUs not found in QBO: ([^"}\]]+)/))) return job(t('fxSku', m[1].trim()), 'products');
   return { text: human(s) };
@@ -1006,7 +1043,7 @@ window.addEventListener('popstate', async e => {
 function openMore(){
   const row = (label, act) => `<button class="li" onclick="${act}"><span class="tx"><b>${esc(label)}</b></span><span class="chev"></span></button>`;
   const go = n => `closeModal();showTab('${n}')`;
-  openModal(t('navMore'), '', '', `<div class="list">${row(t('tabSup'), go('suppliers'))}${row(t('tabLogs'), go('logs'))}${row(t('tabConn'), go('conn'))}${row(t('tabSettings'), go('settings'))}${row(t('tabAccount'), go('account'))}</div>
+  openModal(t('navMore'), '', '', `<div class="list">${row(t('tabNoon'), go('noon'))}${row(t('tabSup'), go('suppliers'))}${row(t('tabLogs'), go('logs'))}${row(t('tabConn'), go('conn'))}${row(t('tabSettings'), go('settings'))}${row(t('tabAccount'), go('account'))}</div>
     <div class="list">${INSTALL_PROMPT ? row(t('install'), 'closeModal();installApp()') : ''}${row(t('themeTitle') + ': ' + t('th_' + THEME), `setTheme('${{auto:'dark', dark:'light', light:'auto'}[THEME]}');openMore()`)}${row(t('otherLang'), 'closeModal();toggleLang()')}${row(t('signOut'), 'closeModal();logout()')}</div>`);
 }
 
@@ -1017,14 +1054,15 @@ async function showTab(name){
   const moved = CUR !== name; CUR = name; navTab();
   $('app').dataset.tab = document.body.dataset.tab = name; $('pageT').textContent = t(TAB_T[name]);
   paintTheme();
-  const inMore = ['suppliers','logs','conn','settings','account'].includes(name);
+  const inMore = ['suppliers','noon','logs','conn','settings','account'].includes(name);
   document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.tab === name || (b.dataset.tab === 'more' && inMore); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  ['home','cash','suppliers','payroll','alex','conn','logs','settings','account'].forEach(n => $('tab-'+n).classList.toggle('hidden', n!==name));
+  ['home','cash','suppliers','payroll','alex','noon','conn','logs','settings','account'].forEach(n => $('tab-'+n).classList.toggle('hidden', n!==name));
   if (moved) window.scrollTo(0, 0);
   if(name==='payroll') loadPayroll();
   if(name==='alex') loadAlex();
   if(name==='cash') loadCash();
   if(name==='suppliers') loadSup();
+  if(name==='noon') loadNoon();
   if(name==='home') loadHome();
   if(name==='conn') loadConn();
   if(name==='logs') loadLogs();
@@ -1088,7 +1126,7 @@ function renderHome(){
       h += `</div><div class="acts">`;
       const btn = ([a, ai], first) => `<button class="sm ${first?'pri':''} ${a.post && !j.dry?'qbpost':''}" title="${a.post && !j.dry ? esc(t('writesQb')) : ''}" ${RUNNING?'disabled':''} onclick="runAct(${ji},${ai})">${esc(pick(a,'label'))}</button>`;
       const [main, ...more] = j.actions.map((a, ai) => [a, ai]).filter(([a]) => !a.dry);   // أزرار التجربة في الإعدادات
-      h += btn(main, true) + `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>`;
+      h += (j.id === 'noon' ? `<button class="sm pri" onclick="showTab('noon')">${t('openS')}</button>` : '') + btn(main, j.id !== 'noon') + `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>`;
       h += `<details class="more"><summary>${t('moreTools')}</summary><div class="desc">${esc(pick(j,'desc'))}</div>${more.length ? `<div class="acts">${more.map(x => btn(x)).join('')}</div>` : ''}</details></div></div>`;
       return h;
   };
@@ -1413,6 +1451,9 @@ const HELP = {
   ALEX_TAB:['اسم الورقة (فارغ = Alex orders).','Tab name (empty = Alex orders).'],
   QBO_ALEX_SHIPPING_ACCOUNT_ID:['حساب مصروف شحن مندوب إسكندرية. تدخل الأموال حساب الصندوق المحدد في إعدادات الرواتب.','Alexandria rider shipping expense account. Money goes to the cash box account set in Payroll.'],
   QBO_CASH_DIFF_ACCOUNT_ID:['حساب فروق الخزنة: يُسجَّل فيه العجز والزيادة عند العدّ.','Cash over/short account: count differences are posted here.'],
+  QBO_NOON_CLEARING_ACCOUNT_ID:['حساب نون الوسيط: Noon (Clearing). رصيده = ما على نون لكم.','Noon (Clearing). Its balance is what Noon owes you.'],
+  QBO_NOON_FEES_ACCOUNT_ID:['مصروف عمولة نون وشحنها: E-commerce Store Fees.','Noon commission and shipping expense: E-commerce Store Fees.'],
+  QBO_NOON_ADS_ACCOUNT_ID:['مصروف إعلانات نون. فارغ = حساب الرسوم نفسه.','Noon ads expense. Empty = the fees account.'],
   SHEET_ID:['جدول مشكلات المزامنة (فارغ = جدول أوامر الشراء).','Sheet for sync issues (empty = the purchase-order sheet).']
 };
 // اسم مفهوم لكل إعداد. الاسم التقني بيظهر صغير تحته
@@ -1465,6 +1506,9 @@ const LABEL = {
   SHEET_ID:['جدول مشكلات المزامنة','Sync issues sheet'],
   QBO_STOCK_OPENING_ACCOUNT_ID:['مقابل مخزون أول المدة','Opening stock account'],
   QBO_STOCK_ADJUST_ACCOUNT_ID:['فروق المخزون','Stock differences'],
+  QBO_NOON_CLEARING_ACCOUNT_ID:['حساب نون الوسيط','Noon clearing'],
+  QBO_NOON_FEES_ACCOUNT_ID:['مصروف رسوم نون','Noon fees'],
+  QBO_NOON_ADS_ACCOUNT_ID:['مصروف إعلانات نون','Noon ads expense'],
   QBO_RENT_EXPENSE_ACCOUNT_ID:['مصروف الإيجار','Rent expense'],
   QBO_SALARY_EXPENSE_ACCOUNT_ID:['مصروف الرواتب','Salaries expense'],
   QBO_CASH_ACCOUNT_ID:['الصندوق','Cash box'],
@@ -2022,6 +2066,72 @@ async function postDiff(id, dry){
   try{ const r = await callSeen(dry, 'api_cashAdjust', TOKEN, id); CASHBOX = r.state; renderCash(); if (r.recorded){ closeModal(); toast(r.qboId ? t('movedOk', r.qboId) : t('movedDry'), 4000, 'ok'); } else toast(human(r.error || r.summary), 10000, 'err'); }
   catch(e){ if (errMsg(e) !== 'AUTH'){ closeModal(); toast(errMsg(e), 10000, 'err'); loadCash(); } }
   finally{ RUNNING = false; lockSheet(false); }
+}
+/* ---------- كشف نون / Noon statement ---------- */
+let NOONBOX = null, NOONV = null;   // NOONV = المعاينة الحالية {text, file, v}
+function loadNoon(){
+  if (!NOONBOX) $('noonBody').innerHTML = `<div class="hero">${sk(110, 14)}${sk(150, 34)}</div>${skList(4)}`;
+  return loadBox('api_noonBox', 'noonBody', r => { NOONBOX = r; renderNoon(); });
+}
+const ltr = x => `<bdi dir="ltr">${x}</bdi>`;
+function noonHeldHtml(list, live){
+  return `<div class="list">${list.map(r => { const w = t('noonW')[r.w] || t('noonW').unknown; return `<div class="li" style="align-items:flex-start">${tile(live ? '!' : 'check', live ? 'warn' : 'ok')}<span class="tx wrap"><b>${ltr(esc(r.o))}${r.n ? ' · ' + ltr(esc(r.n)) : ''}</b><small>${esc(w[0])}${live && r.sa != null && ['amount','refund'].includes(r.w) ? ' · ' + esc(t('noonIn', fmt(Math.abs(r.a)), fmt(r.sa))) : ''}</small>${live ? `<small>${esc(w[1])}</small>` : ''}${live === 2 ? `<span><button class="sm" onclick="noonSettle('${esc(r.id)}','${esc(r.o)}')">${t('noonSettle')}</button></span>` : ''}</span><span class="amt">${ltr(fmt(r.a))}</span></div>`; }).join('')}</div>`;
+}
+function renderNoon(){
+  const B = NOONBOX, N = NOONV, v = N && N.v, kv = (k, x) => `<div class="kv"><span>${esc(k)}</span><b>${x}</b></div>`, card = x => `<div class="card" style="gap:8px;padding:14px">${x}</div>`;
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('noonBal')}${B.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small><button class="ghost sm" onclick="loadNoon()">${t('refresh')}</button></div><div class="paysum"><div class="big">${ltr(B.balance == null ? '—' : fmt(B.balance))}</div></div></div>`;
+  if (B.missing.length) h += `<div class="warnbox">${esc(t('fxMissing', B.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('${B.missing[0] === 'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID' ? 'shared' : 'noon'}','${esc(B.missing[0])}')">${t('openPaySettings')}</button></div>`;
+  if (B.balanceError) h += `<div class="card"><div class="err" role="alert">${esc(B.balanceError)}</div></div>`;
+  h += `<div class="card"><div class="desc">${t('noonHow')}</div><div class="row"><button class="${v ? '' : 'pri'} bigbtn" ${B.missing.length ? 'disabled' : ''} onclick="$('noonFile').click()">${t('noonPick')}</button><input id="noonFile" type="file" accept=".csv,text/csv" class="hidden" aria-label="${esc(t('noonPick'))}" onchange="noonPick(this)">${B.held.length ? `<button ${B.missing.length ? 'disabled' : ''} onclick="noonPreview('', '')">${t('noonRe')}</button>` : ''}</div></div>`;
+  if (v){
+    h += `<h2 class="sub-h" id="noonPrev" style="scroll-margin-top:96px">${esc(t('noonFile', N.file || t('noonRe')))}</h2>`;
+    if (v.problems.length) h += `<div class="warnbox"><ul style="margin:0;padding-inline-start:18px">${v.problems.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul></div>`;
+    if (!v.marks && !v.todo) h += card(t('noonNone'));
+    const bal = v.owed == null ? '' : card(kv(t('noonOwed'), ltr(fmt(v.owed))) + (v.heldSum ? kv(t('noonWait'), ltr(fmt(v.heldSum))) : '') + kv(t('noonAfter'), ltr(fmt(v.after))) + `<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('noonDiff')}</b><b>${Math.abs(v.diff) < 1 ? t('noonOk') : ltr(fmt(v.diff))}</b></div>${Math.abs(v.diff) < 1 ? '' : `<small class="badge">${t('noonDiffTip')}</small>`}`);
+    const op = v.opening ? card(`<b>${t('noonOpenT')}</b>` + kv(t('noonOpenA'), ltr(fmt(v.opening.owed))) + kv(t('noonOpenB', v.opening.orders), ltr(fmt(v.opening.sales))) + `<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('noonOpenSum')}</b><b>${ltr(fmt(Math.round((v.opening.owed + v.opening.sales) * 100) / 100))}</b></div><small class="badge">${t('noonOpenTip')}</small>`) : '';
+    const stat = s => `<span class="pill ${{new:'ok', changed:'error', bad:'error', bank:'error'}[s] || ''}">${esc(t('noonS')[s])}</span>`;
+    const st1 = v.statements.map(s => `<details class="job"><summary class="li"><span class="tx"><b>${esc(dayName(s.date))}</b><small>${[s.n && s.n.move ? t('noonMoved', s.n.move) : '', s.n && s.n.open ? t('noonOpenN', s.n.open) : '', s.n && s.n.hold ? t('noonHoldN', s.n.hold) : ''].filter(Boolean).join(' · ') || t('ordersN', s.orders)}</small></span>${stat(s.status)}<span class="amt">${ltr(fmt(s.net))}</span><span class="chev"></span></summary><div class="in">${[['noonSales', s.sales], ['noonRet', s.returns], ['noonComm', s.comm], ['noonShip', s.ship], ['noonAds', s.ads], ['noonOther', s.other]].filter(x => x[1]).map(x => kv(t(x[0]), ltr(fmt(x[1])))).join('')}${kv(t('noonNet'), ltr(fmt(s.net)))}<div class="badge">${ltr(esc(s.id))}${s.q && s.q !== '-' ? ' · ' + esc(t('entryN', s.q)) : ''}</div></div></details>`).join('');
+    const pays = v.payouts.map(p => `<div class="li"><span class="tx wrap"><b>${esc(dayName(p.date))}</b><small>${esc(t('noonCovers', p.covers))}</small></span>${stat(p.status)}<span class="amt">${ltr(fmt(p.amount))}</span></div>`).join('');
+    h += `<div class="hcols"><div style="display:grid;gap:14px;align-content:start">${bal}${v.held.length ? `<div><h2 class="sub-h">${t('noonHeld')} (${v.held.length})</h2>${noonHeldHtml(v.held, 1)}</div>` : ''}${v.late.length ? `<div><h2 class="sub-h">${t('noonLate')}</h2>${noonHeldHtml(v.late, 0)}</div>` : ''}${op}</div>
+      <div style="display:grid;gap:14px;align-content:start">${v.openSales ? `<div class="warnbox">${esc(t('noonOpenS', fmt(v.openSales)))}</div>` : ''}${st1 ? `<div><h2 class="sub-h">${t('noonSt')}</h2><div class="list">${st1}</div></div>` : ''}${pays ? `<div><h2 class="sub-h">${t('noonPay')}</h2><div class="list">${pays}</div></div>` : ''}</div></div>`;
+    if (v.marks || v.todo) h += `<div class="stick"><button class="pri ${v.dry ? '' : 'qbpost'}" onclick="noonPost()">${v.dry ? t('noonDoDry') : esc(t('noonDo', v.todo))}</button></div>`;
+  } else {
+    h += `<div class="hcols">${B.held.length ? `<div><h2 class="sub-h">${t('noonHeld')} (${B.held.length})</h2>${noonHeldHtml(B.held, 2)}</div>` : ''}<div><h2 class="sub-h">${t('noonHist')}</h2>${B.hist.length ? `<div class="list">${B.hist.map(x => `<div class="li">${tile(x.pay ? 'cash' : 'check', 'ok')}<span class="tx wrap"><b>${esc(dayName(x.date))}</b><small>${t(x.pay ? 'noonPay' : 'noonSt')}${x.q !== '-' ? ' · ' + esc(t('entryN', x.q)) : ''}</small></span><span class="amt">${ltr(fmt(x.a))}</span></div>`).join('')}</div>` : card(t('noonHistNone'))}</div></div>`;
+  }
+  $('noonBody').innerHTML = h;
+}
+async function noonPick(inp){
+  const f = inp.files && inp.files[0]; inp.value = '';
+  if (!f) return;
+  if (!/\.csv$/i.test(f.name)){ toast(t('noonCsv'), 8000, 'err'); return; }
+  noonPreview(await f.text(), f.name);
+}
+async function noonPreview(text, file){
+  if (RUNNING){ toast(t('busy')); return; }
+  RUNNING = true; NOONV = null; renderNoon(); toast(t('noonBusy'), 0);
+  try{ NOONV = { text, file, v: await call('api_noonPreview', TOKEN, text) }; $('toast').classList.add('hidden'); renderNoon(); $('noonPrev').scrollIntoView({behavior:'smooth', block:'start'}); }
+  catch(e){ if (errMsg(e) !== 'AUTH') toast(problem('noon', { summary: errMsg(e) }).text, 12000, 'err'); }
+  finally{ RUNNING = false; }
+}
+async function noonPost(){
+  if (RUNNING){ toast(t('busy')); return; }
+  const N = NOONV, dry = N.v.dry;
+  if (!dry && !await ask(t('noonAsk', N.v.todo, N.v.held.length), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return;
+  RUNNING = true; toast(t('saving'), 0);
+  try{
+    const r = await callSeen(dry, 'api_noonPost', TOKEN, N.text, N.v.key);
+    NOONBOX = r.box; if (!dry) NOONV = null;
+    renderNoon(); toast(st(r.status), 3500, r.status === 'error' ? 'err' : 'ok');
+    openModal(t('tabNoon'), `${pill(r.status)} ${esc(human(r.summary))}`, r.log);
+  }catch(e){ if (errMsg(e) !== 'AUTH'){ NOONV = null; toast(errMsg(e), 12000, 'err'); loadNoon(); } }
+  finally{ RUNNING = false; }
+}
+async function noonSettle(id, o){
+  if (RUNNING || !await ask(t('noonSettleQ', o), {kind:'warn', ok:t('noonSettle')})) return;
+  RUNNING = true;
+  try{ NOONBOX = await call('api_noonSettle', TOKEN, id); renderNoon(); }
+  catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
+  finally{ RUNNING = false; }
 }
 /* ---------- الموردين / Suppliers ---------- */
 function loadSup(){
