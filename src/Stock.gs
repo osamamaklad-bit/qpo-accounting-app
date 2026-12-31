@@ -2,7 +2,11 @@
  * STOCK TO QBO — مزامنة كميات المخزون فقط، في اتجاه واحد: شوبيفاي ← QuickBooks. يدويًا من الزر.
  *
  * الكمية = on_hand مجموعة من كل المواقع في شوبيفاي. لا يكتب شيئًا في شوبيفاي، ولا يغيّر اسمًا أو سعرًا أو تكلفة في QBO.
- * الترحيل = InventoryAdjustment بالفرق بين شوبيفاي و QtyOnHand، فالضغط مرة أخرى لا يجد فرقًا ولا يكرر شيئًا.
+ * الترحيل بالفرق بين شوبيفاي و QtyOnHand، فالضغط مرة أخرى لا يجد فرقًا ولا يكرر شيئًا.
+ *
+ * الزيادة = Bill مجموعه صفر باسم المورد STOCK.VENDOR: سطر لكل منتج بتكلفته، وسطر سالب على الحساب المقابل.
+ *   السبب: InventoryAdjustment يقبل الكمية فقط، و QBO يسعّرها بنفسه ولا يستخدم PurchaseCost (سجّل أغلبها بصفر يوم 2026-12-31).
+ * النقص = InventoryAdjustment، لأن قيمته من تكلفة البضاعة المسجلة في QBO.
  *
  *   أول مزامنة (مخزون أول المدة): الزيادة مقابل QBO_STOCK_OPENING_ACCOUNT_ID بتاريخ GO_LIVE_DATE
  *   ما بعدها، وكل نقص:             مقابل QBO_STOCK_ADJUST_ACCOUNT_ID بتاريخ اليوم
@@ -10,7 +14,7 @@
  * STOCK_OPENING (بيانات حالة) = {date, wait}: متى اكتمل مخزون أول المدة، وأرقام منتجات لم تدخله لأنها بلا تكلفة.
  * هذه المنتجات تدخل بحساب أول المدة عندما تُضاف تكلفتها.
  */
-const STOCK = { LINES: 40, LEVELS: 10, SHEET: 'Stock Sync', LOG_ROWS: 150 };
+const STOCK = { LINES: 40, FIRST: 5, VENDOR: 'Shopify Stock', LEVELS: 10, SHEET: 'Stock Sync', LOG_ROWS: 150 };
 
 function stockDry() { return withDry_(stockSync); }
 
@@ -66,32 +70,35 @@ function stockRun_(dry) {
 
   if (unbilled) throw new Error('لم يُرحَّل شيء: ' + unbilled);
   const docs = [];
-  [true, false].forEach(function (open) {
-    const rows = changes.filter(function (r) { return r.open === open; });
+  // الزيادات أولًا: قيمتها معروفة ويمكن التحقق منها، أما قيمة النقص فيحددها QBO
+  [[true, true], [false, true], [false, false]].forEach(function (g) {
+    const open = g[0], up = g[1], rows = changes.filter(function (r) { return r.open === open && r.diff > 0 === up; });
     if (!rows.length) return;
     const account = req_(open ? 'QBO_STOCK_OPENING_ACCOUNT_ID' : 'QBO_STOCK_ADJUST_ACCOUNT_ID');
-    for (let i = 0; i < rows.length; i += STOCK.LINES) docs.push({ open: open, account: account, rows: rows.slice(i, i + STOCK.LINES) });
+    // أول مستند زيادة صغير: إن سجّل QBO قيمة أخرى يكون الخطأ في منتجات قليلة
+    while (rows.length) docs.push({ open: open, up: up, account: account, rows: rows.splice(0, up && !docs.length ? STOCK.FIRST : STOCK.LINES) });
   });
 
-  const asset = P.getProperty('QBO_ASSET_ACCOUNT_ID'), stamp = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyyMMdd-HHmm');
+  const ups = docs.some(function (d) { return d.up; });
+  const asset = ups ? req_('QBO_ASSET_ACCOUNT_ID') : P.getProperty('QBO_ASSET_ACCOUNT_ID'), vendor = ups ? stockVendor_() : '', stamp = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyyMMdd-HHmm');
   const before = docs.length && asset ? stockAsset_(asset) : 0;
   let sent = 0, expected = 0, off = false;
   while (sent < docs.length && !off && Date.now() - started < PQ.MAX_RUN_MS) {
     const d = docs[sent];
     try {
-      stockPost_(d, 'STK-' + stamp + '-' + (sent + 1));
+      stockPost_(d, 'STK-' + stamp + '-' + (sent + 1), vendor);
     } catch (e) {
       throw new Error('توقف الترحيل بعد ' + sent + ' من ' + docs.length + ' مستندات. ما رُحّل محفوظ، والضغط مرة أخرى يكمل الباقي دون تكرار. السبب: ' + ((e && e.message) || e));
     }
     sent++;
-    expected += d.rows.reduce(function (s, r) { return s + r.diff * r.cost; }, 0);
-    // أول مستند في أول المدة: هل سجّل QBO القيمة المتوقعة؟ إن لم يفعل نتوقف قبل الباقي
-    if (d.open && sent === 1 && asset) off = stockOff_(stockAsset_(asset) - before, expected);
+    expected += d.rows.reduce(function (s, r) { return s + stockAmount_(r); }, 0);
+    // بعد كل مستند زيادة: هل سجّل QBO القيمة المتوقعة؟ إن لم يفعل نتوقف قبل الباقي
+    if (d.up) off = Math.abs(stockAsset_(asset) - before - expected) > 1;
   }
   if (sent && asset) {
     const real = payR2_(stockAsset_(asset) - before);
     out_('NOTE', 'تغيّر رصيد حساب المخزون: ' + real + '، والمتوقع من التكلفة: ' + payR2_(expected));
-    if (off) out_('WARN', 'WARN: القيمة المسجلة في QuickBooks لا تطابق المتوقع، فتوقف الترحيل بعد أول مستند. راجعه قبل الضغط مرة أخرى.');
+    if (off) out_('WARN', 'WARN: القيمة المسجلة في QuickBooks لا تطابق المتوقع، فتوقف الترحيل بعد المستند رقم ' + sent + '. راجعه قبل الضغط مرة أخرى.');
   }
   for (let i = sent; i < docs.length; i++) out.left += docs[i].rows.length;
   if (off) out.off = true;
@@ -188,18 +195,39 @@ function stockTransfers_() {
   };
 }
 
-function stockPost_(doc, number) {
+function stockAmount_(r) { return payR2_(r.diff * r.cost); }
+
+function stockPost_(doc, number, vendor) {
   if (FORCE_DRY) throw new Error('Dry run: posting is blocked');
-  // requestid: لو انقطع الرد وأعاد pqFetch_ الطلب، يعيد QBO المستند نفسه ولا ينشئ ثانيًا
-  pqQbo_('post', '/inventoryadjustment?minorversion=' + PQ.QBO_MINOR_VERSION + '&requestid=' + Utilities.getUuid(), {
+  const body = {
     TxnDate: doc.open ? goLive_() : todayCairo_(),
     DocNumber: number,
-    PrivateNote: doc.open ? 'مخزون أول المدة من شوبيفاي' : 'فروق المخزون مع شوبيفاي',
-    AdjustAccountRef: { value: doc.account },
-    Line: doc.rows.map(function (r) {
+    PrivateNote: doc.open ? 'مخزون أول المدة من شوبيفاي' : 'فروق المخزون مع شوبيفاي'
+  };
+  if (doc.up) {
+    const total = payR2_(doc.rows.reduce(function (s, r) { return s + stockAmount_(r); }, 0));
+    body.VendorRef = { value: vendor };
+    body.Line = doc.rows.map(function (r) {
+      return { DetailType: 'ItemBasedExpenseLineDetail', Amount: stockAmount_(r),
+        ItemBasedExpenseLineDetail: { ItemRef: { value: String(r.id) }, Qty: r.diff, UnitPrice: r.cost } };
+    }).concat({ DetailType: 'AccountBasedExpenseLineDetail', Amount: -total, Description: body.PrivateNote,
+      AccountBasedExpenseLineDetail: { AccountRef: { value: doc.account } } });
+  } else {
+    body.AdjustAccountRef = { value: doc.account };
+    body.Line = doc.rows.map(function (r) {
       return { DetailType: 'ItemAdjustmentLineDetail', ItemAdjustmentLineDetail: { ItemRef: { value: String(r.id) }, QtyDiff: r.diff } };
-    })
-  });
+    });
+  }
+  // requestid: لو انقطع الرد وأعاد pqFetch_ الطلب، يعيد QBO المستند نفسه ولا ينشئ ثانيًا
+  pqQbo_('post', (doc.up ? '/bill' : '/inventoryadjustment') + '?minorversion=' + PQ.QBO_MINOR_VERSION + '&requestid=' + Utilities.getUuid(), body);
+}
+
+/* مورد داخلي لمستندات الزيادة فقط. رصيده صفر دائمًا لأن مجموع كل مستند صفر */
+function stockVendor_() {
+  const v = qboAll_('Vendor', "DisplayName = '" + STOCK.VENDOR + "'")[0];
+  if (v) return String(v.Id);
+  if (FORCE_DRY) throw new Error('Dry run: posting is blocked');
+  return String(pqQbo_('post', '/vendor?minorversion=' + PQ.QBO_MINOR_VERSION + '&requestid=' + Utilities.getUuid(), { DisplayName: STOCK.VENDOR }).Vendor.Id);
 }
 
 function stockAsset_(id) {
@@ -207,7 +235,6 @@ function stockAsset_(id) {
   if (!a) throw new Error('حساب المخزون رقم ' + id + ' غير موجود في QuickBooks');
   return Number(a.CurrentBalance) || 0;
 }
-function stockOff_(real, expected) { return Math.abs(real - expected) > Math.max(1, Math.abs(expected) * 0.02); }
 
 function stockSheet_(rows) {
   const ss = pqSpreadsheet_();

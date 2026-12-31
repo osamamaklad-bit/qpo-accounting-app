@@ -635,14 +635,20 @@ function stockApp(variants, items, props, o) {
   a.run(`getShopifyToken_ = pqShopifyToken_ = () => 't'; getSuppliersByTransfer_ = () => ({ T: 'Sup', T2: 'Sup' }); getReceivedTransfers_ = () => ${JSON.stringify(o.received)}; getOlderReceivedTransfers_ = () => [];`);
   const old = a.g.UrlFetchApp.fetch;
   a.g.UrlFetchApp.fetch = (u, q) => {
-    if (!/inventoryadjustment/.test(u)) return old(u, q);
+    if (/\/vendor\?/.test(u)) { const v = Object.assign({ Id: '900' }, JSON.parse(q.payload)); (a.qbo.Vendor = a.qbo.Vendor || []).push(v); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ Vendor: v }) }; }
+    if (!/\/(inventoryadjustment|bill)\?/.test(u)) return old(u, q);
     if (o.failAt === a.docs.length) { o.failAt = -1; return { getResponseCode: () => 400, getContentText: () => 'bad line' }; }
-    const d = JSON.parse(q.payload); a.docs.push(d); a.reqs.push(u.match(/requestid=([\w-]+)/)[1]);
+    const d = JSON.parse(q.payload); d.bill = /\/bill\?/.test(u); a.docs.push(d); a.reqs.push(u.match(/requestid=([\w-]+)/)[1]);
     if (o.slow) a.now = new Date(a.now.getTime() + o.slow);
-    d.Line.forEach(l => { const x = l.ItemAdjustmentLineDetail, it = a.qbo.Item.find(i => i.Id === x.ItemRef.value); it.QtyOnHand += x.QtyDiff; a.qbo.Account[0].CurrentBalance += x.QtyDiff * it.PurchaseCost * o.value; });
-    return { getResponseCode: () => 200, getContentText: () => '{"InventoryAdjustment":{}}' };
+    d.Line.forEach(l => {
+      const b = l.ItemBasedExpenseLineDetail, x = l.ItemAdjustmentLineDetail; if (!b && !x) return;
+      const it = a.qbo.Item.find(i => i.Id === (b || x).ItemRef.value); it.QtyOnHand += b ? b.Qty : x.QtyDiff;
+      a.qbo.Account[0].CurrentBalance += b ? l.Amount * (typeof o.value === 'function' ? o.value(a.docs.length) : o.value) : 0;
+    });
+    return { getResponseCode: () => 200, getContentText: () => '{}' };
   };
-  a.lines = i => a.docs[i].Line.map(l => [l.ItemAdjustmentLineDetail.ItemRef.value, l.ItemAdjustmentLineDetail.QtyDiff]);
+  a.lines = i => a.docs[i].Line.map(l => l.ItemBasedExpenseLineDetail || l.ItemAdjustmentLineDetail).filter(Boolean).map(x => [x.ItemRef.value, x.Qty || x.QtyDiff]);
+  a.against = i => { const d = a.docs[i]; return d.bill ? d.Line[d.Line.length - 1].AccountBasedExpenseLineDetail.AccountRef.value : d.AdjustAccountRef.value; };
   a.sync = () => a.g.api_runAction('tok', 'stock', 'stockSync');
   return a;
 }
@@ -651,11 +657,14 @@ test('stock: the first sync adds up all locations and posts opening stock, a sec
   const r = JSON.parse(a.sync().summary);
   assert.equal(r.up, 2); assert.equal(r.value, 105); assert.equal(r.opening, true);
   assert.deepEqual(a.lines(0), [['1', 17], ['2', 2]]);
-  assert.equal(a.docs[0].AdjustAccountRef.value, '120'); assert.equal(a.docs[0].TxnDate, '2027-01-01'); assert.ok(a.docs[0].DocNumber.length <= 21);
+  assert.equal(a.against(0), '120'); assert.equal(a.docs[0].VendorRef.value, '900');
+  assert.deepEqual(a.docs[0].Line.map(l => l.Amount), [85, 20, -105]); assert.deepEqual(a.docs[0].Line.slice(0, 2).map(l => l.ItemBasedExpenseLineDetail.UnitPrice), [5, 10]);
+  assert.equal(a.docs[0].TxnDate, '2027-01-01'); assert.ok(a.docs[0].DocNumber.length <= 21);
   a.sync(); assert.equal(a.docs.length, 1);
   a.variants[0][1] = [6, 9, 1]; a.variants[1][1] = [5]; a.sync();
-  assert.deepEqual(a.lines(1), [['1', -1], ['2', 3]]);
-  assert.equal(a.docs[1].AdjustAccountRef.value, '167'); assert.equal(a.docs[1].TxnDate, '2027-01-10');
+  assert.deepEqual(a.lines(1), [['2', 3]]); assert.deepEqual(a.lines(2), [['1', -1]]);
+  assert.deepEqual([a.docs[1].bill, a.docs[2].bill], [true, false]); assert.equal(a.qbo.Vendor.length, 1);
+  [1, 2].forEach(i => { assert.equal(a.against(i), '167'); assert.equal(a.docs[i].TxnDate, '2027-01-10'); });
 });
 test('stock: the test button and dry run post nothing and do not mark the opening', () => {
   const a = stockApp([['A', [3]]], [['1', 'A', 0, 5]], { STOCK_DRY_RUN: '' });
@@ -671,7 +680,7 @@ test('stock: products that cannot be synced are listed, not guessed', () => {
   assert.equal(o.skip, 8);   // بلا SKU، المكرر مرتين، غير متتبع، غير موجود، غير مفعل، بلا تكلفة، وفي QBO فقط
   assert.match(r.log, /سالبة/); assert.ok(r.summary.length < 200);
   a.qbo.Item.find(i => i.Id === '6').PurchaseCost = 2; a.sync();   // أُضيفت التكلفة: يدخل بحساب أول المدة
-  assert.deepEqual(a.lines(1), [['6', 8]]); assert.equal(a.docs[1].AdjustAccountRef.value, '120');
+  assert.deepEqual(a.lines(1), [['6', 8]]); assert.equal(a.against(1), '120');
   assert.deepEqual(JSON.parse(a.props.STOCK_OPENING).wait, []);
 });
 test('stock: bundles without on_hand are ignored, any other missing quantity is listed and never read as zero', () => {
@@ -701,15 +710,25 @@ const many = o => stockApp(MANY.map(s => [s, [2]]), MANY.map((s, i) => [String(i
 test('stock: after an error or a time-out the next press finishes the rest without repeating', () => {
   [{ failAt: 1 }, { slow: 3 * 60 * 1000 }].forEach(o => {
     const a = many(o), r = a.sync();
-    if (o.slow) { assert.equal(JSON.parse(r.summary).left, 10); } else assert.match(r.error, /1 من 3.*bad line/);
+    if (o.slow) { assert.equal(JSON.parse(r.summary).left, 45); } else assert.match(r.error, /1 من 4.*bad line/);
     assert.equal(a.props.STOCK_OPENING, undefined);
     a.sync();
     assert.ok(a.qbo.Item.every(i => i.QtyOnHand === 2)); assert.equal(new Set(a.reqs).size, a.docs.length); assert.ok(a.props.STOCK_OPENING);
-    assert.ok(a.docs.every(d => d.AdjustAccountRef.value === '120'));
+    assert.ok(a.docs.every((d, i) => a.against(i) === '120'));
   });
 });
-test('stock: opening stops after one document when QuickBooks records another value', () => {
+test('stock: cost cents are rounded per line and every document totals zero', () => {
+  const a = stockApp([['A', [3]], ['B', [7]]], [['1', 'A', 0, 0.335], ['2', 'B', 0, 127.777]]); a.sync();
+  const L = a.docs[0].Line.map(l => l.Amount); assert.ok(Math.abs(L.reduce((s, x) => s + x, 0)) < 0.001); assert.equal(L[1], 894.44);
+});
+test('stock: the value is checked after every document, and needs the inventory account', () => {
+  const a = many({ value: n => n === 2 ? 0.9 : 1 }), r = a.sync();
+  assert.equal(a.docs.length, 2); assert.equal(JSON.parse(r.summary).off, true); assert.match(r.log, /المستند رقم 2/);
+  const b = stockApp([['A', [3]]], [['1', 'A', 0, 5]], { QBO_ASSET_ACCOUNT_ID: '' }); assert.match(b.sync().error, /QBO_ASSET_ACCOUNT_ID/); assert.equal(b.docs.length, 0);
+});
+test('stock: opening stops after a small first document when QuickBooks records another value', () => {
   const a = many({ value: 0 }), r = a.sync();
+  assert.equal(a.lines(0).length, 5);
   assert.equal(r.status, 'warn'); assert.equal(a.docs.length, 1); assert.equal(JSON.parse(r.summary).off, true); assert.equal(a.props.STOCK_OPENING, undefined);
 });
 test('stock: the result reads as a sentence', () => {
