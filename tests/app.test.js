@@ -652,6 +652,13 @@ function stockApp(variants, items, props, o) {
   a.sync = () => a.g.api_runAction('tok', 'stock', 'stockSync');
   return a;
 }
+test('stock: a balance that QuickBooks updates late is read again instead of stopping the run', () => {
+  const a = stockApp([['A', [3]]], [['1', 'A', 0, 5]]);
+  let bal = 0, late = 0;
+  a.qbo.Account = [{ Id: '60', get CurrentBalance() { return bal && late++ < 3 ? 0 : bal; }, set CurrentBalance(v) { bal = v === 0 ? bal : v; } }];
+  const r = JSON.parse(a.sync().summary);
+  assert.equal(bal, 15); assert.ok(late > 3); assert.ok(!r.off); assert.equal(r.left, 0); assert.ok(a.props.STOCK_OPENING);
+});
 test('stock: the first sync adds up all locations and posts opening stock, a second press posts nothing', () => {
   const a = stockApp([['A', [6, 10, 1]], ['b', [2]], ['C', [0]]], [['1', 'A', 0, 5], ['2', 'B', 0, 10], ['3', 'C', 0, 1]], {}, { page: 2 });
   const r = JSON.parse(a.sync().summary);

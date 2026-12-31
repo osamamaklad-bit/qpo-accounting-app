@@ -5,7 +5,7 @@
  * الترحيل بالفرق بين شوبيفاي و QtyOnHand، فالضغط مرة أخرى لا يجد فرقًا ولا يكرر شيئًا.
  *
  * الزيادة = Bill مجموعه صفر باسم المورد STOCK.VENDOR: سطر لكل منتج بتكلفته، وسطر سالب على الحساب المقابل.
- *   السبب: InventoryAdjustment يقبل الكمية فقط، و QBO يسعّرها بنفسه ولا يستخدم PurchaseCost (سجّل أغلبها بصفر يوم 2026-12-31).
+ *   السبب: InventoryAdjustment يقبل الكمية فقط، و QBO يسعّرها بنفسه بتكلفته الأولى لا بـ PurchaseCost الحالي (حدث يوم 2026-12-31).
  * النقص = InventoryAdjustment، لأن قيمته من تكلفة البضاعة المسجلة في QBO.
  *
  *   أول مزامنة (مخزون أول المدة): الزيادة مقابل QBO_STOCK_OPENING_ACCOUNT_ID بتاريخ GO_LIVE_DATE
@@ -14,7 +14,7 @@
  * STOCK_OPENING (بيانات حالة) = {date, wait}: متى اكتمل مخزون أول المدة، وأرقام منتجات لم تدخله لأنها بلا تكلفة.
  * هذه المنتجات تدخل بحساب أول المدة عندما تُضاف تكلفتها.
  */
-const STOCK = { LINES: 40, FIRST: 5, VENDOR: 'Shopify Stock', LEVELS: 10, SHEET: 'Stock Sync', LOG_ROWS: 150 };
+const STOCK = { LINES: 40, FIRST: 5, READS: 7, WAIT_MS: 10000, VENDOR: 'Shopify Stock', LEVELS: 10, SHEET: 'Stock Sync', LOG_ROWS: 150 };
 
 function stockDry() { return withDry_(stockSync); }
 
@@ -93,7 +93,12 @@ function stockRun_(dry) {
     sent++;
     expected += d.rows.reduce(function (s, r) { return s + stockAmount_(r); }, 0);
     // بعد كل مستند زيادة: هل سجّل QBO القيمة المتوقعة؟ إن لم يفعل نتوقف قبل الباقي
-    if (d.up) off = Math.abs(stockAsset_(asset) - before - expected) > 1;
+    // رصيد الحساب في QBO يتأخر أحيانًا عن المستند، فنعيد القراءة لنحو دقيقة قبل الحكم
+    for (let n = 1; d.up; n++) {
+      off = Math.abs(stockAsset_(asset) - before - expected) > 1;
+      if (!off || n >= STOCK.READS) break;
+      Utilities.sleep(STOCK.WAIT_MS);
+    }
   }
   if (sent && asset) {
     const real = payR2_(stockAsset_(asset) - before);
