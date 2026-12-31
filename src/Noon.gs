@@ -3,18 +3,22 @@
  *
  * الإيراد يأتي من شوبيفاي وحده (رابط QuickBooks يضعه في الأموال غير المودعة). هذا الملف لا يسجل إيرادًا ولا يحرّك مخزونًا.
  *
- * قيد لكل كشف (رقم المستند = رقم الكشف):
- *   بيع مطابق في شوبيفاي:   مدين نون / دائن الأموال غير المودعة     والمرتجع بالعكس
- *   العمولة والشحن وغيرهما: مدين مصروف الرسوم / دائن نون
- *   الإعلانات:              مدين مصروف الإعلانات / دائن نون
- * التحويل البنكي لا يُرحَّل من هنا: يُسجَّل من كشف البنك (مدين البنك / دائن نون). نقرؤه من الملف لنعرف الكشوف المدفوعة، ونبحث عن حركته في QBO.
+ * قيد واحد لكل حوالة من نون (مثل بوسطة وكاشير)، يجمع كل الكشوف التي تغطيها، بتاريخ الحوالة ورقم NP-:
+ *   مدين نون:                بصافي الحوالة
+ *   مدين مصروف الرسوم:       العمولة والشحن وغيرهما (وفرق القروش)
+ *   مدين مصروف الإعلانات
+ *   دائن الأموال غير المودعة: سطر لكل طلب مطابق في شوبيفاي (والمرتجع بالعكس)
+ * دخول المبلغ إلى البنك لا يُرحَّل من هنا: يُسجَّل من كشف البنك (مدين البنك / دائن نون). نبحث عنه في QBO للمتابعة فقط.
+ * الكشف الذي لم تصل حوالته ينتظر: لا يُسجَّل منه شيء.
  *
- * الطلب غير المطابق لا يوقف الكشف: تُرحَّل الرسوم، ويبقى الطلب في NOON_HELD حتى يُصحَّح في شوبيفاي (قيد مستقل لاحقًا)
- * أو يقول المستخدم إنه سوّاه بنفسه. فرصيد نون في QBO = ما على نون - الطلبات المعلقة.
+ * الطلب غير المطابق لا يوقف القيد: ينقص من سطر نون، ويبقى في NOON_HELD حتى يُصحَّح في شوبيفاي (قيد مستقل لاحقًا)
+ * أو يقول المستخدم إنه سوّاه بنفسه. فرصيد نون في QBO = حوالات لم تُسجَّل من كشف البنك - الطلبات المعلقة.
  *
- * البدء: لا يُرحَّل كشف قبل GO_LIVE_DATE. وطلب أُنشئ في شوبيفاي قبله يخص الرصيد الافتتاحي لنون: تُسجَّل رسومه ولا يُنقل بيعه.
+ * البدء: كشف قبل GO_LIVE_DATE من الرصيد الافتتاحي لنون، ولا يدخل القيد ولو وصلت حوالته بعده.
+ * وطلب أُنشئ في شوبيفاي قبله تُسجَّل رسومه ولا يُنقل بيعه، لأن بيعه في الرصيد الافتتاحي.
  *
- * منع التكرار: NOON_POSTED للكشوف، ثم رقم المستند في QBO. والتحويلات محفوظة فيه للمتابعة فقط: رقم حركتها في QBO، أو '-' إذا لم تُسجَّل بعد.
+ * منع التكرار: NOON_POSTED ثم رقم المستند في QBO.
+ *   حوالة: 'P|تاريخ|مبلغ|n' = [رقم حركة البنك أو '-', المبلغ, التاريخ, رقم القيد أو '-', عدد الكشوف]، وكشوفها: رقم الكشف = [رقم القيد, الصافي, التاريخ]
  *********************************************************/
 
 const NOON = { POSTED: 'NOON_POSTED', HELD: 'NOON_HELD', RETURNS: 'NOON_RETURNS', DRY: 'NOON_DRY_RUN', MAX_MS: 270000, TOL: 0.05,
@@ -188,23 +192,30 @@ function noonLines_(acc, from, to, amount, desc) {   // amount سالب = الا
   return [payLine_('Debit', d, a, desc), payLine_('Credit', c, a, desc)];
 }
 function noonMoveLines_(acc, r) {
-  return noonLines_(acc, acc.undep, acc.noon, r.a, (r.k === 'S' ? 'بيع' : 'مرتجع') + ' نون ' + r.o + (r.n ? ' (' + r.n + ')' : '') + ' | ' + r.s);
+  return noonLines_(acc, acc.undep, acc.noon, r.a, noonDesc_(r));
 }
+function noonDesc_(r) { return (r.k === 'S' ? 'بيع' : 'مرتجع') + ' نون ' + r.o + (r.n ? ' (' + r.n + ')' : '') + ' | ' + r.s; }
 function noonDelta_(acc, lines) {   // أثر السطور على حساب نون
   return payR2_(lines.reduce(function (s, l) {
     const x = l.JournalEntryLineDetail;
     return s + (x && x.AccountRef.value === acc.noon ? (x.PostingType === 'Debit' ? 1 : -1) * Number(l.Amount) : 0);
   }, 0));
 }
-function noonStatementJe_(acc, s, moves) {
-  let L = [];
-  moves.forEach(function (r) { L = L.concat(noonMoveLines_(acc, r)); });
-  const fee = function (to, amount, what) { L = L.concat(noonLines_(acc, acc.noon, to, -amount, what + ' | ' + s.id)); };
-  fee(acc.fees, s.comm, 'عمولة نون');
-  fee(acc.fees, s.ship, 'شحن وتجهيز نون بعد خصم ما حُصّل من العميل');
-  fee(acc.fees, s.other, 'رسوم نون الأخرى');
-  fee(acc.ads, s.ads, 'إعلانات نون بعد خصم الدعم');
-  return { DocNumber: s.id.slice(-21), TxnDate: s.date, PrivateNote: 'PetFriend Noon statement ' + s.id, Line: L };
+// قيد الحوالة: st = كشوفها التي بعد تاريخ البدء، moves = طلباتها المطابقة، old = صافي كشوفها التي في الرصيد الافتتاحي
+function noonPayoutJe_(acc, p, st, moves, old) {
+  const sum = function (f) { return payR2_(st.reduce(function (x, s) { return x + s[f]; }, 0)); }, L = [];
+  const add = function (account, amount, desc) { amount = payR2_(amount); if (amount) L.push(payLine_(amount > 0 ? 'Debit' : 'Credit', account, Math.abs(amount), desc)); };
+  const cost = { comm: -sum('comm'), ship: -sum('ship'), other: -sum('other'), ads: -sum('ads') }, diff = st.length ? payR2_(p.amount - old - sum('net')) : 0;
+  const sold = moves.reduce(function (x, r) { return x + r.a; }, 0);
+  add(acc.noon, sold - cost.comm - cost.ship - cost.other - cost.ads + diff, 'صافي حوالة نون ' + p.date + ' | كشوف: ' + st.length);
+  add(acc.fees, cost.comm, 'عمولة نون');
+  add(acc.fees, cost.ship, 'شحن وتجهيز نون بعد خصم ما حُصّل من العميل');
+  add(acc.fees, cost.other, 'رسوم نون الأخرى');
+  add(acc.ads, cost.ads, 'إعلانات نون بعد خصم الدعم');
+  add(acc.fees, -diff, 'فرق تقريب نون');
+  moves.forEach(function (r) { add(acc.undep, -r.a, noonDesc_(r)); });
+  return { DocNumber: 'NP-' + p.date.slice(2).replace(/-/g, '') + '-' + Math.round(p.amount * 100) + (p.n > 1 ? '-' + p.n : ''), TxnDate: p.date,
+    PrivateNote: 'PetFriend Noon payout ' + p.key + ' | ' + st.map(function (s) { return s.id; }).join(' '), Line: L };
 }
 function noonLateJe_(acc, r) {
   return { DocNumber: r.o.slice(-13) + '-' + r.k + r.s.slice(-6), TxnDate: todayCairo_(), PrivateNote: 'PetFriend Noon order ' + r.id, Line: noonMoveLines_(acc, r) };
@@ -251,114 +262,144 @@ function noonPlan_(text) {
   const posted = jsonProp_(NOON.POSTED, {}), held = jsonProp_(NOON.HELD, []), returned = jsonProp_(NOON.RETURNS, {});
   const problems = file.problems.slice(), late = [];   // late: طلبات تُنقل بقيد مستقل إذا طابقت
 
+  const asc = function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; };
+  const byId = {};
   file.statements.forEach(function (s) {
     const old = posted[s.id];
-    s.status = beforeGoLive_(s.date) ? 'old' : old ? (Math.abs(old[1] - s.net) > 0.01 ? 'changed' : 'posted') : s.bad ? 'bad' : 'new';
+    byId[s.id] = s;
+    s.old = beforeGoLive_(s.date);
+    s.status = old && Math.abs(old[1] - s.net) > 0.01 ? 'changed' : old ? 'posted' : s.old ? 'old' : s.bad ? 'bad' : 'wait';
     if (old) s.q = old[0];
-    if (s.status !== 'new') return;
-    const je = qboFindByDoc_('journalentry', s.id.slice(-21))[0];   // ضاعت العلامة أو انقطع الرد بعد الترحيل
-    if (!je) return;
-    s.q = je.Id; s.status = 'found'; s.inQbo = {};
-    (je.Line || []).forEach(function (l) { const m = String(l.Description || '').match(/^(بيع|مرتجع) نون (\S+)/); if (m) s.inQbo[m[2] + '|' + s.id + '|' + (m[1] === 'بيع' ? 'S' : 'R')] = 1; });
-    const out = s.orders.filter(function (r) { return !s.inQbo[r.id]; }).reduce(function (x, r) { return x + r.a; }, 0);
-    if (Math.abs(noonDelta_(acc, je.Line || []) - payR2_(s.net - out)) > 0.01) s.status = 'changed';
-  });
-  file.statements.forEach(function (s) {
-    if (s.status === 'changed') problems.push('الكشف ' + s.id + ' مُرحَّل من قبل (قيد ' + s.q + ') بمبالغ غير الموجودة في هذا الملف. لم يُغيَّر شيء، راجع القيد في QuickBooks.');
-    if (s.status === 'bad') problems.push('الكشف ' + s.id + ' ' + s.bad + '، ولن يُرحَّل.');
   });
 
-  const fresh = file.statements.filter(function (s) { return s.status === 'new'; });
-  let rows = held.map(function (h) { return Object.assign({}, h, { held: true }); });
-  file.statements.forEach(function (s) {
-    if (s.status === 'new' || s.status === 'found') rows = rows.concat(s.orders.filter(function (r) { return !(s.inQbo && s.inQbo[r.id]) && !rows.some(function (x) { return x.id === r.id; }); }));
+  // أي كشوف تغطيها كل حوالة لم تُرحَّل بعد
+  const openSt = file.statements.filter(function (s) { return !posted[s.id]; }), openPay = file.payouts.filter(function (p) { return !posted[p.key]; });
+  const opening = go && file.statements.some(function (s) { return s.old; }) && todayCairo_() < kashierShiftDate_(go, 60);
+  const oldOwed = opening ? noonChain_(file.statements.filter(function (s) { return s.old; }), file.payouts.filter(function (p) { return p.date < go; })) : null;
+  const owed = noonChain_(openSt, openPay);
+  const covered = {};
+  let last = '';
+  const mine = openPay.filter(function (p) {   // الحوالات التي ستُرحَّل
+    if (p.covers) p.covers.forEach(function (id) { covered[id] = 1; if (byId[id].date > last) last = byId[id].date; });
+    if (beforeGoLive_(p.date)) return false;
+    if (!p.covers) { problems.push('حوالة نون بتاريخ ' + p.date + ' بمبلغ ' + p.amount + ' لا تطابق كشوف هذا الملف، فلم تُرحَّل. ارفع ملفًا بفترة أطول تظهر فيه كشوفها.'); return false; }
+    p.all = p.covers.map(function (id) { return byId[id]; });
+    p.st = p.all.filter(function (s) { return !s.old; });
+    p.oldNet = payR2_(p.all.reduce(function (x, s) { return x + (s.old ? s.net : 0); }, 0));
+    return !p.st.some(function (s) { return s.bad; });
   });
+  file.statements.forEach(function (s) {
+    if (s.status === 'changed') problems.push('الكشف ' + s.id + ' مُرحَّل من قبل (قيد ' + s.q + ') بصافٍ غير الموجود في هذا الملف. لم يُغيَّر شيء، راجع القيد في QuickBooks.');
+    if (s.status === 'bad') problems.push('الكشف ' + s.id + ' ' + s.bad + '، ولن تُرحَّل حوالته.');
+    if (s.status === 'wait' && !covered[s.id] && s.date < last) problems.push('الكشف ' + s.id + ' لم تغطه أي حوالة، مع أن كشفًا بعده دُفع. راجعه في حساب نون.');
+  });
+
+  // قيد موجود في QBO والعلامة ضائعة: نقرأ من سطوره الطلبات التي نقلها
+  mine.forEach(function (p) {
+    p.post = 'new';
+    p.doc = noonPayoutJe_(acc, p, p.st, [], p.oldNet).DocNumber;
+    const je = p.st.length ? qboFindByDoc_('journalentry', p.doc)[0] : null;
+    p.st.forEach(function (s) { s.status = 'new'; });
+    if (!je) return;
+    p.post = 'found'; p.je0 = je.Id; p.inQbo = {};
+    (je.Line || []).forEach(function (l) { const m = String(l.Description || '').match(/^(بيع|مرتجع) نون (\S+).* \| (\S+)$/); if (m) p.inQbo[m[2] + '|' + m[3] + '|' + (m[1] === 'بيع' ? 'S' : 'R')] = 1; });
+    let out = 0;
+    p.st.forEach(function (s) { s.status = 'found'; s.q = je.Id; s.orders.forEach(function (r) { if (!p.inQbo[r.id]) out += r.a; }); });
+    if (Math.abs(noonDelta_(acc, je.Line || []) - payR2_(p.amount - p.oldNet - out)) <= 0.01) return;
+    p.post = 'changed';
+    p.st.forEach(function (s) { s.status = 'changed'; });
+    problems.push('القيد ' + p.doc + ' موجود في QuickBooks (رقم ' + je.Id + ') بمبالغ غير الموجودة في هذا الملف. لم يُغيَّر شيء، راجع القيد.');
+  });
+  const pay = mine.filter(function (p) { return p.post !== 'changed'; }), fresh = {};   // fresh: كشوف تدخل قيد حوالة جديدًا الآن
+  pay.forEach(function (p) { if (p.post === 'new') p.st.forEach(function (s) { fresh[s.id] = 1; }); });
+
+  let rows = held.map(function (h) { return Object.assign({}, h, { held: true }); });
+  pay.forEach(function (p) { p.st.forEach(function (s) {
+    rows = rows.concat(s.orders.filter(function (r) { return !(p.inQbo && p.inQbo[r.id]) && !rows.some(function (x) { return x.id === r.id; }); }));
+  }); });
 
   // طلبات شوبيفاي: من أقدم طلب مطلوب. وقرب تاريخ البدء نقرأ ما قبله أيضًا لحساب الرصيد الافتتاحي
-  const opening = go && file.statements.some(function (s) { return s.status === 'old'; }) && todayCairo_() < kashierShiftDate_(go, 60);
   const days = rows.map(function (r) { return r.d; }).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).concat(opening ? [kashierShiftDate_(go, -45)] : [], text ? [] : [kashierShiftDate_(todayCairo_(), -30)]).sort();
   const shop = rows.length || opening || !text ? noonShopify_(kashierShiftDate_(days[0] || kashierShiftDate_(todayCairo_(), -60), -3)) : { by: {}, all: [] };
   noonMatch_(rows, shop, returned);
 
   const by = {};
   rows.forEach(function (r) { by[r.id] = r; });
-  fresh.forEach(function (s) { s.je = noonStatementJe_(acc, s, s.orders.filter(function (r) { return by[r.id] === r && r.do === 'move'; })); });
-  rows.forEach(function (r) { if (r.do === 'move' && !fresh.some(function (s) { return s.id === r.s && !r.held; })) { r.je = noonLateJe_(acc, r); late.push(r); } });
-
-  // التحويلات: مطابقة بكل الكشوف المعروفة (الملف + ما رُحّل من قبل)
-  const inFile = {};
-  file.statements.concat(file.payouts).forEach(function (x) { inFile[x.id || x.key] = 1; });
-  const known = { s: file.statements.slice(), p: file.payouts.slice() }, used = {};
-  Object.keys(posted).forEach(function (k) {
-    used[posted[k][0]] = 1;
-    if (inFile[k]) return;
-    if (k.indexOf('P|') === 0) known.p.push({ key: k, date: posted[k][2], amount: posted[k][1] });
-    else known.s.push({ id: k, date: posted[k][2], net: posted[k][1] });
+  pay.forEach(function (p) {
+    if (p.post !== 'new') return;
+    p.rows = p.st.reduce(function (l, s) { return l.concat(s.orders.filter(function (r) { return by[r.id] === r; })); }, []);
+    p.je = noonPayoutJe_(acc, p, p.st, p.rows.filter(function (r) { return r.do === 'move'; }), p.oldNet);
   });
-  const asc = function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; };
-  known.s.sort(asc); known.p.sort(asc);
-  const oldOnly = function (l) { return l.filter(function (x) { return go && x.date < go; }); };
-  const oldOwed = opening ? noonChain_(oldOnly(known.s), oldOnly(known.p)) : null;
-  const owed = noonChain_(known.s, known.p);
+  rows.forEach(function (r) { if (r.do === 'move' && (r.held || !fresh[r.s])) { r.je = noonLateJe_(acc, r); late.push(r); } });
 
-  // تحويلات الملف، وما حُفظ من قبل ولم تظهر حركته في QBO بعد
-  const pays = known.p.filter(function (p) { return inFile[p.key] || posted[p.key][0] === '-'; });
+  // متابعة البنك: حوالات الملف، وما رُحّل من قبل ولم تظهر حركته البنكية بعد
+  const used = {}, inFile = {};
+  file.payouts.forEach(function (p) { inFile[p.key] = 1; });
+  Object.keys(posted).forEach(function (k) { if (k.indexOf('P|') === 0) used[posted[k][0]] = 1; });
+  const pays = file.payouts.concat(Object.keys(posted).filter(function (k) { return k.indexOf('P|') === 0 && posted[k][0] === '-' && !inFile[k]; })
+    .map(function (k) { return { key: k, amount: posted[k][1], date: posted[k][2] }; })).sort(asc);
   pays.forEach(function (p) {
     const old = posted[p.key];
+    if (old) { p.post = 'posted'; p.je0 = old[3]; p.n0 = old[4]; }
+    p.post = p.post || (beforeGoLive_(p.date) ? 'old' : 'stop');
     p.status = beforeGoLive_(p.date) ? 'old' : old && old[0] !== '-' ? 'found' : '';
     if (p.status === 'found') p.q = old[0];
   });
   noonBank_(acc, pays.filter(function (p) { return !p.status; }), used);
   pays.forEach(function (p) {
-    const old = posted[p.key], q = p.status === 'found' ? String(p.q) : '-';
-    p.mark = p.status !== 'old' && (!old || old[0] !== q);   // يُحفظ مع الترحيل
-    if (p.status === 'bank') problems.push('تحويل نون بتاريخ ' + p.date + ' بمبلغ ' + p.amount + ': في QuickBooks حركة بنكية بالمبلغ نفسه (رقم ' + p.q + ') على حساب آخر. إذا كانت هي تحويل نون، فاجعل الحساب المقابل فيها حساب نون.');
-    if (!old && p.status !== 'old' && !p.covers) problems.push('تحويل نون بتاريخ ' + p.date + ' بمبلغ ' + p.amount + ' لا يطابق كشوفًا في هذا الملف. ارفع ملفًا بفترة أطول للتأكد من أنه لا ينقص كشف.');
+    p.mark = p.post === 'posted' && p.status === 'found' && posted[p.key][0] === '-';   // ظهرت حركته البنكية: تُحفظ
+    if (p.status === 'bank') problems.push('حوالة نون بتاريخ ' + p.date + ' بمبلغ ' + p.amount + ': في QuickBooks حركة بنكية بالمبلغ نفسه (رقم ' + p.q + ') على حساب آخر. إذا كانت هي حوالة نون، فاجعل الحساب المقابل فيها حساب نون.');
   });
-  const unpaid = pays.filter(function (p) { return p.status === 'wait' || p.status === 'bank'; }).reduce(function (x, p) { return payR2_(x + p.amount); }, 0);   // خرج من نون، ولم يُسجَّل في QBO بعد
+  const done = function (p) { return p.post === 'posted' || p.post === 'new' || p.post === 'found'; };
+  const unpaid = pays.filter(function (p) { return done(p) && (p.status === 'wait' || p.status === 'bank'); }).reduce(function (x, p) { return payR2_(x + p.amount); }, 0);
+  const oldLeft = openSt.filter(function (s) { return s.old && !covered[s.id]; }).reduce(function (x, s) { return payR2_(x + s.net); }, 0);   // من الرصيد الافتتاحي ولم تصل حوالته
 
   const hold = rows.filter(function (r) { return r.do === 'hold'; });
-  const jes = fresh.map(function (s) { return s.je; }).concat(late.map(function (r) { return r.je; }));
-  const found = file.statements.filter(function (x) { return x.status === 'found'; }).length + pays.filter(function (p) { return p.mark; }).length;
-  const plan = { acc: acc, dry: dryRun_(NOON.DRY), goLive: go, statements: file.statements, payouts: pays, unpaid: unpaid, rows: rows, late: late, held: hold, problems: problems, found: found,
-    todo: jes.filter(function (j) { return j.Line.length; }).length, marks: fresh.length + found,
+  const jes = pay.filter(function (p) { return p.je; }).map(function (p) { return p.je; }).concat(late.map(function (r) { return r.je; }));
+  const plan = { acc: acc, dry: dryRun_(NOON.DRY), goLive: go, statements: file.statements, payouts: pays, pay: pay, unpaid: unpaid, oldLeft: oldLeft, rows: rows, late: late, held: hold, problems: problems,
+    todo: jes.filter(function (j) { return j.Line.length; }).length, marks: pay.length + pays.filter(function (p) { return p.mark; }).length,
     openSales: payR2_(rows.reduce(function (s, r) { return s + (r.do === 'open' ? r.a : 0); }, 0)),
     owed: owed, heldSum: payR2_(hold.reduce(function (s, r) { return s + r.a; }, 0)), move: payR2_(jes.reduce(function (s, j) { return s + noonDelta_(acc, j.Line); }, 0)) };
   if (opening && oldOwed !== null) {
     const onOld = {};
-    file.statements.forEach(function (s) { if (s.status === 'old') s.orders.forEach(function (r) { onOld[r.o] = 1; }); });
+    file.statements.forEach(function (s) { if (s.old) s.orders.forEach(function (r) { onOld[r.o] = 1; }); });
     const wait = shop.all.filter(function (o) { return o.day < go && o.st === 'PAID' && !onOld[o.nr]; });
     plan.opening = { owed: oldOwed, orders: wait.length, sales: payR2_(wait.reduce(function (s, o) { return s + o.total; }, 0)) };
   }
   const a = qboAll_('Account', "Id = '" + acc.noon.replace(/[^0-9]/g, '') + "'")[0];
   if (!a) throw new Error('حساب نون رقم ' + acc.noon + ' غير موجود في شركة QuickBooks المرتبطة.');
   plan.bal = payR2_(a.CurrentBalance || 0);
-  plan.key = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify([jes, hold.map(function (r) { return [r.id, r.a]; }), file.statements.map(function (s) { return [s.id, s.status]; }), pays.map(function (p) { return [p.key, p.status]; })]), Utilities.Charset.UTF_8));
+  plan.key = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify([jes, hold.map(function (r) { return [r.id, r.a]; }), file.statements.map(function (s) { return [s.id, s.status]; }), pays.map(function (p) { return [p.key, p.status, p.post]; })]), Utilities.Charset.UTF_8));
   return plan;
 }
 
 // ما يصل إلى الواجهة: دون القيود نفسها
 function noonView_(p) {
   const has = {};
-  p.rows.forEach(function (r) { has[r.s] = has[r.s] || { move: 0, open: 0, hold: 0 }; has[r.s][r.do]++; });
+  p.rows.forEach(function (r) { if (r.held) return; has[r.s] = has[r.s] || { move: 0, open: 0, hold: 0 }; has[r.s][r.do]++; });
   const sales = function (s, k) { return payR2_(s.orders.reduce(function (x, r) { return x + ((r.a > 0) === k ? r.a : 0); }, 0)); };
-  const after = payR2_(p.bal + p.move), want = p.owed === null ? null : payR2_(p.owed - p.heldSum + p.unpaid);
+  const after = payR2_(p.bal + p.move), want = payR2_(p.unpaid + p.oldLeft - p.heldSum);
   return { key: p.key, dry: p.dry, goLive: p.goLive, todo: p.todo, marks: p.marks, problems: p.problems, opening: p.opening || null, openSales: p.openSales,
-    owed: p.owed, heldSum: p.heldSum, unpaid: p.unpaid, bal: p.bal, after: after, diff: want === null ? null : payR2_(after - want),
+    owed: p.owed, heldSum: p.heldSum, unpaid: p.unpaid, bal: p.bal, after: after, oldLeft: p.oldLeft, diff: payR2_(after - want),
     statements: p.statements.map(function (s) {
       return { id: s.id, date: s.date, status: s.status, q: s.q || '', net: s.net, sales: sales(s, true), returns: sales(s, false), comm: s.comm, ship: s.ship, ads: s.ads, other: s.other, orders: s.orders.length, n: has[s.id] || null };
     }).reverse(),
-    payouts: p.payouts.map(function (x) { return { date: x.date, amount: x.amount, status: x.status, q: x.q || '', covers: x.covers ? x.covers.length : 0 }; }).reverse(),
+    payouts: p.payouts.map(function (x) {
+      const add = function (f) { return payR2_((x.st || []).reduce(function (y, s) { return y + f(s); }, 0)); }, of = function (w) { return payR2_((x.rows || []).reduce(function (y, r) { return y + (r.do === w ? r.a : 0); }, 0)); };
+      return { date: x.date, amount: x.amount, status: x.status, post: x.je && !x.je.Line.length ? 'old' : x.post, q: x.q || '', je: x.je0 || '', covers: x.covers ? x.covers.length : x.n0 || 0,
+        sum: x.je && x.je.Line.length ? { doc: x.je.DocNumber, orders: x.rows.filter(function (r) { return r.do === 'move'; }).length, move: of('move'), comm: add(function (s) { return s.comm; }), ship: add(function (s) { return s.ship; }), other: add(function (s) { return s.other; }), ads: add(function (s) { return s.ads; }),
+          diff: payR2_(x.amount - x.oldNet - add(function (s) { return s.net; })), net: noonDelta_(p.acc, x.je.Line) } : null };
+    }).reverse(),
     late: p.late.map(noonHeld_), held: p.held.map(noonHeld_) };
 }
 function noonHeld_(r) { return { id: r.id, o: r.o, s: r.s, k: r.k, a: r.a, d: r.d, w: r.w, n: r.n, sa: r.sa }; }
 
 function noonLog_(p) {
   p.statements.forEach(function (s) { out_('', s.id + ' | ' + s.date + ' | صافي ' + s.net + ' | ' + s.status); });
-  p.payouts.forEach(function (x) { out_('', 'تحويل ' + x.date + ' | ' + x.amount + ' | ' + x.status + (x.covers ? ' | كشوف: ' + x.covers.length : '')); });
+  p.payouts.forEach(function (x) { out_('', 'حوالة ' + x.date + ' | ' + x.amount + ' | القيد: ' + x.post + ' | البنك: ' + x.status + (x.covers ? ' | كشوف: ' + x.covers.length : '')); });
   p.held.forEach(function (r) { out_('WARN', r.o + ' (' + r.a + '): ' + NOON_WHY[r.w] + (r.sa !== null && r.sa !== undefined ? ' (شوبيفاي ' + r.sa + ')' : '')); });
   p.problems.forEach(function (x) { out_('WARN', x); });
-  if (p.owed !== null) out_('', 'المستحق على نون حسب الكشوف: ' + p.owed + ' | رصيد نون في QuickBooks: ' + p.bal);
+  if (p.owed !== null) out_('', 'كشوف تنتظر حوالتها: ' + p.owed + ' | رصيد نون في QuickBooks: ' + p.bal);
 }
 
 /* ---------- ما يعمل من الكارت: فحص الإعدادات والطلبات المعلقة، دون ملف ودون كتابة ---------- */
@@ -374,7 +415,7 @@ function api_noonBox(t) {
   auth_(t);
   const all = PropertiesService.getScriptProperties().getProperties(), posted = jsonProp_(NOON.POSTED, {});
   const out = { dry: dryRun_(NOON.DRY), goLive: all.GO_LIVE_DATE || '', missing: NOON.ACCOUNTS.filter(function (k) { return !all[k]; }), held: jsonProp_(NOON.HELD, []),
-    hist: Object.keys(posted).map(function (k) { return { pay: k.indexOf('P|') === 0, id: k, q: posted[k][0], a: posted[k][1], date: posted[k][2] }; })
+    hist: Object.keys(posted).filter(function (k) { return k.indexOf('P|') === 0; }).map(function (k) { return { bank: posted[k][0], a: posted[k][1], date: posted[k][2], q: posted[k][3], n: posted[k][4] }; })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).slice(0, 30) };
   if (!out.missing.length) try {
     const a = qboAll_('Account', "Id = '" + all[NOON.ACCOUNTS[0]].replace(/[^0-9]/g, '') + "'")[0];
@@ -409,7 +450,7 @@ function noonPost_(text, key) {
   const started = Date.now(), P = PropertiesService.getScriptProperties(), p = noonPlan_(text);
   if (p.key !== key) throw new Error('لم يُرحَّل شيء: تغيّرت البيانات بعد المعاينة. ارفع الملف مرة أخرى وراجع المعاينة الجديدة.');
   if (p.dry) {
-    p.statements.concat(p.late).forEach(function (x) { if (x.je) out_('', 'DRY ' + JSON.stringify(x.je)); });
+    p.pay.concat(p.late).forEach(function (x) { if (x.je) out_('', 'DRY ' + JSON.stringify(x.je)); });
     return { noon: true, dryRun: true, ready: p.todo, held: p.held.length };
   }
   needGoLive_(false);
@@ -423,27 +464,25 @@ function noonPost_(text, key) {
     P.setProperties(o, false);
   };
   const moved = function (r) { if (r.k === 'R') returned[r.o] = payR2_((returned[r.o] || 0) - r.a); };
-  const res = { noon: true, statements: 0, payouts: 0, moved: 0, late: 0, held: 0, left: 0 };
+  const res = { noon: true, payouts: 0, moved: 0, late: 0, held: 0, left: 0 };
   const steps = [];
-  p.statements.forEach(function (s) {
-    if (s.status !== 'new' && s.status !== 'found') return;
+  p.pay.forEach(function (x) {
     steps.push(function () {
-      const q = s.status === 'found' ? s.q : s.je.Line.length ? qboPost_('journalentry', s.je).JournalEntry.Id : '-';   // '-' كشف صافيه ومبالغه صفر
-      const mine = p.rows.filter(function (r) { return r.s === s.id && !r.held; });
-      if (s.status === 'new') mine.forEach(function (r) { if (r.do === 'move') { moved(r); res.moved++; } });
-      if (s.inQbo) s.orders.forEach(function (r) { if (s.inQbo[r.id]) moved(r); });
-      posted[s.id] = [String(q), s.net, s.date];
-      // طلب مطابق في كشف وُجد في QBO يُنقل بقيد مستقل: يبقى معلقًا حتى يُرحَّل قيده
-      held = held.concat(mine.filter(function (r) { return r.do === 'hold' || (s.status === 'found' && r.do === 'move'); }).map(noonHeld_));
-      res.statements++;
+      const q = x.post === 'found' ? x.je0 : x.je.Line.length ? qboPost_('journalentry', x.je).JournalEntry.Id : '-';   // '-' حوالة كل كشوفها من الرصيد الافتتاحي
+      const mine = p.rows.filter(function (r) { return !r.held && x.st.some(function (s) { return s.id === r.s; }); });
+      if (x.post === 'new') mine.forEach(function (r) { if (r.do === 'move') { moved(r); res.moved++; } });
+      if (x.inQbo) x.st.forEach(function (s) { s.orders.forEach(function (r) { if (x.inQbo[r.id]) moved(r); }); });
+      x.all.forEach(function (s) { posted[s.id] = [String(q), s.net, s.date]; });
+      posted[x.key] = [x.status === 'found' ? String(x.q) : '-', x.amount, x.date, String(q), x.all.length];
+      // طلب مطابق في قيد وُجد في QBO يُنقل بقيد مستقل: يبقى معلقًا حتى يُرحَّل قيده
+      held = held.concat(mine.filter(function (r) { return r.do === 'hold' || (x.post === 'found' && r.do === 'move'); }).map(noonHeld_));
+      res.payouts++;
     });
   });
   p.late.forEach(function (r) {
     steps.push(function () { qboPost_('journalentry', r.je); moved(r); held = held.filter(function (h) { return h.id !== r.id; }); res.late++; });
   });
-  p.payouts.forEach(function (x) {
-    if (x.mark) { posted[x.key] = [x.status === 'found' ? String(x.q) : '-', x.amount, x.date]; res.payouts++; }   // متابعة فقط، دون قيد
-  });
+  p.payouts.forEach(function (x) { if (x.mark) posted[x.key][0] = String(x.q); });   // متابعة فقط، دون قيد
 
   // سبب التعليق المعروض يتحدّث، وما أصبح من الرصيد الافتتاحي يخرج من القائمة
   held = held.filter(function (h) { return !p.rows.some(function (r) { return r.held && r.id === h.id && r.do === 'open'; }); })
