@@ -107,15 +107,17 @@ function stockShopify_() {
     const c = pqShopify_(`query StockVariants($after: String) {
       productVariants(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
-        nodes { sku title product { title }
+        nodes { sku title requiresComponents product { title }
           inventoryItem { tracked inventoryLevels(first: ${STOCK.LEVELS}) { pageInfo { hasNextPage } nodes { quantities(names: ["on_hand"]) { quantity } } } } }
       }
     }`, { after: after }).data.productVariants;
     c.nodes.forEach(function (v) {
       const lv = v.inventoryItem.inventoryLevels;
       if (lv.pageInfo.hasNextPage) throw new Error('عدد مواقع شوبيفاي أكبر من ' + STOCK.LEVELS + '، فالمجموع سيكون ناقصًا. لم يُرحَّل شيء.');
-      all.push({ sku: pqText_(v.sku), name: pqBuildName_(v), tracked: v.inventoryItem.tracked,
-        qty: lv.nodes.reduce(function (s, l) { return s + l.quantities[0].quantity; }, 0) });
+      // موقع لم ترد كميته لا يُحسب صفرًا: كمية المنتج كله تصبح null فيظهر في القائمة ولا يُزامَن
+      const known = lv.nodes.every(function (l) { return l.quantities.length && l.quantities[0].quantity !== null; });
+      all.push({ sku: pqText_(v.sku), name: pqBuildName_(v), tracked: v.inventoryItem.tracked, bundle: v.requiresComponents,
+        qty: known ? lv.nodes.reduce(function (s, l) { return s + l.quantities[0].quantity; }, 0) : null });
     });
     more = c.pageInfo.hasNextPage;
     after = c.pageInfo.endCursor;
@@ -127,7 +129,8 @@ function stockShopify_() {
 
 /* الفروق المطلوبة + ما لا يمكن مزامنته وسببه. لا يكتب شيئًا */
 function stockPlan_(variants, qbo, state) {
-  const rows = [], bySku = {}, wait = [], waiting = (state && state.wait) || [];
+  const rows = [], bySku = {}, bundles = {}, wait = [], waiting = (state && state.wait) || [];
+  const NO_QTY = 'لم يرسل شوبيفاي كميته في أحد المواقع';
   let skipped = 0, stocked = 0;
   const skip = function (v, note, item) {
     skipped++;
@@ -135,15 +138,18 @@ function stockPlan_(variants, qbo, state) {
   };
 
   variants.forEach(function (v) {
-    if (v.qty > 0) stocked++;
-    if (!v.sku || v.sku === '0') { if (v.qty > 0) skip(v, 'بلا رمز SKU'); return; }
     const k = v.sku.toLowerCase();
+    // العرض المجمّع ليس له مخزون خاص به، وشوبيفاي لا يرسل له on_hand: مخزونه هو مخزون المنتجات التي يتكون منها
+    if (v.bundle) { bundles[k] = true; return; }
+    if (v.qty > 0) stocked++;
+    if (!v.sku || v.sku === '0') { if (v.qty > 0) skip(v, 'بلا رمز SKU'); else if (v.qty === null) skip(v, NO_QTY); return; }
     (bySku[k] = bySku[k] || []).push(v);
   });
 
   Object.keys(bySku).forEach(function (k) {
     const same = bySku[k], full = same.filter(function (v) { return v.qty > 0; }), v = full[0] || same[0], item = qbo.bySku[k];
     const has = item ? Number(item.QtyOnHand) || 0 : 0;
+    if (same.some(function (x) { return x.qty === null; })) return same.forEach(function (x) { skip(x, x.qty === null ? NO_QTY : 'رمز SKU مشترك مع منتج لم ترد كميته', item); });
     if (full.length > 1) return full.forEach(function (x) { skip(x, 'رمز SKU مكرر في أكثر من منتج له مخزون', item); });
     if (!v.tracked) { if (v.qty > 0 || has) skip(v, 'شوبيفاي لا يتتبع كميته', item); return; }
     if (!item) { if (v.qty > 0) skip(v, 'غير موجود في QuickBooks. زامن المنتجات أولًا'); return; }
@@ -161,7 +167,7 @@ function stockPlan_(variants, qbo, state) {
 
   Object.keys(qbo.bySku).forEach(function (k) {
     const i = qbo.bySku[k];
-    if (!bySku[k] && i.Type === 'Inventory' && Number(i.QtyOnHand)) skip({ name: i.Name, sku: i.Sku, qty: '' }, 'له كمية في QuickBooks وغير موجود في شوبيفاي', i);
+    if (!bySku[k] && i.Type === 'Inventory' && Number(i.QtyOnHand)) skip({ name: i.Name, sku: i.Sku, qty: '' }, bundles[k] ? 'عرض مجمّع له كمية في QuickBooks، ومخزونه محسوب في منتجاته' : 'له كمية في QuickBooks وغير موجود في شوبيفاي', i);
   });
   return { rows: rows, stocked: stocked, skipped: skipped, wait: wait };
 }
