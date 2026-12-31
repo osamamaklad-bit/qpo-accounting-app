@@ -49,6 +49,7 @@ function stockRun_(dry) {
     down: changes.filter(function (r) { return r.diff < 0; }).length, value: sum(function (r) { return r.diff * r.cost; }),
     skip: plan.skipped, left: 0, dryRun: dry };
   if (!state) out.opening = true;
+  if (dry && changes.some(function (r) { return r.open; })) out.openDoc = goLive_();   // تاريخ مستند أول المدة، ليظهر في سؤال التأكيد
   if (transfers.partial.length) out.partial = transfers.partial.length;
 
   plan.rows.slice(0, STOCK.LOG_ROWS).forEach(function (r) {

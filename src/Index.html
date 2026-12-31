@@ -166,7 +166,23 @@ details.more .acts{border-top:none;padding-top:6px}
 .pill.none{background:var(--soft);color:var(--mute)}
 .drytag{background:var(--cyan-soft);color:var(--cyan-ink);border:1px solid var(--cyan);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
 
-.sched{display:grid;gap:8px}
+.livetag{background:var(--qb-soft);color:var(--qb-dark);border:1px solid var(--qb);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+/* الوضع وتاريخ البدء والموعد قبل الأزرار */
+.facts{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.fact{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:4px 10px;padding:8px 12px;align-items:center;font-size:13.5px}.fact+.fact{border-top:1px solid var(--line)}
+.fact .k{color:var(--mute);font-weight:700;font-size:13px}.fact>div{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}.fact .k+div:last-child{grid-column:2/-1}.fact .ghost{padding-inline:4px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.fact .srow{flex:1 1 100%}.fact .warn{color:var(--warn);font-weight:600}.fact .s{flex:1 1 100%;overflow-wrap:anywhere}
+.tno{position:relative;flex:none}.tno i{position:absolute;top:-5px;inset-inline-start:-5px;min-width:20px;height:20px;border-radius:99px;background:var(--ink);color:var(--on-ink);font:700 12px/20px var(--f-display);text-align:center}
+.gd{color:var(--mute);font-size:13px}.job>summary .tx .w{color:var(--navy-2)}.job>summary .tx small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.modes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 12px;border:0;border-radius:14px;background:var(--glass);text-align:start;font-weight:600;font-size:13.5px}.modes .chev{margin-inline-start:auto}.modes .bad{color:var(--red-dark)}
+.rare{border:1.5px dashed var(--edge);border-radius:var(--radius);margin-top:4px}.rare>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 16px;min-height:60px}.rare>summary::-webkit-details-marker{display:none}
+.rare>summary .tx{flex:1;min-width:0;display:grid}.rare>summary small{color:var(--mute);font-size:13px}.rare[open]>summary .chev{transform:rotate(-90deg)}[dir=ltr] .rare[open]>summary .chev{transform:rotate(90deg)}.rare>.list{border-width:1px 0 0;border-radius:0 0 17px 17px;box-shadow:none}
+/* نافذة النتيجة */
+.res{display:grid;gap:10px;justify-items:center;text-align:center}.res .big{font-size:19px;line-height:1.5;overflow-wrap:anywhere}.res .row{justify-content:center}
+.res .tick{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--ok-soft);color:var(--ok);font-size:30px;font-weight:700}.res .tick.warn{background:var(--warn-soft);color:var(--warn)}.res .tick.error{background:var(--red-soft);color:var(--red)}
+.res .tick svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#resTech pre{max-height:44vh;margin-top:6px}
+#sectList,.sgrp{display:grid;gap:12px}#sectList{gap:16px}details.adv .prop{padding-block:6px}
+nav .ng{display:none}
 .srow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .srow label{flex:1;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:500}
 .srow select{width:auto;padding:6px 10px;border-radius:10px}
@@ -402,6 +418,17 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   body:has(#modal:not(.hidden)) #dockPh{display:none!important}
   .li.sel{background:var(--soft)}
 }
+/* شاشة الكمبيوتر: القائمة في الجانب ومقسمة إلى مجموعات */
+@media(min-width:1280px){
+  #app{padding-inline-start:var(--side)}body{--side:224px;--dockx:calc((100% - var(--side) - min(100% - var(--side),1240px))/2 + 16px)}
+  header{position:fixed;inset-block:0;inset-inline-start:0;width:var(--side);background:var(--surface);border-inline-end:1px solid var(--line);backdrop-filter:none}
+  .bar{flex-direction:column;align-items:stretch;flex-wrap:nowrap;height:100%;padding:18px 14px;gap:8px}header .duo{display:none}.bar .spacer{display:none}
+  .brand{padding-inline:6px}.brand .wordmark{font-size:17px}.brand .wordmark small{margin-inline-start:0;display:table;margin-top:5px;font-size:11px}
+  header nav{flex:1;flex-direction:column;background:none;border-radius:0;padding:0;overflow:hidden auto;gap:1px}header nav button,.bar>button{text-align:start;border-radius:11px;padding:8px 12px!important;font-size:14.5px;flex:none}header nav button:not(.on):hover{background:var(--soft)}
+  nav .ng{display:block;color:var(--mute);font-size:12px;font-weight:700;padding:12px 12px 3px}
+  body:is([data-tab=payroll],[data-tab=logs]) #modal{top:22px}body:is([data-tab=payroll],[data-tab=logs]) #modal .box{max-height:calc(100vh - 44px)}#app:is([data-tab=payroll],[data-tab=logs]) #dockPh{top:22px}
+  #toast{inset-inline-start:calc(var(--side) + 18px)}#savebar{left:auto;transform:none;inset-inline-start:calc(var(--side) + 18px)}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.sk{animation:none}}
 </style>
 </head>
@@ -430,14 +457,18 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
       </div>
       <h1 id="pageT"></h1>
       <nav>
+        <span class="ng" data-i="navDaily"></span>
         <button data-tab="home" onclick="showTab('home')" data-i="tabHome"></button>
         <button data-tab="cash" onclick="showTab('cash')" data-i="tabCash"></button>
-        <button data-tab="suppliers" onclick="showTab('suppliers')" data-i="tabSup"></button>
-        <button data-tab="payroll" onclick="showTab('payroll')" data-i="navPayroll"></button>
         <button data-tab="alex" onclick="showTab('alex')" data-i="navAlex"></button>
         <button data-tab="noon" onclick="showTab('noon')" data-i="tabNoon"></button>
-        <button data-tab="conn" onclick="showTab('conn')" data-i="tabConn"></button>
+        <span class="ng" data-i="navDemand"></span>
+        <button data-tab="payroll" onclick="showTab('payroll')" data-i="navPayroll"></button>
+        <button data-tab="suppliers" onclick="showTab('suppliers')" data-i="tabSup"></button>
+        <span class="ng" data-i="navWatch"></span>
         <button data-tab="logs" onclick="showTab('logs')" data-i="tabLogs"></button>
+        <button data-tab="conn" onclick="showTab('conn')" data-i="tabConn"></button>
+        <span class="ng" data-i="navSetup"></span>
         <button data-tab="settings" onclick="showTab('settings')" data-i="tabSettings"></button>
         <button data-tab="account" onclick="showTab('account')" data-i="tabAccount"></button>
       </nav>
@@ -550,8 +581,8 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
   <nav id="bnav">
     <button data-tab="home" onclick="showTab('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i="tabHome"></span></button>
     <button data-tab="cash" onclick="showTab('cash')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/></svg><span data-i="tabCash"></span></button>
-    <button data-tab="payroll" onclick="showTab('payroll')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/></svg><span data-i="navPayroll"></span></button>
     <button data-tab="alex" onclick="showTab('alex')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg><span data-i="navAlex"></span></button>
+    <button data-tab="payroll" onclick="showTab('payroll')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/></svg><span data-i="navPayroll"></span></button>
     <button data-tab="more" onclick="openMore()"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="3"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span data-i="navMore"></span></button>
   </nav>
 </div>
@@ -578,6 +609,14 @@ pre{background:#17181b;color:#eef0f3;padding:14px;border-radius:14px;overflow:au
 /* ---------- اللغة / Language ---------- */
 const I18N = {
   ar: {
+    navDaily:'العمل اليومي', navDemand:'شهري وعند الحاجة', navWatch:'المتابعة', navSetup:'الضبط',
+    g_auto:'كل يوم، بهذا الترتيب', g_autoD:'لكل برنامج موعده، ويمكنك تشغيله بنفسك من داخله.', g_hand:'خطوات بيدك', g_handD:'الخزنة في آخر اليوم، وإسكندرية ونون عند وصول دفعة.', g_month:'كل شهر', g_rare:'عند الحاجة فقط', g_rareD:'ليست من العمل اليومي',
+    fMode:'الوضع', liveS:'فعلي', fStart:'تاريخ البدء', fSched:'الموعد', fLast:'آخر تشغيل', modeLive:'يكتب في QuickBooks', modeDry:'لا يكتب شيئًا في QuickBooks', change:'تغيير', startFrom:d => `لا يُرحَّل ما قبل ${d}`, startSoon:d => `الترحيل الفعلي يبدأ ${d}`, startNone:'غير محدد، فلن يُرحَّل شيء فعليًا', startStock:d => `لا يعمل فعليًا قبل ${d}`,
+    hookOn:'يعمل أيضًا عند وصول إشعار من بوسطة، حتى لو كان الموعد متوقفًا.', hookS:'وعند إشعار بوسطة', schedAt:x => `كل يوم ${x}`, schedNo:'الموعد متوقف', schedWeek:'كل جمعة', byHand:'يدويًا فقط', openPage:'افتح الصفحة', dryBtn:x => `${x} (تجربة)`,
+    liveN:n => `ترحيل فعلي: ${n}`, dryN:n => `تجربة: ${n}`, startShort:d => `البدء: ${d}`,
+    productsAsk:'يحدّث بيانات المنتجات في QuickBooks: الاسم والرمز والسعر والتكلفة.\n\nلا يغيّر الكميات. إذا كنت تريد الكميات، فاضغط إلغاء وافتح «تسوية كميات المخزون».\n\nهل تؤكد؟', docDate:d => `تاريخ المستند: ${d}`,
+    tech:'التفاصيل التقنية', resDry:'تجربة: لم يُكتب شيء في QuickBooks', resLive:'ترحيل فعلي', resUnknown:'انتهى التشغيل. التفاصيل في نافذة النتيجة.', resEntries:'القيود التي كانت ستُسجَّل', resItems:'البنود', payoutN:x => `تحويل ${x}`, resReady:'جاهز', resBill:'فاتورة مورد', moreN:n => `والباقي: ${n}`, skipPaid:'مدفوع من قبل', skipZero:'المبلغ صفر', skipEarly:'قبل تاريخ البدء', skipOther:'تم تخطيه',
+    setStartT:'تاريخ البدء ووضع التجربة', setShared:'الربط مع QuickBooks وشوبيفاي', advSet:n => `إعدادات تقنية (${n})`, advT:'متقدم',
     tabCash:'الخزنة', tabSup:'الموردون', accReview:'راجع الحسابات', accReviewD:'اسم الحساب المقابل لكل إعداد في الشركة المرتبطة. إذا لم يكن الاسم هو المقصود، فاضغط عليه وغيّره.', accGone:id => `رقم ${id} غير موجود في هذه الشركة`, accEmpty:'لم يُحدَّد بعد', acc_missing:'غير موجود', acc_type:'نوع غير مناسب', acc_empty:'فارغ', acc_ok:'موجود',
     cashBal:'رصيد الخزنة في QuickBooks', cashLast:(d,x) => `آخر عدّ ${d} · ${x}`, cashNever:'لم تُعدّ الخزنة بعد', noDiff:'مطابقة', short:a => `عجز ${a}`, over:a => `زيادة ${a}`, cashNeg:'الرصيد بالسالب، وهذا غير ممكن في خزنة فعلية. الأرجح أن أموالًا دخلت ولم تُسجَّل.',
     count:'عدّ الخزنة', counts:'سجل العدّ',
@@ -600,7 +639,7 @@ const I18N = {
     noonOpenT:'رصيد نون الافتتاحي', noonOpenA:'كشوف لم تُدفع قبل تاريخ البدء', noonOpenB:n => `طلبات مدفوعة في شوبيفاي ولم تدخل كشفًا (${n})`, noonOpenSum:'المجموع حتى الآن', noonOpenTip:'للاسترشاد عند إدخال الأرصدة الافتتاحية. لا يسجله التطبيق، ويتغير حتى تاريخ البدء.', noonOpenS:a => `مبيعات قبل تاريخ البدء في هذه الكشوف: ${a}. لا تُنقل، لأنها جزء من الرصيد الافتتاحي.`,
     noonSettle:'سجّلته بنفسي', noonSettleQ:o => `سيخرج الطلب ${o} من القائمة، ولن يسجل التطبيق له شيئًا.\n\nاضغط فقط إذا سجّلت قيده بنفسك في QuickBooks.`, noonIn:(a,b) => `في نون ${a} · في شوبيفاي ${b}`,
     noonW:{ missing:['غير موجود في شوبيفاي بوسم Noon','أضف الطلب في شوبيفاي بوسم Noon ورقم نون في خانة PO number، ثم أعد المطابقة.'], dupe:['رقمه مكرر في شوبيفاي','أكثر من طلب في شوبيفاي يحمل رقم نون نفسه. ألغِ المكرر أو صحّح رقمه، ثم أعد المطابقة.'], unpaid:['غير مدفوع أو ملغى في شوبيفاي','إذا كان البيع صحيحًا فعلّمه مدفوعًا في شوبيفاي، ثم أعد المطابقة.'], amount:['المبلغ مختلف','صحّح سعر الطلب في شوبيفاي ليساوي سعر نون، وتأكد من أن مبلغه في QuickBooks تغيّر أيضًا، ثم أعد المطابقة.'], norefund:['مرتجع لم يُسجَّل في شوبيفاي','سجّل استرداد الطلب في شوبيفاي مرة واحدة بمبلغ نون نفسه، وأعد الصنف إلى المخزون إذا رجع إليكم، ثم أعد المطابقة. لا تسجل المرتجع في QuickBooks يدويًا.'], refund:['مبلغ الاسترداد مختلف','المبلغ المسترد في شوبيفاي لا يساوي مرتجع نون. صحّحه، ثم أعد المطابقة.'], oldreturn:['مرتجع لطلب بيع قبل تاريخ البدء','بيعه ليس في QuickBooks. سجّل المرتجع بقيد يدوي مع المحاسب: مدين مردودات المبيعات / دائن حساب نون، ثم اضغط «سجّلته بنفسي».'], unknown:['حركة من نوع غير معروف','راجعها في حساب نون، وسجّلها يدويًا مع المحاسب.'], '':['أصبح مطابقًا','اضغط «أعد مطابقة الطلبات المعلقة» لترحيله.'] },
-    tabPayroll:'الرواتب والإيجارات', tabAlex:'صندوق إسكندرية', alexPost:'رحّل الدفعة للصندوق', alexPreview:'تجربة الدفعة', alexOpenSheet:'فتح الجدول ↗',
+    tabPayroll:'الرواتب والإيجارات', tabAlex:'مندوب إسكندرية', alexPost:'رحّل الدفعة للصندوق', alexPreview:'تجربة الدفعة', alexOpenSheet:'فتح الجدول ↗',
     alexTotal:'إجمالي التحصيل', alexShip:'شحن المندوب', alexCount:'عدد الطلبات', alexCum:'إجمالي ما دخل الصندوق',
     alexBatch:'الدفعة الحالية في الجدول', alexHist:'الدفعات المُرحَّلة', alexHistNone:'لم تُرحَّل أي دفعة بعد.', alexPosted:id => `رُحّلت هذه الدفعة من قبل (QBO ${id}). احذف طلباتها من الجدول وأدخل الدفعة الجديدة.`,
     alexMissing:k => `ناقص في الإعدادات: ${k}`, alexReady:'جاهزة للترحيل', alexNotReady:'لن تُرحَّل حتى تُحل هذه المشكلات:',
@@ -634,7 +673,7 @@ const I18N = {
     payGross:'المبلغ', payNet:x => `الصافي من ${x}`, payDo:a => `ادفع ${a} وسجّل في QuickBooks`, payDoDry:'جرّب دون تسجيل', paidQb:id => `تم الدفع · قيد QuickBooks رقم ${id}`, advAfter:a => `السلفة المتبقية بعد الدفع: ${a}`, advNow:a => `رصيد السلفة: ${a}`,
     edit:'تعديل', editTitle:'تعديل البند', needName:'اكتب الاسم', needAmount:'اكتب مبلغًا أكبر من صفر', unsavedEdit:'لم يُحفظ هذا التعديل بعد. هل تريد تركه؟', pDed1:'خصم المرة القادمة',
     fixS:'أصلح', openS:'افتح', reviewS:'راجع', more:'خيارات', nextTitle:'التالي', tomorrow:'غدًا', retry:'أعد المحاولة', itemsN:n => n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? `${n} بنود` : `${n} بندًا`,
-    payOf:p => `رواتب وإيجارات ${p}`, payDueNow:'رواتب وإيجارات مستحقة', sinceD:d => `من ${d}`,
+    payOf:p => `رواتب وإيجارات ${p}`, payDueNow:'رواتب وإيجارات مستحقة الآن', sinceD:d => `من ${d}`,
     mLog:'التفاصيل في السجل', mDone:'يُخفى حتى التشغيل القادم', mForget:'يُخفى حتى لو تكرر، إلى أن يتغير أو يُحل',
     dueBtn:n => `ادفع المستحق مرة واحدة (${n})`, dueTitle:'ادفع المستحق مرة واحدة', dueDo:(n,a) => `ادفع ${n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? n + ' بنود' : n + ' بند'} (${a}) وسجّل`, dueDry:'جرّب دون تسجيل', dueNone:'اختر بندًا واحدًا على الأقل',
     dueHint:'أزل العلامة عن أي بند لا تريد دفعه الآن.', dueLive:d => `يبدأ الدفع الفعلي من تاريخ البدء ${d}.`, dueRun:(a,b) => `جارٍ دفع ${a} من ${b}...`, dueKeep:'إذا أغلقت النافذة، فسيستمر الدفع.', dueStop:'توقف بعد هذا البند',
@@ -643,7 +682,7 @@ const I18N = {
     setQ:'ابحث عن إعداد: رمز، بنك، بوسطة', setNone:'لا يوجد إعداد بهذا الاسم.', setConnT:'الاتصالات والحسابات', toolsT:'أدوات', dryHow:'ما معنى وضع التجربة؟', dryOnS:'تجربة: لا يكتب في QuickBooks', setOk:'كل شيء محفوظ', setMiss:n => n === 1 ? 'ينقص إعداد واحد' : n === 2 ? 'ينقص إعدادان' : `الإعدادات الناقصة: ${n}`, setBad:k => `${k}: يحتاج إلى تغيير`,
     dockPh:'اختر من القائمة لتظهر التفاصيل هنا.',
     fxMissing:k => `يوجد إعداد ناقص: ${k}`, fxToken:x => `انتهى رمز الوصول إلى ${x} أو رُفض. أدخل رمزًا جديدًا.`, fxQbo:'توقف الربط مع QuickBooks. احصل على رمز ربط جديد وضعه في QBO_REFRESH_TOKEN.', fxShopify:'رفض شوبيفاي الاتصال. راجع CLIENT_ID و CLIENT_SECRET.',
-    fxSku:k => `أصناف غير موجودة في QuickBooks: ${k}. زامن المنتجات أولًا، ثم شغّل أوامر الشراء.`, fxCost:k => `أصناف دون تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك ثم شغّل أوامر الشراء مرة أخرى.`, fxLate:x => `لم يعمل الموعد منذ ${x}. شغّله الآن، ثم أوقف الموعد وفعّله من جديد.`, fxStopped:'استغرق البرنامج وقتًا طويلًا فأوقفته جوجل قبل أن ينتهي. شغّله مرة أخرى ليُكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
+    fxSku:k => `أصناف غير موجودة في QuickBooks: ${k}. شغّل «بيانات المنتجات» أولًا، ثم أوامر الشراء.`, fxCost:k => `أصناف دون تكلفة في شوبيفاي: ${k}. اكتب تكلفتها هناك ثم شغّل أوامر الشراء مرة أخرى.`, fxLate:x => `لم يعمل الموعد منذ ${x}. شغّله الآن، ثم أوقف الموعد وفعّله من جديد.`, fxStopped:'استغرق البرنامج وقتًا طويلًا فأوقفته جوجل قبل أن ينتهي. شغّله مرة أخرى ليُكمل.', nMeta:'ميتا', nBosta:'بوسطة', nKashier:'كاشير',
     moreTools:'شرح وأدوات إضافية', install:'ثبّت التطبيق', otherLang:'English', tagline:'لوحة إدارة القيود والمزامنة', cobrand:'لوحة PetFriend لـ QuickBooks Online',
     writesQb:'هذا الزر يكتب في QuickBooks',
     tm:'QuickBooks علامة تجارية مملوكة لـ Intuit Inc. هذا التطبيق أداة داخلية لـ PetFriend ولا يتبع Intuit.', pw:'كلمة السر', signIn:'دخول', signOut:'خروج',
@@ -652,15 +691,15 @@ const I18N = {
     manual:'يدوي', schedule:'مجدول', webhook:'ويب هوك',
     notSet:'غير محدد',
     alertDone:'تم', alertForget:'لا تُظهره مرة أخرى', alertHid:'تم الإخفاء', allOk:'كل شيء على ما يرام، ولا يوجد ما يحتاج إلى انتباهك.', hiddenN:n => `المخفية: ${n}`, showHidden:'إظهار', agoNow:'الآن', agoMin:n => `منذ ${n} د`, agoHour:n => `منذ ${n} س`, agoDay:n => `منذ ${n} ي`, noAuto:'التشغيل يدوي فقط',
-    dry:'وضع تجربة', everyMin:n => `كل ${n} دقيقة`,
+    dry:'تجربة', everyMin:n => `كل ${n} دقيقة`,
     dryTitle:'وضع التجربة', dryDesc:'المفتاح مفعّل = لا يكتب البرنامج في QuickBooks، لا من الزر ولا من الموعد. المفتاح متوقف = ترحيل فعلي. يُحفظ التغيير فورًا. زر "جرّب" يعرض ما سيُرحَّل دون أن يكتب شيئًا، أيًا كان وضع المفتاح.', dryTry:'جرّب', live:'ترحيل فعلي', dryOffDone:'أُوقف وضع التجربة: أصبح الترحيل فعليًا', dryOnDone:'فُعّل وضع التجربة', log:'السجل',
     hookTitle:'رابط الويب هوك', hookHint:'انسخه وضعه في لوحة بوسطة.', copy:'نسخ', hookMissing:'اكتب BOSTA_WEBHOOK_TOKEN واحفظ ليظهر الرابط', othersTitle:'مواعيد أخرى في المشروع',
     othersDesc:'مواعيد أُنشئت من المحرر مباشرة ولا تُسجَّل في السجل. احذفها إذا كانت مكررة مع المواعيد أعلاه.', del:'حذف', delTrig:'هل تريد حذف هذا الموعد؟',
     saving:'جارٍ الحفظ...', schedOn:'تم تفعيل الموعد', schedOff:'تم إيقاف الموعد', deleted:'تم الحذف',
-    busy:'هناك تشغيل جارٍ الآن، انتظر حتى ينتهي', postConfirm:x => `هذا الزر سيرحّل في QBO فعليًا:\n${x}\n\nهل تؤكد؟`, confirm:x => `تأكيد: ${x}؟`,
+    busy:'هناك تشغيل جارٍ الآن، انتظر حتى ينتهي', postConfirm:x => `سيُكتب هذا فعليًا في QuickBooks:\n\n${x}\n\nهل تؤكد؟`, confirm:x => `تأكيد: ${x}؟`,
     runningToast:x => `جارٍ التشغيل: ${x} ... (قد يستغرق حتى 6 دقائق، لا تغلق الصفحة)`, secs:'ث',
     tooLong:'استغرق التشغيل وقتًا طويلًا فأوقفته جوجل عند 6 دقائق. راجع السجل، وإذا توقفت المزامنة قبل أن تكتمل فاضغط الزر مرة أخرى.',
-    dryOffConfirm:'إيقاف وضع التجربة يعني أن القيود ستُرحَّل فعليًا إلى QBO. هل تؤكد؟', done:'تم', copied:'تم النسخ', copyManual:'انسخه يدويًا',
+    dryOffConfirm:(x,d) => `${x}\nمن الآن يكتب هذا البرنامج فعليًا في QuickBooks، من الزر ومن الموعد.${d ? `\n${d}` : ''}\n\nهل تؤكد؟`, done:'تم', copied:'تم النسخ', copyManual:'انسخه يدويًا',
     expired:'انتهت الجلسة، سجّل الدخول مرة أخرى',
     connFail:u => `تعذّر الاتصال بالبرنامج. افتح ${u}?ping=1 في نافذة تصفح خفي: يجب أن يظهر {"ok":true,"ui":true}. إذا طُلب تسجيل دخول جوجل، فإعداد الـ Deployment ليس "Anyone".`,
     badReply:c => `رد غير متوقع من البرنامج (HTTP ${c})`,
@@ -683,6 +722,14 @@ const I18N = {
     pwNote:'12 حرفًا على الأقل. بعد التغيير سيُسجَّل الخروج من كل الأجهزة.', secTitle:'الأمان', secLastOk:'آخر دخول ناجح', secFails:'محاولات دخول خاطئة (آخر 24 ساعة)', secHooks:'طلبات ويب هوك مرفوضة (آخر 24 ساعة)', secIdle:'إذا تركت التطبيق 30 دقيقة دون استخدام، فسيُسجَّل خروجك تلقائيًا.', secWarn:'توجد محاولات دخول خاطئة. إذا لم تكن أنت، فغيّر كلمة السر.', pwLen:'يجب أن تتكون كلمة السر من 12 حرفًا على الأقل', idleOut:'سُجّل خروجك تلقائيًا بعد 30 دقيقة دون استخدام.', pwMismatch:'التأكيد غير مطابق', pwDone:'تم تغيير كلمة السر، سجّل الدخول بالجديدة'
   },
   en: {
+    navDaily:'Daily work', navDemand:'Monthly and when needed', navWatch:'Follow-up', navSetup:'Setup',
+    g_auto:'Every day, in this order', g_autoD:'Each has its own schedule, and you can run it yourself.', g_hand:'Steps by hand', g_handD:'Cash box at the end of the day; Alexandria and Noon when a batch arrives.', g_month:'Every month', g_rare:'Only when needed', g_rareD:'Not part of daily work',
+    fMode:'Mode', liveS:'Live', fStart:'Go-live date', fSched:'Schedule', fLast:'Last run', modeLive:'Writes to QuickBooks', modeDry:'Writes nothing to QuickBooks', change:'Change', startFrom:d => `Nothing dated before ${d} is posted`, startSoon:d => `Real posting starts ${d}`, startNone:'Not set, so nothing posts for real', startStock:d => `Does not post before ${d}`,
+    hookOn:'Also runs when Bosta sends a notification, even if the schedule is off.', hookS:'and on a Bosta notification', schedAt:x => `Daily ${x}`, schedNo:'Schedule off', schedWeek:'Every Friday', byHand:'By hand only', openPage:'Open page', dryBtn:x => `${x} (dry run)`,
+    liveN:n => `Live: ${n}`, dryN:n => `Dry run: ${n}`, startShort:d => `Go-live: ${d}`,
+    productsAsk:'Updates product details in QuickBooks: name, SKU, price and cost.\n\nIt does not change quantities. For quantities, press Cancel and open “Stock quantities”.\n\nContinue?', docDate:d => `Document date: ${d}`,
+    tech:'Technical details', resDry:'Dry run: nothing written to QuickBooks', resLive:'Live posting', resUnknown:'The run finished. Details are in the result window.', resEntries:'Entries it would have posted', resItems:'Items', payoutN:x => `Payout ${x}`, resReady:'Ready', resBill:'Supplier bill', moreN:n => `${n} more`, skipPaid:'Already paid', skipZero:'Amount is zero', skipEarly:'Before go-live', skipOther:'Skipped',
+    setStartT:'Go-live date and dry run', setShared:'QuickBooks and Shopify connection', advSet:n => `Technical settings (${n})`, advT:'Advanced',
     tabCash:'Cash box', tabSup:'Suppliers', accReview:'Review accounts', accReviewD:'The account behind each setting in the connected company. If a name isn’t the one you meant, press it and change it.', accGone:id => `ID ${id} isn’t in this company`, accEmpty:'Not set', acc_missing:'Missing', acc_type:'Wrong type', acc_empty:'Empty', acc_ok:'Found',
     cashBal:'Cash box balance in QuickBooks', cashLast:(d,x) => `Last count ${d} · ${x}`, cashNever:'Not counted yet', noDiff:'Matches', short:a => `Short ${a}`, over:a => `Over ${a}`, cashNeg:'The balance is negative, which a real cash box can’t be. Money probably came in without being recorded.',
     count:'Count cash', counts:'Count history',
@@ -705,7 +752,7 @@ const I18N = {
     noonOpenT:'Noon opening balance', noonOpenA:'Statements unpaid before go-live', noonOpenB:n => `Orders paid in Shopify and not on a statement (${n})`, noonOpenSum:'Total so far', noonOpenTip:'A guide for entering opening balances. The app does not post it, and it changes until the go-live date.', noonOpenS:a => `Sales from before go-live in these statements: ${a}. They are not moved, because they are part of the opening balance.`,
     noonSettle:'I recorded it myself', noonSettleQ:o => `Order ${o} will leave the list and the app will post nothing for it.\n\nOnly continue if you recorded its entry in QuickBooks yourself.`, noonIn:(a,b) => `Noon ${a} · Shopify ${b}`,
     noonW:{ missing:['Not in Shopify with the Noon tag','Add the order in Shopify with the Noon tag and the Noon number as PO number, then match again.'], dupe:['Repeated in Shopify','More than one Shopify order has this Noon number. Cancel or correct the extra one, then match again.'], unpaid:['Unpaid or cancelled in Shopify','If the sale is real, mark it as paid in Shopify, then match again.'], amount:['Different amount','Correct the order’s price in Shopify to equal Noon’s, check that QuickBooks changed too, then match again.'], norefund:['Return not refunded in Shopify','Refund the order in Shopify once, for Noon’s amount, restock the item if it came back, then match again. Do not record the return in QuickBooks by hand.'], refund:['Different refund amount','The Shopify refund does not equal Noon’s return. Correct it, then match again.'], oldreturn:['Return of a sale from before go-live','Its sale is not in QuickBooks. Record it by hand with your accountant: debit sales returns / credit the Noon account, then press “I recorded it myself”.'], unknown:['Unknown kind of movement','Check it in Noon and record it by hand with your accountant.'], '':['Now matches','Press “Match waiting orders again” to post it.'] },
-    tabPayroll:'Payroll & rent', tabAlex:'Alex cash box', alexPost:'Post batch to cash box', alexPreview:'Preview batch', alexOpenSheet:'Open sheet ↗',
+    tabPayroll:'Payroll & rent', tabAlex:'Alexandria rider', alexPost:'Post batch to cash box', alexPreview:'Preview batch', alexOpenSheet:'Open sheet ↗',
     alexTotal:'Total collected', alexShip:'Rider shipping', alexCount:'Orders', alexCum:'Total into cash box',
     alexBatch:'Current batch in the sheet', alexHist:'Posted batches', alexHistNone:'No batches posted yet.', alexPosted:id => `This batch was already posted (QBO ${id}). Clear its orders from the sheet and add the next batch.`,
     alexMissing:k => `Missing in Settings: ${k}`, alexReady:'Ready to post', alexNotReady:'Won’t post until these are fixed:',
@@ -748,7 +795,7 @@ const I18N = {
     setQ:'Find a setting: token, bank, Bosta', setNone:'No setting matches.', setConnT:'Connections and accounts', toolsT:'Tools', dryHow:'What is dry run?', dryOnS:'Dry run: writes nothing to QuickBooks', setOk:'All saved', setMiss:n => `${n} setting${n === 1 ? '' : 's'} missing`, setBad:k => `${k}: needs changing`,
     dockPh:'Pick a line and its details show here.',
     fxMissing:k => `A setting is missing: ${k}`, fxToken:x => `The ${x} token expired or was rejected. Paste a new one.`, fxQbo:'The QuickBooks connection stopped. Get a new connection token and paste it into QBO_REFRESH_TOKEN.', fxShopify:'Shopify refused the connection. Check CLIENT_ID and CLIENT_SECRET.',
-    fxSku:k => `Items missing in QuickBooks: ${k}. Sync products first, then run purchase orders.`, fxCost:k => `Items without a cost in Shopify: ${k}. Add the cost there and run purchase orders again.`, fxLate:x => `The schedule has not run since ${x}. Run it now, then turn the schedule off and on.`, fxStopped:'The run took too long and Google stopped it. Run it again to continue.', nMeta:'Meta', nBosta:'Bosta', nKashier:'Kashier',
+    fxSku:k => `Items missing in QuickBooks: ${k}. Run Product details first, then purchase orders.`, fxCost:k => `Items without a cost in Shopify: ${k}. Add the cost there and run purchase orders again.`, fxLate:x => `The schedule has not run since ${x}. Run it now, then turn the schedule off and on.`, fxStopped:'The run took too long and Google stopped it. Run it again to continue.', nMeta:'Meta', nBosta:'Bosta', nKashier:'Kashier',
     moreTools:'About and more tools', install:'Install app', otherLang:'عربي', tagline:'Journals & sync control panel', cobrand:'PetFriend for QuickBooks Online',
     writesQb:'This button writes to QuickBooks',
     tm:'QuickBooks is a trademark of Intuit Inc. This is an internal PetFriend tool and is not affiliated with Intuit.', pw:'Password', signIn:'Sign in', signOut:'Sign out',
@@ -762,10 +809,10 @@ const I18N = {
     hookTitle:'Webhook URL', hookHint:'Copy it into the Bosta dashboard.', copy:'Copy', hookMissing:'Fill BOSTA_WEBHOOK_TOKEN and save to see the URL', othersTitle:'Other triggers in the project',
     othersDesc:'Triggers created directly in the editor. They aren’t logged here; delete them if they duplicate the schedules above.', del:'Delete', delTrig:'Delete this trigger?',
     saving:'Saving…', schedOn:'Schedule turned on', schedOff:'Schedule turned off', deleted:'Deleted',
-    busy:'A run is in progress. Wait for it to finish.', postConfirm:x => `This will post to QBO for real:\n${x}\n\nContinue?`, confirm:x => `Confirm: ${x}?`,
+    busy:'A run is in progress. Wait for it to finish.', postConfirm:x => `This writes to QuickBooks for real:\n\n${x}\n\nContinue?`, confirm:x => `Confirm: ${x}?`,
     runningToast:x => `Running: ${x}… (can take up to 6 minutes, keep this page open)`, secs:'s',
     tooLong:'The run took too long and Google stopped it at 6 minutes. Check the log; if a sync stopped midway, press the button again.',
-    dryOffConfirm:'Turning dry run off means journals post to QBO for real. Continue?', done:'Done', copied:'Copied', copyManual:'Copy it manually',
+    dryOffConfirm:(x,d) => `${x}\nFrom now on this writes to QuickBooks for real, from the button and the schedule.${d ? `\n${d}` : ''}\n\nContinue?`, done:'Done', copied:'Copied', copyManual:'Copy it manually',
     expired:'Your session expired. Sign in again.',
     connFail:u => `Can’t reach the script. Open ${u}?ping=1 in a private window: it should show {"ok":true,"ui":true}. If Google asks you to sign in, the deployment isn’t set to "Anyone".`,
     badReply:c => `Unexpected reply from the script (HTTP ${c})`,
@@ -796,8 +843,34 @@ let LANG = lsGet('qboLang') === 'en' ? 'en' : 'ar';
 function t(k, ...a){ const v = I18N[LANG][k]; return typeof v === 'function' ? v(...a) : (v == null ? k : v); }
 // أسماء قصيرة للسكريبتات في الواجهة (الاسم الكامل بيفضل في السيرفر)
 const SHORT = { po:['أوامر الشراء','Purchase orders'], gads:['إعلانات جوجل','Google Ads'], meta:['إعلانات ميتا','Meta Ads'], bosta:['تحويلات بوسطة','Bosta payouts'],
-  kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], stock:['المخزون','Stock'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'],
-  cash:['الخزنة اليومية','Cash box'], suppliers:['الموردون','Suppliers'], backup:['نسخة احتياطية','Backup'], noon:['نون','Noon'] };
+  kashier:['تحويلات كاشير','Kashier payouts'], products:['بيانات المنتجات','Product details'], stock:['تسوية كميات المخزون','Stock quantities'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'],
+  cash:['عدّ الخزنة','Cash count'], suppliers:['الموردون','Suppliers'], backup:['النسخة الاحتياطية','Backup'], noon:['كشف نون','Noon statement'] };
+/* ترتيب البرامج في الرئيسية والإعدادات: حسب عدد مرات الاستخدام، ثم حسب ترتيب التشغيل.
+ * برنامج جديد غير مذكور هنا يظهر في آخر مجموعة. */
+const PLAN = [['auto', ['products','po','gads','meta','bosta','kashier']], ['hand', ['cash','alex','noon']], ['month', ['payroll']], ['rare', ['stock','suppliers','backup']]];
+const planned = list => PLAN.map(([g, ids], n) => [g, ids.map(id => list.find(x => x.id === id)).concat(n === PLAN.length - 1 ? list.filter(x => !PLAN.some(p => p[1].includes(x.id))) : []).filter(Boolean)]).filter(x => x[1].length);
+const PAGE = { cash:'cash', alex:'alex', noon:'noon', payroll:'payroll', suppliers:'suppliers' };   // برامج لها صفحة: زرها يفتح الصفحة
+// ماذا يفعل كل برنامج، في سطر
+const WHAT = { products:['الاسم والسعر والتكلفة، ولا يغيّر الكميات','Name, price and cost; never quantities'], po:['البضاعة المستلمة في شوبيفاي إلى فاتورة مورد','Goods received in Shopify become a supplier bill'],
+  gads:['مصروف كل يوم، ودفعات جوجل','Each day’s spend, and payments to Google'], meta:['مصروف كل يوم، ودفعات ميتا','Each day’s spend, and payments to Meta'],
+  bosta:['تحصيل الطلبات ورسوم بوسطة، قيد لكل تحويل','Collections and Bosta fees, one entry per payout'], kashier:['المدفوعات ورسوم كاشير، قيد لكل تحويل','Payments and Kashier fees, one entry per payout'],
+  cash:['مقارنة الموجود في الخزنة بالدفاتر','Compares the cash in the box with the books'], alex:['تحصيل المندوب بعد خصم الشحن','The rider’s collections less shipping'], noon:['رفع كشف نون وتسجيل حوالاته','Upload Noon’s statement and post its payouts'],
+  payroll:['الدفع بزر منك، والموعد يذكّرك فقط','You press to pay; the schedule only reminds'], suppliers:['المستحق لكل مورد، للعرض فقط','What you owe each supplier, view only'],
+  stock:['يجعل كميات QuickBooks مثل شوبيفاي','Makes QuickBooks quantities match Shopify'], backup:['الرواتب وعلامات الترحيل والإعدادات','Payroll, posted markers and settings'] };
+const what = id => WHAT[id] ? WHAT[id][LANG === 'en' ? 1 : 0] : '';
+const modeTag = dry => dry ? `<span class="drytag">${t('dry')}</span>` : `<span class="livetag">${t('liveS')}</span>`;
+function longDay(d){ const x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? String(d) : x.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { timeZone:'UTC', day:'numeric', month:'long', year:'numeric' }); }
+/* تاريخ البدء لكل برنامج: [الحالة, النص]. null = البرنامج لا يتقيد بتاريخ.
+ * بوسطة وكاشير لهما تاريخ خاص يرسله السيرفر (start)، والباقي على التاريخ المشترك. */
+function startLine(j){
+  if (!j || ['products','suppliers','backup'].includes(j.id)) return null;
+  const d = j.start != null ? j.start : STATE.goLive || '';
+  return !d ? ['warn', t('startNone')] : d > String(STATE.now).slice(0, 10) ? ['warn', t('startSoon', longDay(d))] : ['', t(j.id === 'stock' ? 'startStock' : 'startFrom', longDay(d))];
+}
+function schedLine(j){
+  const on = j.triggers.filter(x => x.enabled), h = x => clock(` ${String(x.hour).padStart(2, '0')}:00`);
+  return (j.triggers.length ? on.length ? on.map(x => x.type === 'weekly' ? t('schedWeek') : t('schedAt', h(x))).join('، ') : t('schedNo') : t('byHand')) + (j.hook ? '، ' + t('hookS') : '');
+}
 const ICON = { po:'<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>', gads:'<path d="M3 10v4h4l9 5V5L7 10zM20 9v6"/>', bosta:'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
   kashier:'<path d="M2 6h20v13H2zM2 10h20M6 15h4"/>', products:'<path d="M20 11l-9-8H4v7l9 9zM8 7h.01"/>', stock:'<path d="M3 21h18M5 21v-8h7v8M12 21v-8h7v8M8.5 13V5h7v8"/>', alex:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', payroll:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
   rent:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', shared:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', check:'<path d="M5 13l5 5L20 7"/>',
@@ -861,9 +934,9 @@ function human(s){
       if (ok) p.push(en ? `${ok}+ posted` : `رُحّل ${ok}+`);
       if (dry) p.push(en ? `${dry}+ ready (dry run)` : `${dry}+ جاهز (تجربة)`);
       if (err) p.push(en ? `${err}+ with a problem` : `بها مشكلات: ${err}+`);
-      return p.join(' · ') + (en ? ' — open for details' : ' — افتح للتفاصيل');
+      return p.join(' · ') + (en ? ' · open for details' : ' · افتح للتفاصيل');
     }
-    return s;
+    return t('resUnknown');
   }
   if (o.error && o.error.message) return o.error.message;
   if (Array.isArray(o.results)){
@@ -920,13 +993,13 @@ function human(s){
       + (o.alreadyPosted ? (en ? ' · already posted' : ' · رُحّلت من قبل') : '');
   }
   if (o.qboId) return (en ? 'Posted to QuickBooks #' : 'رُحّل في QuickBooks برقم ') + o.qboId;
-  if (o.dry) return en ? 'Dry run: nothing posted.' : 'تجربة: دون ترحيل.';
+  if (o.dry) return (en ? 'Dry run: nothing posted.' : 'تجربة: لم يُرحَّل شيء.') + ('net' in o ? (en ? ` · net ${n(o.net)}` : ` · الصافي ${n(o.net)}`) : '');
   if ('balance' in o) return (en ? `Cash box balance ${n(o.balance)}` : `رصيد الخزنة ${n(o.balance)}`);
   if ('suppliers' in o) return en ? `${o.suppliers} suppliers · you owe ${n(o.total)}` : `الموردون: ${o.suppliers} · المستحق ${n(o.total)}`;
   if (o.saved) return en ? `Backed up ${o.saved} items` : `تم الحفظ. العناصر: ${o.saved}`;
   if ('restored' in o) return en ? `Restored ${o.restored} items` : `تم الاسترجاع. العناصر: ${o.restored}`;
   if (o.ok === true) return en ? 'Done.' : 'تم.';
-  return s;
+  return t('resUnknown');
 }
 function noonText(o){
   const en = LANG === 'en', p = [];
@@ -1042,7 +1115,8 @@ window.addEventListener('popstate', async e => {
 function openMore(){
   const row = (label, act) => `<button class="li" onclick="${act}"><span class="tx"><b>${esc(label)}</b></span><span class="chev"></span></button>`;
   const go = n => `closeModal();showTab('${n}')`;
-  openModal(t('navMore'), '', '', `<div class="list">${row(t('tabNoon'), go('noon'))}${row(t('tabSup'), go('suppliers'))}${row(t('tabLogs'), go('logs'))}${row(t('tabConn'), go('conn'))}${row(t('tabSettings'), go('settings'))}${row(t('tabAccount'), go('account'))}</div>
+  const sec = (title, rows) => `<div><h3 class="sub-h">${t(title)}</h3><div class="list">${rows.map(([k, n]) => row(t(k), go(n))).join('')}</div></div>`;
+  openModal(t('navMore'), '', '', `${sec('navDaily', [['tabNoon','noon']])}${sec('navDemand', [['tabSup','suppliers']])}${sec('navWatch', [['tabLogs','logs'],['tabConn','conn']])}${sec('navSetup', [['tabSettings','settings'],['tabAccount','account']])}
     <div class="list">${INSTALL_PROMPT ? row(t('install'), 'closeModal();installApp()') : ''}${row(t('themeTitle') + ': ' + t('th_' + THEME), `setTheme('${{auto:'dark', dark:'light', light:'auto'}[THEME]}');openMore()`)}${row(t('otherLang'), 'closeModal();toggleLang()')}${row(t('signOut'), 'closeModal();logout()')}</div>`);
 }
 
@@ -1089,48 +1163,48 @@ function nextSched(jobs, now){
 function hours(sel){ let o=''; for(let h=0;h<24;h++) o+=`<option value="${h}" ${h===sel?'selected':''}>${String(h).padStart(2,'0')}:00</option>`; return o; }
 
 let OPEN_JOB = '';
-function togJob(id){ OPEN_JOB = OPEN_JOB === id ? '' : id; renderHome(); const b = document.querySelector(`#job-${id} .ptx`); if (b) b.focus({preventScroll:true}); }
-function openJob(id){ OPEN_JOB = id; renderHome(); const el = $('job-' + id); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }
+let OPEN_RARE = false;
+function openJob(id){ OPEN_JOB = id; renderHome(); const el = $('job-' + id); if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.firstElementChild.focus({preventScroll:true}); } }
 function renderHome(){
   const jobs = STATE.jobs, order = { error:0, stopped:0, late:0, warn:1 };
   const H = STATE.health, badConn = H && !STATE.healthHidden ? H.checks.filter(c => c.status === 'error') : [];
   const isBad = j => j.last && j.last.status in order;
   const bad = jobs.filter(j => isBad(j) && !j.hidden), hid = jobs.filter(j => isBad(j) && j.hidden);
-  const activeSched = jobs.reduce((n, j) => n + j.triggers.filter(x => x.enabled).length, 0);
+  const posts = jobs.filter(j => !['suppliers','backup'].includes(j.id));   // البرامج التي تكتب في QuickBooks
   const hidN = hid.length + (STATE.healthHidden ? 1 : 0);
   const hidHtml = hidN ? `<span class="badge">${t('hiddenN', hidN)}</span><button class="sm ghost" onclick="showHidden()">${t('showHidden')}</button>` : '';
   const good = jobs.filter(j => j.last && j.last.status === 'ok').length, count = jobs.filter(j => j.last || j.triggers.length).length, never = jobs.filter(j => !j.last && j.triggers.length).length;   // اليدوي اللي لسه متستخدمش مش محسوب
   const arc = 2 * Math.PI * 31, allGood = good === count;
   let h = `<div class="hero"><div class="kv" style="align-items:center"><div><h2>${allGood ? t('allFine') : t('okOf', good, count)}</h2><small>${bad.length + (badConn.length ? 1 : 0) ? t('needN', bad.length + (badConn.length ? 1 : 0)) : never ? t('neverN', never) : t('allOk')}</small></div>
     <svg class="ring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="31"/>${good ? `<circle class="v" cx="38" cy="38" r="31" stroke-dasharray="${(arc * good / count).toFixed(1)} 999" transform="rotate(-90 38 38)"/>` : ''}<text x="38" y="45" text-anchor="middle">${good}/${count}</text></svg></div>
-    <small>${t('schedN', activeSched)} · ${esc(t('startsOn', STATE.goLive || t('notSet')))}</small></div>`;
+    <button class="modes" onclick="goSettings('dry')" aria-label="${esc(t('setStartT'))}"><span class="livetag">${t('liveN', posts.filter(j => !j.dry).length)}</span><span class="drytag">${t('dryN', posts.filter(j => j.dry).length)}</span><span class="${STATE.goLive ? '' : 'bad'}">${esc(t('startShort', STATE.goLive ? longDay(STATE.goLive) : t('notSet')))}</span><span class="chev"></span></button></div>`;
 
-  const jobRow = j => {
-      const L = j.last;
-      const line = L && L.status === 'late' ? problem(j.id, L).text : L ? `${dayName(L.time)} ${clock(L.time)} · ${isBad(j) ? problem(j.id, L).text : human(L.summary)}` : t('none');
+  const jobRow = (j, no) => {
+      const L = j.last, last = L ? (L.status === 'late' ? problem(j.id, L).text : `${dayName(L.time)} ${clock(L.time)}: ${isBad(j) ? problem(j.id, L).text : human(L.summary)}`) : t('none');
       return `<details class="job" id="job-${j.id}" ${OPEN_JOB === j.id ? 'open' : ''} ontoggle="if(this.open)OPEN_JOB='${j.id}';else if(OPEN_JOB==='${j.id}')OPEN_JOB=''">
-        <summary class="li">${tile(j.id, L ? esc(L.status) : '')}<span class="tx"><b>${esc(jn(j))}</b><small>${esc(line)}</small></span>${j.dry ? `<span class="drytag">${t('dry')}</span>` : ''}<span class="chev"></span></summary>${jobIn(j)}</details>`;
+        <summary class="li"><span class="tno">${tile(j.id, L ? esc(L.status) : '')}${no ? `<i>${no}</i>` : ''}</span><span class="tx"><b>${esc(jn(j))}</b><small class="w">${esc(what(j.id) || pick(j, 'desc'))}</small><small>${esc([schedLine(j), L || !PAGE[j.id] ? last : ''].filter(Boolean).join(' · '))}</small></span>${posts.includes(j) ? modeTag(j.dry) : ''}<span class="chev"></span></summary>${jobIn(j)}</details>`;
   };
-  // تفاصيل السكريبت: آخر تشغيل والمواعيد والأزرار
+  // تفاصيل البرنامج: الوضع وتاريخ البدء والموعد أولًا، ثم الأزرار
+  const fact = (k, body, btn) => `<div class="fact"><span class="k">${t(k)}</span><div>${body}</div>${btn || ''}</div>`;
   const jobIn = j => {
-      const ji = jobs.indexOf(j), L = j.last;
-      let h = `<div class="in">`;
-      if (L) h += `<div class="last"><div class="meta">${pill(L.status)}${agoHtml(L.time)}<span>· ${esc(src(L.source))}</span></div><div class="s" dir="auto">${esc(isBad(j) ? problem(j.id, L).text : human(L.summary))}</div></div>`;
-      h += `<div class="sched">` + (j.triggers.length ? '' : `<div class="srow badge">${t('noAuto')}</div>`);
-      j.triggers.forEach((tr, ti) => {
-        h += `<div class="srow"><label><input type="checkbox" class="switch" id="tg-${ji}-${ti}" ${tr.enabled?'checked':''} onchange="setTrig(${ji},${ti})"> ${esc(pick(tr,'label'))}</label>`;
-        h += tr.type!=='minutes' ? `<select id="th-${ji}-${ti}" onchange="setTrig(${ji},${ti})" aria-label="hour">${hours(tr.hour)}</select>` : `<span class="badge">${t('everyMin', tr.every)}</span>`;
-        h += `</div>`;
-      });
+      const ji = jobs.indexOf(j), L = j.last, S = startLine(j), rare = PLAN[3][1].includes(j.id);
+      const chg = (id, key, label) => `<button class="sm ghost" onclick="goSettings('${id}','${key}')" aria-label="${esc(t('change') + ' ' + t(label))}">${t('change')}</button>`;
+      let h = `<div class="in"><div class="facts">`;
+      if (posts.includes(j)) h += fact('fMode', `${modeTag(j.dry)}<span>${t(j.dry ? 'modeDry' : 'modeLive')}</span>`, chg('dry', j.id, 'fMode'));
+      if (S) h += fact('fStart', `<span class="${S[0]}">${esc(S[1])}</span>`, j.start != null && (!j.start || j.start !== STATE.goLive) ? chg(j.id, {bosta:'BOSTA_PAYOUT_START_DATE', kashier:'KASHIER_PAYOUT_START_DATE'}[j.id], 'fStart') : chg('dry', 'GO_LIVE_DATE', 'fStart'));
+      h += fact('fSched', (j.triggers.length ? '' : `<span>${t('noAuto')}</span>`) + j.triggers.map((tr, ti) => `<div class="srow"><label><input type="checkbox" class="switch" id="tg-${ji}-${ti}" ${tr.enabled?'checked':''} onchange="setTrig(${ji},${ti})"> ${esc(pick(tr,'label'))}</label>` +
+        (tr.type!=='minutes' ? `<select id="th-${ji}-${ti}" onchange="setTrig(${ji},${ti})" aria-label="hour">${hours(tr.hour)}</select>` : `<span class="badge">${t('everyMin', tr.every)}</span>`) + `</div>`).join('') + (j.hook ? `<span class="warn">${t('hookOn')}</span>` : ''));
+      if (L) h += fact('fLast', `${pill(L.status)}${agoHtml(L.time)}<span class="badge">${esc(src(L.source))}</span><span class="s" dir="auto">${esc(isBad(j) ? problem(j.id, L).text : human(L.summary))}</span>`);
       h += `</div><div class="acts">`;
-      const btn = ([a, ai], first) => `<button class="sm ${first?'pri':''} ${a.post && !j.dry?'qbpost':''}" title="${a.post && !j.dry ? esc(t('writesQb')) : ''}" ${RUNNING?'disabled':''} onclick="runAct(${ji},${ai})">${esc(pick(a,'label'))}</button>`;
-      const [main, ...more] = j.actions.map((a, ai) => [a, ai]).filter(([a]) => !a.dry);   // أزرار التجربة في الإعدادات
-      h += (j.id === 'noon' ? `<button class="sm pri" onclick="showTab('noon')">${t('openS')}</button>` : '') + btn(main, j.id !== 'noon') + `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>`;
+      const label = a => (a.post || a.confirm) && j.dry && a.fn !== 'markExistingAsProcessed' ? t('dryBtn', pick(a,'label')) : pick(a,'label');
+      const btn = ([a, ai], first) => `<button class="sm ${first?'pri':''} ${(a.post || a.confirm) && !j.dry?'qbpost':''}" title="${(a.post || a.confirm) && !j.dry ? esc(t('writesQb')) : ''}" ${RUNNING?'disabled':''} onclick="runAct(${ji},${ai})">${esc(label(a))}</button>`;
+      const acts = j.actions.map((a, ai) => [a, ai]).filter(([a]) => !a.dry), page = PAGE[j.id], more = acts.slice(page ? 0 : 1);   // أزرار التجربة في الإعدادات
+      h += (page ? `<button class="sm pri" onclick="showTab('${page}')">${t('openPage')}</button>` : btn(acts[0], !rare)) + `<button class="sm ghost" onclick="jobLogs('${j.id}')">${t('log')}</button>`;
       h += `<details class="more"><summary>${t('moreTools')}</summary><div class="desc">${esc(pick(j,'desc'))}</div>${more.length ? `<div class="acts">${more.map(x => btn(x)).join('')}</div>` : ''}</details></div></div>`;
       return h;
   };
-  const probRow = (id, el, icon, status, name, text, act, label, body) => `<div class="prob" id="${el}"><div class="li"><button class="ptx" ${body == null ? `onclick="${act}"` : `aria-expanded="${!!body}" onclick="togJob('${id}')"`}>${tile(icon, status)}<span class="tx"><b>${esc(name)}</b><small>${esc(text)}</small></span></button>
-    <button class="sm pri fixb" onclick="${act}" aria-label="${esc(label + ' ' + name)}">${label}</button><button class="kebab" onclick="alertMenu('${id}')" aria-label="${esc(t('more') + ' ' + name)}">⋮</button></div>${body || ''}</div>`;
+  const probRow = (id, el, icon, status, name, text, act, label) => `<div class="prob" id="${el}"><div class="li"><button class="ptx" onclick="${act}">${tile(icon, status)}<span class="tx"><b>${esc(name)}</b><small>${esc(text)}</small></span></button>
+    <button class="sm pri fixb" onclick="${act}" aria-label="${esc(label + ' ' + name)}">${label}</button><button class="kebab" onclick="alertMenu('${id}')" aria-label="${esc(t('more') + ' ' + name)}">⋮</button></div></div>`;
   h += `<div class="hcols">`;
   let a = '';
   if (bad.length || badConn.length){
@@ -1138,8 +1212,8 @@ function renderHome(){
     if (badConn.length) a += probRow('health', 'connProb', 'shared', 'error', t('connBad', badConn.map(c => pick(c, 'name')).join('، ')), pick(badConn[0], 'fix') || badConn[0].msg, `showTab('conn')`, t('openS'));
     bad.sort((x, y) => order[x.last.status] - order[y.last.status]).forEach(j => {
       const p = problem(j.id, j.last);
-      const [act, label] = p.key ? [`goSettings('${j.id}','${p.key}')`, t('fixS')] : p.open ? [`openJob('${p.open}')`, t('openS')] : [`togJob('${j.id}')`, t('reviewS')];
-      a += probRow(j.id, 'job-' + j.id, j.id, esc(j.last.status), jn(j), p.text, act, label, OPEN_JOB === j.id ? jobIn(j) : '');
+      const [act, label] = p.key ? [`goSettings('${j.id}','${p.key}')`, t('fixS')] : p.open ? [`openJob('${p.open}')`, t('openS')] : [`openJob('${j.id}')`, t('reviewS')];
+      a += probRow(j.id, 'prob-' + j.id, j.id, esc(j.last.status), jn(j), p.text, act, label);
     });
     a += `</div>`;
   }
@@ -1149,10 +1223,13 @@ function renderHome(){
     a += `<h2 class="sub-h">${t('nextTitle')}</h2><div class="list" id="nextUp">` + (pn ? row('payroll', `showTab('payroll')`, pn.due ? t('payDueNow') : t('payOf', monthName(pn.date.slice(0, 7))), `${t('itemsN', pn.count)} · ${pn.due && pn.date < STATE.now.slice(0, 10) ? t('sinceD', dayName(pn.date)) : dayName(pn.date)}`, fmt(pn.total)) : '') +
       (ns ? row(ns.id, `openJob('${ns.id}')`, jn(jobs.find(j => j.id === ns.id)), `${dayName(ns.time)} ${clock(ns.time)}`) : '') + `</div>`;
   }
-  if (a) h += `<div>${a}</div>`;
-  const rest = jobs.filter(j => !bad.includes(j));
-  if (rest.length) h += `<div><div class="kv"><h2 class="sub-h">${t(rest.every(j => j.last && j.last.status === 'ok') ? 'okTitle' : 'restTitle')}</h2><span>${hidHtml}</span></div><div class="list">${rest.map(jobRow).join('')}</div></div>`;
-  h += `</div>`;
+  if (hidN) a += `<div class="row">${hidHtml}</div>`;
+  // المجموعات: العمود الأول ما يعمل كل يوم، والثاني خطواتك ثم الشهري ثم ما ليس يوميًا (مطوي)
+  const groups = Object.fromEntries(planned(jobs)), rows = g => `<div class="list">${groups[g].map((j, n) => jobRow(j, g === 'auto' ? n + 1 : 0)).join('')}</div>`;
+  const head = g => `<div><h2 class="sub-h">${t('g_' + g)}</h2>${g === 'month' ? '' : `<small class="gd">${t('g_' + g + 'D')}</small>`}</div>`;
+  const rareOpen = OPEN_RARE || groups.rare.some(j => j.id === OPEN_JOB);
+  h += `<div>${a}${head('auto')}${rows('auto')}</div><div>${head('hand')}${rows('hand')}${head('month')}${rows('month')}
+    <details class="rare" id="rareJobs" ${rareOpen ? 'open' : ''} ontoggle="OPEN_RARE=this.open"><summary><span class="tx"><b>${t('g_rare')}</b><small>${esc(groups.rare.map(jn).join('، '))}</small></span><span class="chev"></span></summary>${rows('rare')}</details></div></div>`;
 
   if (STATE.others.length){
     h += `<h2 class="section-h">${t('othersTitle')}</h2><div class="card"><div class="desc">${t('othersDesc')}</div>`;
@@ -1258,14 +1335,15 @@ async function previewAct(j, a, label){
   $('toast').classList.add('hidden');
   try{ o = JSON.parse(r.summary); }catch(e){}
   // لا يوجد ما يُرحَّل، أو يوجد مانع: نعرض النتيجة ونتوقف
-  if (r.status === 'error' || !o || o.why || !(o.up || o.down)){ openModal(label, `${pill(r.status)} ${esc(human(r.summary))}`, r.log); return false; }
-  return ask(t('stockConfirm', stockText(Object.assign({}, o, {dryRun:false})), o.opening), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')});
+  if (r.status === 'error' || !o || o.why || !(o.up || o.down)){ showResult(label, r, { job:j.id, dry:true }); return false; }
+  return ask(t('stockConfirm', stockText(Object.assign({}, o, {dryRun:false})) + ' · ' + t('docDate', longDay(o.openDoc ? o.openDoc : String(STATE.now).slice(0, 10))), o.opening), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')});
 }
 async function runAct(ji, ai){
   if (RUNNING){ toast(t('busy')); return; }
-  const j = STATE.jobs[ji], a = j.actions[ai], dry = j.dry, label = jn(j) + ' ← ' + pick(a,'label');
+  const j = STATE.jobs[ji], a = j.actions[ai], dry = j.dry, label = jn(j), S = startLine(j);
   if (a.preview && j.dry !== true){ if (!await previewAct(j, a, label)) return; }
-  else if (a.post && j.dry !== true){ if (!await ask(t('postConfirm', label), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return; }
+  else if (a.post && j.dry !== true){ if (!await ask(t('postConfirm', [label + ': ' + pick(a,'label'), what(j.id), S && S[1]].filter(Boolean).join('\n')), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return; }
+  else if (j.id === 'products' && a.confirm && !dry){ if (!await ask(t('productsAsk'), {kind:'qbo', title:label, ok:t('dlgOk')})) return; }
   else if (a.confirm && !await ask(t('confirm', pick(a,'label')))) return;
 
   RUNNING = true; setActsDisabled(true);
@@ -1274,7 +1352,7 @@ async function runAct(ji, ai){
   try{
     const r = await callSeen(dry, 'api_runAction', TOKEN, j.id, a.fn);
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'));
-    openModal(label, `${pill(r.status)} ${esc(human(r.summary))}`, r.log);
+    showResult(label, r, { job:j.id, act:a, dry: a.post || a.confirm ? !!dry : undefined });
   }catch(e){
     if (errMsg(e) !== 'AUTH') toast(Date.now() - t0 > 300000 ? t('tooLong') : errMsg(e), 12000, 'err');
   }finally{
@@ -1320,8 +1398,53 @@ function renderLogRows(){
 async function showLog(id){
   try{
     const r = await call('api_logDetail', TOKEN, id);
-    openModal(actionLabel(r.job, r.action) + ' — ' + r.time, `${pill(r.status)} ${esc(src(r.source))} · ${esc(r.secs)} ${t('secs')} · ${esc(human(r.summary))}`, r.log); markSel(id);
+    const j = STATE && STATE.jobs.find(x => x.id === r.job);
+    showResult((j ? jn(j) + ': ' : '') + actionLabel(r.job, r.action), r, { job:r.job, act: j && j.actions.find(a => a.fn === r.action), meta:`${dayName(r.time)} ${clock(r.time)} · ${src(r.source)}` }); markSel(id);
   }catch(e){ toast(errMsg(e), 6000, 'err'); }
+}
+/* ---------- نافذة النتيجة ----------
+ * جملة بالعربية، ثم بنودها، ثم الخطوة التالية إن وُجدت مشكلة. النص التقني مطوي في الأسفل. */
+// النتيجة كاملة: من السيرفر، أو من أول سطر في السجل. الملخص وحده يُقص عند 300 حرف
+function fullOf(r){
+  if (r.error) return r.summary;
+  const m = String(r.log || '').match(/^RESULT: ([\s\S]*?)(?:\n\n|$)/), x = r.result || (m && m[1]) || '';
+  try{ return typeof JSON.parse(x) === 'object' ? x : r.summary; }catch(e){ return r.summary; }
+}
+// القيود المكتوبة في التفاصيل (التجربة تكتبها JSON): الرقم والتاريخ والمجموع
+function entriesIn(log){
+  const s = cleanLog(log), out = [], re = /(^|\n)(?:DRY [^{\n]*)?\{/g; let m;
+  while ((m = re.exec(s))){
+    const a = m.index + m[0].length - 1; let d = 0, q = false, i = a;
+    for (; i < s.length; i++){ const c = s[i]; if (q){ if (c === '\\') i++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{') d++; else if (c === '}' && !--d) break; }
+    if (i >= s.length) continue;
+    try{ const o = JSON.parse(s.slice(a, i + 1)); if (Array.isArray(o.Line) && o.Line.some(l => l.JournalEntryLineDetail)) out.push({ no:o.DocNumber || '', d:o.TxnDate || '', sum:Math.round(o.Line.reduce((n, l) => n + ((l.JournalEntryLineDetail || {}).PostingType === 'Debit' ? Number(l.Amount) || 0 : 0), 0) * 100) / 100 }); }catch(e){}
+    re.lastIndex = i;
+  }
+  return out;
+}
+const skipText = x => t(/already paid/.test(x) ? 'skipPaid' : /amount is 0/.test(x) ? 'skipZero' : /GO_LIVE/.test(x) ? 'skipEarly' : 'skipOther');
+function resultRows(job, o){
+  const bad = e => ['!', 'error', problem(job, { summary:String(e) }).text], row = r => r.error ? bad(r.error) : r.skipped ? ['·', '', skipText(r.skipped)] : r.dry ? ['check', '', t('resReady')] : ['check', 'ok', r.qboId ? t('entryN', r.qboId) : ''];
+  return (Array.isArray(o.results) ? o.results.map(r => [...row(r), r.name || (r.payout ? t('payoutN', r.payout) : ''), r.net]) : [])
+    .concat(Array.isArray(o.failed) ? o.failed.map(r => [...bad(r.error || ''), r.transfer || r.name || '']) : []);
+}
+function showResult(title, r, o){
+  o = o || {}; let x = {}; const full = fullOf(r); try{ x = JSON.parse(full) || {}; }catch(e){}
+  const isBad = ['error','warn','stopped'].includes(r.status), p = isBad ? problem(o.job, { status:r.status, summary:full }) : null;
+  const dry = o.dry != null ? o.dry : x.dryRun === true || x.dry === true || (o.act && o.act.dry) ? true : o.act && (o.act.post || o.act.confirm) && x.dryRun === false ? false : null;
+  const parts = (p ? p.text : human(full)).split(' · '), list = resultRows(o.job, x), ent = dry && !list.some(z => z[4] != null) ? entriesIn(r.log) : [];
+  const li = (ic, cls, b, small, amt) => `<div class="li">${tile(ic, cls)}<span class="tx wrap"><b dir="auto">${esc(b)}</b><small dir="auto">${esc(small)}</small></span>${amt != null ? `<span class="amt">${fmt(amt)}</span>` : ''}</div>`;
+  const cut = (a, f) => a.slice(0, 30).map(f).join('') + (a.length > 30 ? `<div class="li badge">${t('moreN', a.length - 30)}</div>` : '');
+  const fix = p && p.key ? [`goSettings('${o.job}','${p.key}')`, t('fixS')] : p && p.open && p.open !== o.job ? [`showTab('home');openJob('${p.open}')`, t('openS')] : null;
+  // زر الفحص نتيجته هي التفاصيل نفسها، فتظهر مفتوحة
+  const info = o.act && (o.act.extra || !(o.act.post || o.act.confirm || o.act.dry)), log = cleanLog(r.log).replace(/^RESULT: [\s\S]*?(\n\n|$)/, m => info ? '' : m);
+  $('toast').classList.add('hidden');
+  openModal(title, '', '', `<div class="res"><div class="tick ${isBad ? r.status === 'warn' ? 'warn' : 'error' : ''}">${isBad ? '!' : svg('check')}</div><b class="big" dir="auto">${esc(parts[0])}</b>${parts.length > 1 ? `<div dir="auto">${parts.slice(1).map(esc).join('<br>')}</div>` : ''}
+    <div class="row">${dry == null ? '' : dry ? `<span class="drytag">${t('resDry')}</span>` : `<span class="livetag">${t('resLive')}</span>`}${o.meta ? `<span class="badge">${esc(o.meta)}</span>` : ''}</div></div>` +
+    (fix ? `<button class="pri bigbtn" onclick="closeModal();${fix[0]}">${fix[1]}</button>` : '') +
+    (list.length && !(ent.length && list.every(z => z[1] !== 'error')) ? `<div><h3 class="sub-h">${t('resItems')}</h3><div class="list" id="resItems">${cut(list, z => li(z[0], z[1], z[3] || z[2], z[3] ? z[2] : '', z[4]))}</div></div>` : '') +
+    (ent.length ? `<div><h3 class="sub-h">${t('resEntries')}</h3><div class="list" id="resEntries">${cut(ent, e => li('check', '', e.d ? dayName(e.d) : e.no, e.no, e.sum))}</div></div>` : '') +
+    `<details class="more" id="resTech" ${info ? 'open' : ''}><summary>${t('tech')}</summary><pre>${esc(log || t('noLog'))}</pre></details><button onclick="closeModal()">${t('close')}</button>`);
 }
 function openModal(title, metaHtml, log, bodyHtml){
   $('mTitle').textContent=title; $('mMeta').innerHTML=metaHtml;
@@ -1373,8 +1496,10 @@ async function loadSettings(){
 }
 let PENDING_SEC = null;
 function jumpSettings(id, key){
+  if (id === 'dry' && key !== 'GO_LIVE_DATE'){ const el = $('dry-' + key) || $('sec-dry'); el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); return; }
   if ($('setQ').value){ $('setQ').value = ''; filterSettings(); }
-  const inp = key && (document.querySelector(`#sec-${id} [data-k="${key}"]`) || $('p-' + key)), el = (inp && inp.closest('.sect')) || $('sec-' + id); if (!el) return;
+  const inp = key && (document.querySelector(`#sec-${id} [data-k="${key}"]`) || $('p-' + key)), el = inp ? inp.closest('.sect') || inp.closest('.prop') : $('sec-' + id); if (!el) return;
+  const adv = inp && inp.closest('details.adv'); if (adv) adv.open = true;
   if (el.tagName === 'DETAILS') el.open = true;
   if (inp){ inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus({preventScroll:true}); } else el.scrollIntoView({behavior:'smooth', block:'start'});
   el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
@@ -1547,28 +1672,28 @@ function propRow(p, canDelete){
   return `<div class="prop"><div class="kcell">${LABEL[p.key] ? `<div class="lab">${esc(keyLabel(p.key))}${flag}</div>` : ''}<div class="key">${esc(p.key)}</div>${hint?`<div class="hint">${esc(hint)}</div>`:''}</div>${propInput(p)}<div>${canDelete?`<button class="sm danger" onclick="delProp('${esc(p.key)}')">${t('del')}</button>`:(p.set?'':`<span class="badge">${t('empty')}</span>`)}</div></div>`;
 }
 // وضع التجربة: السيرفر بيقول شغال ولا لأ (p.dry). بيتحفظ فوراً ومش بيلمس باقي التعديلات اللي لسه متحفظتش
-const dryProps = () => SETTINGS.sections.flatMap(s => s.items.filter(p => p.type === 'bool').map(p => ({ s, p })));
+const dryProps = () => planned(SETTINGS.sections.filter(s => s.id !== 'shared')).flatMap(([g, l]) => l).flatMap(s => s.items.filter(p => p.type === 'bool').map(p => ({ s, p })));
 function dryHtml(){
   return dryProps().map(({ s, p }) =>
-    `<div class="dryrow${(s.extra||[]).length ? ' two' : ''}"><label><input type="checkbox" class="switch" ${p.dry?'checked':''} onchange="toggleDry('${esc(p.key)}')"><span><b>${esc(jn(s))}</b><small class="${p.dry?'on':''}">${p.dry?t('dryOnS'):t('live')}</small></span></label><button class="sm" onclick="runTest('${esc(s.id)}')" aria-label="${esc(t('dryTry') + ' ' + jn(s))}">${t('dryTry')}</button>${(s.extra||[]).map(a => `<button class="sm extra" onclick="runTest('${esc(s.id)}','${esc(a.fn)}')">${esc(pick(a,'label'))}</button>`).join('')}</div>`).join('');
+    `<div class="dryrow${(s.extra||[]).length ? ' two' : ''}" id="dry-${esc(s.id)}"><label><input type="checkbox" class="switch" ${p.dry?'checked':''} onchange="toggleDry('${esc(p.key)}')"><span><b>${esc(jn(s))}</b><small>${modeTag(p.dry)} ${t(p.dry ? 'modeDry' : 'modeLive')}</small></span></label><button class="sm" onclick="runTest('${esc(s.id)}')" aria-label="${esc(t('dryTry') + ' ' + jn(s))}">${t('dryTry')}</button>${(s.extra||[]).map(a => `<button class="sm extra" onclick="runTest('${esc(s.id)}','${esc(a.fn)}')">${esc(pick(a,'label'))}</button>`).join('')}</div>`).join('');
 }
 async function runTest(id, fn){
   if (RUNNING){ toast(t('busy')); return; }
-  const s = SETTINGS.sections.find(x => x.id === id), ex = (s.extra||[]).find(a => a.fn === fn), label = jn(s) + ' ← ' + (ex ? pick(ex,'label') : t('dryTry')), t0 = Date.now(), lock = on => document.querySelectorAll('#dryBody button').forEach(b => b.disabled = on);
+  const s = SETTINGS.sections.find(x => x.id === id), ex = (s.extra||[]).find(a => a.fn === fn), label = jn(s) + ': ' + (ex ? pick(ex,'label') : t('dryTry')), t0 = Date.now(), lock = on => document.querySelectorAll('#dryBody button').forEach(b => b.disabled = on);
   RUNNING = true; lock(true); toast(t('runningToast', label), 0);
   try{
     const r = await call('api_runAction', TOKEN, id, ex ? ex.fn : s.test);
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'));
-    openModal(label, `${pill(r.status)} ${esc(human(r.summary))}`, r.log);
+    showResult(label, r, { job:id, act: ex ? { extra:true } : null, dry:true });
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(Date.now() - t0 > 300000 ? t('tooLong') : errMsg(e), 12000, 'err'); }
   finally{ RUNNING = false; lock(false); }
 }
 async function toggleDry(key){
-  const { p } = dryProps().find(x => x.p.key === key), off = p.dry, redraw = () => { $('dryBody').innerHTML = dryHtml(); };
-  if (off && !await ask(t('dryOffConfirm'), {kind:'qbo', title:t('dlgDry'), ok:t('dlgDryOk')})){ redraw(); return; }
+  const { s, p } = dryProps().find(x => x.p.key === key), off = p.dry, redraw = () => { $('dryBody').innerHTML = dryHtml(); };
+  if (off && !await ask(t('dryOffConfirm', jn(s), ((STATE && startLine(STATE.jobs.find(j => j.id === s.id))) || [])[1]), {kind:'qbo', title:t('dlgDry'), ok:t('dlgDryOk')})){ redraw(); return; }
   const v = off ? 'false' : 'true';
   document.querySelectorAll('#dryBody input').forEach(x => x.disabled = true);
-  try{ await call('api_saveSettings', TOKEN, { [key]: v }); p.value = v; p.set = true; p.dry = !off; toast(off ? t('dryOffDone') : t('dryOnDone'), 3500, 'ok'); }
+  try{ await call('api_saveSettings', TOKEN, { [key]: v }); p.value = v; p.set = true; p.dry = !off; if (STATE){ const j = STATE.jobs.find(j => j.id === s.id); if (j) j.dry = p.dry; renderHome(); } toast(off ? t('dryOffDone') : t('dryOnDone'), 3500, 'ok'); }
   catch(e){ toast(errMsg(e), 6000, 'err'); }
   redraw(); filterSettings();
 }
@@ -1584,9 +1709,12 @@ async function copyHook(){
   toast(ok ? t('copied') : t('copyManual'), 3500, ok ? 'ok' : '');
 }
 // بيانات الاتصال الأول، وبعدها حسابات QuickBooks
+const ADV_KEY = /_URL$|_HEADER|_BODY$|_FIELD$|^ALEX_TAB$|^SHEET_ID$/;   // روابط وتفاصيل تقنية تُضبط مرة واحدة
+const needed = p => p.type !== 'bool' && !p.set && !/فارغ|اختياري/.test((HELP[p.key] || [''])[0]);
 function propGroups(items){
-  const acc = items.filter(p => p.type === 'account'), conn = items.filter(p => p.type !== 'account' && p.type !== 'bool'), rows = a => a.map(p => propRow(p, false)).join('');
-  return acc.length && (conn.length || !ACCOUNTS) ? `${conn.length ? `<h3 class="sub-h">${t('grpConn')}</h3>${rows(conn)}` : ''}<div class="kv" style="align-items:center"><h3 class="sub-h">${t('grpAcc')}</h3>${ACCOUNTS ? '' : `<button class="sm" onclick="loadAccounts()">${t('loadAccounts')}</button>`}</div>${rows(acc)}` : rows(items.filter(p => p.type !== 'bool'));
+  const acc = items.filter(p => p.type === 'account'), rest = items.filter(p => p.type !== 'account' && p.type !== 'bool'), adv = rest.filter(p => ADV_KEY.test(p.key)), conn = rest.filter(p => !adv.includes(p)), rows = a => a.map(p => propRow(p, false)).join('');
+  const more = adv.length ? `<details class="more adv" ${adv.some(p => needed(p) || badProp(p)) ? 'open' : ''}><summary>${t('advSet', adv.length)}</summary>${rows(adv)}</details>` : '';
+  return (acc.length && (conn.length || !ACCOUNTS) ? `${conn.length ? `<h3 class="sub-h">${t('grpConn')}</h3>${rows(conn)}` : ''}<div class="kv" style="align-items:center"><h3 class="sub-h">${t('grpAcc')}</h3>${ACCOUNTS ? '' : `<button class="sm" onclick="loadAccounts()">${t('loadAccounts')}</button>`}</div>${rows(acc)}` : rows(conn.concat(acc))) + more;
 }
 // الإعداد ده تبع أنهي اتصال (نفس أرقام api_healthCheck)
 function connOf(k){
@@ -1606,7 +1734,7 @@ async function testSaved(keys){
 const badProp = p => (STATE ? STATE.jobs : []).some(j => j.last && ['error','warn','stopped'].includes(j.last.status) && problem(j.id, j.last).key === p.key);
 // حالة القسم في سطر. الاختياري هو ما يقول شرحه إنه يمكن تركه فارغًا
 function sectStatus(items){
-  const bad = items.find(badProp), miss = items.filter(p => p.type !== 'bool' && !p.set && !/فارغ|اختياري/.test((HELP[p.key] || [''])[0])).length;
+  const bad = items.find(badProp), miss = items.filter(needed).length;
   return bad ? ['error', t('setBad', keyLabel(bad.key))] : miss ? ['warn', t('setMiss', miss)] : ['ok', t('setOk')];
 }
 function renderSettings(keep){
@@ -1614,11 +1742,14 @@ function renderSettings(keep){
   const open = new Set([...document.querySelectorAll('#settingsBody .sect[open]')].map(d => d.id));
   const sect = (id, title, body, [cls, line]) => `<details class="sect" id="sec-${esc(id)}" ${open.has('sec-' + id)?'open':''}><summary>${tile(ICON[id] ? id : 'shared', cls)}<span class="tx"><b>${esc(title)}</b>${line ? `<small class="${cls}">${esc(line)}</small>` : ''}</span></summary><div class="in">${body}</div></details>`;
   const seen = {}; SETTINGS.sections.forEach(s => s.items.forEach(p => { p.dup = !!seen[p.key]; seen[p.key] = 1; }));   // حساب الدفع ظاهر في جوجل وميتا
-  let h = `<h2 class="sub-h">${t('setConnT')}</h2><div class="list" id="sectList">` + SETTINGS.sections.map(s => sect(s.id, jn(s), propGroups(s.items) + (s.webhook != null ? hookRow(s.webhook) : ''), sectStatus(s.items))).join('');
-  h += sect('others', t('othersProps'), (SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`) +
-    `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div>`, ['', '']) + `</div>`;
-  h += `<div id="sec-dry" style="display:grid;gap:12px"><h2 class="sub-h">${t('dryTitle')}</h2><div class="list" id="dryBody">${dryHtml()}</div><details class="more"><summary>${t('dryHow')}</summary><div class="desc">${t('dryDesc')}</div></details></div>`;
-  h += `<div class="badge" id="setState">${t('stateNote', SETTINGS.stateCount)}</div>`;
+  // ما يحدد هل يُكتب في QuickBooks أولًا، ثم الربط، ثم البرامج بترتيب الرئيسية نفسه
+  const shared = SETTINGS.sections.find(s => s.id === 'shared'), go = shared.items.filter(p => p.key === 'GO_LIVE_DATE'), keys = shared.items.filter(p => p.key !== 'GO_LIVE_DATE');
+  const grp = (title, body) => `<div class="sgrp"><h2 class="sub-h">${title}</h2><div class="list">${body}</div></div>`;
+  let h = `<div id="sec-dry" style="display:grid;gap:12px"><h2 class="sub-h">${t('setStartT')}</h2><div class="card" id="goLive">${go.map(p => propRow(p, false)).join('')}</div><div class="list" id="dryBody">${dryHtml()}</div><details class="more"><summary>${t('dryHow')}</summary><div class="desc">${t('dryDesc')}</div></details></div>`;
+  h += `<div id="sectList">` + grp(t('setConnT'), sect('shared', t('setShared'), propGroups(keys), sectStatus(keys))) +
+    planned(SETTINGS.sections.filter(s => s !== shared)).map(([g, l]) => grp(t('g_' + g), l.map(s => sect(s.id, jn(s), propGroups(s.items) + (s.webhook != null ? hookRow(s.webhook) : ''), sectStatus(s.items))).join(''))).join('') +
+    grp(t('advT'), sect('others', t('othersProps'), (SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`) +
+    `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div><div class="badge">${t('stateNote', SETTINGS.stateCount)}</div>`, ['', ''])) + `</div>`;
   $('settingsBody').innerHTML = h;
   Object.keys(kept).forEach(k => document.querySelectorAll(`#settingsBody [data-k="${k}"]`).forEach(el => { el.value = kept[k]; }));
   updatePending(); PRE_Q = null; filterSettings();
@@ -1634,21 +1765,23 @@ function filterSettings(){
   sects.forEach(d => {
     const title = norm(d.querySelector('summary b').textContent).includes(q); let hit = 0;
     d.querySelectorAll('.prop').forEach(r => { const k = r.querySelector('.kcell'); if (show(r, title || !!(k && norm(k.textContent).includes(q)))) hit++; });
-    d.querySelectorAll('.in>.sub-h,.in>.kv').forEach(x => show(x, title));
+    d.querySelectorAll('.in>.sub-h,.in>.kv,.in>.badge').forEach(x => show(x, title));
     if (show(d, title || hit > 0)) n++;
+    if (q) d.querySelectorAll('details.adv').forEach(x => { x.open = true; });
     if (q) d.open = !title && hit > 0; else if (PRE_Q) d.open = PRE_Q.has(d.id);
   });
   if (!q) PRE_Q = null;
-  show($('sectList'), n > 0); show($('sectList').previousElementSibling, n > 0);
+  document.querySelectorAll('#sectList .sgrp').forEach(g => show(g, !!g.querySelector('.sect:not(.sh)')));
+  const go = show($('goLive'), norm($('goLive').textContent).includes(q)) ? 1 : 0;
   const dry = [...document.querySelectorAll('.dryrow')].filter(r => show(r, norm(r.querySelector('b').textContent).includes(q))).length;
-  show($('sec-dry'), dry > 0); show($('setTools'), !q); show($('setState'), !q); $('setNone').classList.toggle('hidden', n + dry > 0);
+  show($('dryBody'), dry > 0); show($('sec-dry'), dry + go > 0); show($('setTools'), !q); $('setNone').classList.toggle('hidden', n + dry + go > 0);
 }
 async function saveSettings(){
   const ch = pendingChanges();
   const keys = Object.keys(ch);
   if (!keys.length){ toast(t('noChanges')); return; }
   if (!await ask(t('saveConfirm', keys.length, keys.map(keyLabel).join('\n')), {title:t('dlgSave'), ok:t('dlgSaveOk')})) return;
-  try{ const r = await call('api_saveSettings', TOKEN, ch); toast(t('savedN', r.saved), 3500, 'ok'); await loadSettings(); testSaved(keys); }
+  try{ const r = await call('api_saveSettings', TOKEN, ch); if (STATE && 'GO_LIVE_DATE' in ch){ STATE.goLive = ch.GO_LIVE_DATE; renderHome(); } toast(t('savedN', r.saved), 3500, 'ok'); await loadSettings(); testSaved(keys); }
   catch(e){ toast(errMsg(e), 6000, 'err'); }
 }
 async function addProp(){
@@ -1732,7 +1865,7 @@ function renderPayroll(){
   const monthly = items.filter(it => it.recurrence === 'monthly' && it.amount > 0), done = monthly.filter(it => paid[it.id]).length;
   const left = monthly.filter(it => !paid[it.id]).reduce((n, it) => n + Number(it.amount || 0) - payDed(it), 0);
   const due = dueItems();
-  $('paySum').innerHTML = items.length ? `<div class="paysum"><div class="kv"><span class="badge">${t('payLeft')}${P.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</span><span class="badge">${t('payDone', done, monthly.length)}</span></div>
+  $('paySum').innerHTML = items.length ? `<div class="paysum"><div class="kv"><span class="badge">${t('payLeft')} ${modeTag(P.dry)}</span><span class="badge">${t('payDone', done, monthly.length)}</span></div>
     <div class="big">${fmt(left)}</div><div class="pbar"><i style="width:${monthly.length ? Math.round(done / monthly.length * 100) : 0}%"></i></div></div>` + (due.length > 1 ? `<button class="pri duebtn" onclick="dueSheet()">${t('dueBtn', due.length)}</button>` : '') : '';
   let h = items.length ? '' : `<div class="card">${t('payEmpty')}</div>`;
   [['salary','salaries'],['rent','rents']].forEach(([type, title]) => {
@@ -1926,7 +2059,7 @@ async function payPreview(){
   try{
     const r = await call('api_runAction', TOKEN, 'payroll', 'payrollPreview');
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'));
-    openModal(t('payPreview'), `${pill(r.status)} ${esc(r.summary)}`, r.log);
+    showResult(t('payPreview'), r, { job:'payroll', dry:true, act:{ extra:true } });
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ RUNNING = false; }
 }
@@ -1958,7 +2091,7 @@ async function payNow(id, period, dry){
   try{ const r = await callSeen(dry, 'api_payrollPay', TOKEN, id, period); PAYROLL = r.state; renderPayroll();
        const o = paidResult(r);
        if (o){ $('toast').classList.add('hidden'); payReceipt(it, period, o); }
-       else { toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs')); openModal(it.name, `${pill(r.status)} ${esc(human(r.summary))}`, r.log); } }
+       else { toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs')); showResult(it.name, r, { job:'payroll', dry }); } }
   catch(e){ if (errMsg(e) !== 'AUTH'){ closeModal(); toast(errMsg(e), 8000, 'err'); loadPayroll(); } }   // الدفع ممكن يكون اتسجل والرد ضاع: نعرض الحالة من السيرفر
   finally{ RUNNING = PAYING = false; }
 }
@@ -1972,7 +2105,7 @@ async function loadAlex(){
 function renderAlex(){
   const A = ALEX, b = A.batch, H = A.hist, ready = b && !b.postedId && !b.problems.length && !A.missing.length;
   const st1 = !b ? `<span class="pill warn">${t('alexNoBatch')}</span>` : b.postedId ? `<span class="pill ok">${esc(t('entryN', b.postedId))}</span>` : ready ? `<span class="pill ok">${t('alexReady')}</span>` : `<span class="pill error">${t('alexStop')}</span>`;
-  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t(b && b.postedId ? 'alexInDone' : 'alexIn')}${A.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small>${st1}</div><div class="paysum"><div class="big">${b ? fmt(b.net) : '—'}</div></div>
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t(b && b.postedId ? 'alexInDone' : 'alexIn')} ${modeTag(A.dry)}</small>${st1}</div><div class="paysum"><div class="big">${b ? fmt(b.net) : '—'}</div></div>
     ${b ? `<div class="kv" style="flex-wrap:wrap"><small>${esc(t('alexC', fmt(b.total)))}</small><small>${t('alexS', `<bdi dir="ltr">−${fmt(b.shipping)}</bdi>`)}</small><small>${t('ordersN', b.orders.length)}</small></div>` : ''}</div>`;
   if (A.missing.length) h += `<div class="warnbox">${esc(t('alexMissing', A.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('alex','${esc(A.missing[0])}')">${t('openPaySettings')}</button></div>`;
   if (A.batchError) h += `<div class="card"><div class="err">${esc(A.batchError)}</div></div>`;
@@ -1996,7 +2129,7 @@ async function alexRun(fn, title, dry){
   try{
     const r = await callSeen(dry, 'api_runAction', TOKEN, 'alex', fn);
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'), 3500, r.status === 'error' ? 'err' : 'ok');
-    openModal(t('alexTitle') + ' — ' + title, `${pill(r.status)} ${esc(human(r.summary))}`, r.error ? (r.error + '\n\n' + (r.log||'')) : r.log);
+    showResult(t('alexTitle') + ': ' + title, r, { job:'alex', dry: fn === 'alexPreview' || dry });
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ RUNNING = false; loadAlex(); }
 }
@@ -2023,7 +2156,7 @@ const diffText = x => !x ? t('noDiff') : x < 0 ? t('short', fmt(-x)) : t('over',
 const whenDay = x => `${dayName(x)} ${clock(x)}`;
 function renderCash(){
   const C = CASHBOX, last = C.counts[0], early = !C.dry && C.goLive && C.today < C.goLive;
-  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('cashBal')}${C.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small><button class="ghost sm" onclick="loadCash()">${t('refresh')}</button></div><div class="paysum"><div class="big"><bdi dir="ltr">${C.balance == null ? '—' : fmt(C.balance)}</bdi></div></div>
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('cashBal')} ${modeTag(C.dry)}</small><button class="ghost sm" onclick="loadCash()">${t('refresh')}</button></div><div class="paysum"><div class="big"><bdi dir="ltr">${C.balance == null ? '—' : fmt(C.balance)}</bdi></div></div>
     <small>${esc(last ? t('cashLast', whenDay(last.t), diffText(last.x)) : t('cashNever'))}</small></div>`;
   if (C.missing.length) h += `<div class="warnbox">${esc(t('fxMissing', C.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('payroll','${esc(C.missing[0])}')">${t('openPaySettings')}</button></div>`;
   if (C.balanceError) h += `<div class="card"><div class="err" role="alert">${esc(C.balanceError)}</div></div>`;
@@ -2078,7 +2211,7 @@ function noonHeldHtml(list, live){
 }
 function renderNoon(){
   const B = NOONBOX, N = NOONV, v = N && N.v, kv = (k, x) => `<div class="kv"><span>${esc(k)}</span><b>${x}</b></div>`, card = x => `<div class="card" style="gap:8px;padding:14px">${x}</div>`;
-  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('noonBal')}${B.dry ? ` <span class="drytag">${t('dry')}</span>` : ''}</small><button class="ghost sm" onclick="loadNoon()">${t('refresh')}</button></div><div class="paysum"><div class="big">${ltr(B.balance == null ? '—' : fmt(B.balance))}</div></div></div>`;
+  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t('noonBal')} ${modeTag(B.dry)}</small><button class="ghost sm" onclick="loadNoon()">${t('refresh')}</button></div><div class="paysum"><div class="big">${ltr(B.balance == null ? '—' : fmt(B.balance))}</div></div></div>`;
   if (B.missing.length) h += `<div class="warnbox">${esc(t('fxMissing', B.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('${B.missing[0] === 'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID' ? 'shared' : 'noon'}','${esc(B.missing[0])}')">${t('openPaySettings')}</button></div>`;
   if (B.balanceError) h += `<div class="card"><div class="err" role="alert">${esc(B.balanceError)}</div></div>`;
   h += `<div class="card"><div class="desc">${t('noonHow')}</div><div class="row"><button class="${v ? '' : 'pri'} bigbtn" ${B.missing.length ? 'disabled' : ''} onclick="$('noonFile').click()">${t('noonPick')}</button><input id="noonFile" type="file" accept=".csv,text/csv" class="hidden" aria-label="${esc(t('noonPick'))}" onchange="noonPick(this)">${B.held.length ? `<button ${B.missing.length ? 'disabled' : ''} onclick="noonPreview('', '')">${t('noonRe')}</button>` : ''}</div></div>`;
@@ -2123,7 +2256,7 @@ async function noonPost(){
     const r = await callSeen(dry, 'api_noonPost', TOKEN, N.text, N.v.key);
     NOONBOX = r.box; if (!dry) NOONV = null;
     renderNoon(); toast(st(r.status), 3500, r.status === 'error' ? 'err' : 'ok');
-    openModal(t('tabNoon'), `${pill(r.status)} ${esc(human(r.summary))}`, r.log);
+    showResult(t('tabNoon'), r, { job:'noon', dry });
   }catch(e){ if (errMsg(e) !== 'AUTH'){ NOONV = null; toast(errMsg(e), 12000, 'err'); loadNoon(); } }
   finally{ RUNNING = false; }
 }
@@ -2226,7 +2359,7 @@ async function newAdvance(id){
   if (!(amount > 0)) return;
   RUNNING = true; toast(t('runningToast', t('newAdv') + ' ' + it.name), 0);
   try{ const r = await callSeen(dry, 'api_payrollAdvance', TOKEN, id, amount, advReq(id, amount)); if (r.recorded) advReqDone(id, amount); PAYROLL = r.state; renderPayroll();
-       toast(st(r.status)); openModal(t('newAdv') + ' — ' + it.name, `${pill(r.status)} ${esc(r.summary)}`, r.log); }
+       toast(st(r.status)); showResult(t('newAdv') + ': ' + it.name, r, { job:'payroll', dry }); }
   catch(e){ if (errMsg(e) !== 'AUTH'){ toast(errMsg(e), 8000, 'err'); loadPayroll(); } }
   finally{ RUNNING = false; }
 }
