@@ -9,7 +9,7 @@
  *   variant SKU                   → Sku
  *   variant price                 → UnitPrice
  *   inventory item unit cost      → PurchaseCost
- *   (quantity is NOT synced; new QBO items are created with quantity 0)
+ *   (quantity is NOT synced here, see Stock.gs; new QBO items are created with quantity 0)
  *
  * HOW IT RUNS
  *   Once a day (cron_pqDaily) or from the dashboard button: pqSyncAll() compares every variant.

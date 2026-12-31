@@ -37,6 +37,7 @@ const GROUPS = [
 
 // ---------- كل السكريبتات ----------
 // actions: الدوال المسموح تشغيلها من الواجهة
+//   preview: دالة التجربة التي تعمل أولًا وتظهر أرقامها في نافذة التأكيد
 //   post: بيرحّل لـ QBO فعلاً، فالواجهة بتطلب تأكيد (إلا لو السكريبت في وضع التجربة)
 //   confirm: بيطلب تأكيد دايماً
 //   dry: زرار التجربة، بيظهر في الإعدادات ← وضع التجربة بس. مش بيغيّر "آخر تشغيل" في الرئيسية
@@ -119,8 +120,8 @@ const JOBS = [
   },
   {
     id: 'products', group: 'B', name: 'مزامنة المنتجات شوبيفاي ← QBO', name_en: 'Product sync Shopify → QBO',
-    desc: 'الاسم والـ SKU والسعر والتكلفة. الكمية لا تُزامَن. تعمل مرة في اليوم، أو يدويًا من الزر. إذا كانت المنتجات كثيرة وتوقفت المزامنة قبل أن تكتمل، فاضغط الزر مرة أخرى لتتابع.',
-    desc_en: 'Name, SKU, price and cost (not quantity). Runs once a day or from the button. If it stops before finishing, press it again to continue.',
+    desc: 'الاسم والـ SKU والسعر والتكلفة. الكمية لها زر مستقل: مزامنة المخزون. تعمل مرة في اليوم، أو يدويًا من الزر. إذا كانت المنتجات كثيرة وتوقفت المزامنة قبل أن تكتمل، فاضغط الزر مرة أخرى لتتابع.',
+    desc_en: 'Name, SKU, price and cost. Quantity has its own button: Stock sync. Runs once a day or from the button. If it stops before finishing, press it again to continue.',
     dryKey: 'PRODUCTS_DRY_RUN',
     actions: [
       { fn: 'pqSyncAll', label: 'زامن المنتجات الآن (شوبيفاي ← QBO)', label_en: 'Sync products now (Shopify → QBO)', confirm: true },
@@ -132,6 +133,18 @@ const JOBS = [
     ],
     props: ['QBO_INCOME_ACCOUNT_ID', 'QBO_EXPENSE_ACCOUNT_ID', 'QBO_ASSET_ACCOUNT_ID',
       'QBO_INV_START_DATE', 'SHEET_ID', 'PRODUCTS_DRY_RUN']
+  },
+  {
+    id: 'stock', group: 'B', name: 'مزامنة المخزون شوبيفاي ← QBO', name_en: 'Stock sync Shopify → QBO',
+    desc: 'الكمية الفعلية (on hand) مجموعة من كل مواقع شوبيفاي. يدويًا فقط، وفي اتجاه واحد: لا يتغير شيء في شوبيفاي. يعرض الزر الفروق أولًا ثم يسألك قبل الترحيل. اضغطه بعد تشغيل أوامر الشراء واعتماد مبيعات شوبيفاي في QuickBooks. التفاصيل في ورقة "Stock Sync".',
+    desc_en: 'On-hand quantity, added up across all Shopify locations. By hand only and one way: nothing changes in Shopify. The button shows the differences first and asks before posting. Press it after purchase orders have run and Shopify sales are approved in QuickBooks. Details are in the "Stock Sync" sheet tab.',
+    dryKey: 'STOCK_DRY_RUN',
+    actions: [
+      { fn: 'stockSync', label: 'زامن المخزون الآن (شوبيفاي ← QBO)', label_en: 'Sync stock now (Shopify → QBO)', post: true, preview: 'stockDry' },
+      { fn: 'stockDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true }
+    ],
+    triggers: [],
+    props: ['QBO_STOCK_OPENING_ACCOUNT_ID', 'QBO_STOCK_ADJUST_ACCOUNT_ID', 'STOCK_DRY_RUN']
   },
   {
     id: 'alex', group: 'B', name: 'مندوب إسكندرية ← قيد QBO', name_en: 'Alexandria rider → QBO journal',
@@ -1010,7 +1023,8 @@ const ACC_TYPES = {
   QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: ['Other Current Asset'], QBO_INVENTORY_ASSET_ACCOUNT_ID: ['Other Current Asset'], QBO_ASSET_ACCOUNT_ID: ['Other Current Asset'],
   QBO_ADVANCES_ACCOUNT_ID: ['Other Current Asset', 'Other Asset'], QBO_INCOME_ACCOUNT_ID: ['Income', 'Other Income'],
   QBO_GADS_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_META_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_BOSTA_FEES_ACCOUNT_ID: ACC_EXP, KASHIER_FEES_ACC_ID: ACC_EXP,
-  QBO_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_RENT_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_SALARY_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_ALEX_SHIPPING_ACCOUNT_ID: ACC_EXP
+  QBO_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_RENT_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_SALARY_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_ALEX_SHIPPING_ACCOUNT_ID: ACC_EXP,
+  QBO_STOCK_OPENING_ACCOUNT_ID: ['Equity'], QBO_STOCK_ADJUST_ACCOUNT_ID: ACC_EXP
 };
 function accountsCheck_(all) {
   const by = {}, out = [];
@@ -1053,7 +1067,7 @@ function api_testConnections(t) {
 // بيانات الحالة (اللي اترحّل قبل كده، الجلسات، السجل) عمرها ما بتتمسح عشان القيود ما تتكررش.
 const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'META_CHARGES_PROCESSED',
   'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'META_TX_PROCESSED', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST',
-  'CASH_COUNTS'];
+  'CASH_COUNTS', 'STOCK_OPENING'];
 
 function keepProp_(k) {
   if (/^APP_/.test(k)) return true;                                   // كلمة السر والجلسات والسجل والمواعيد

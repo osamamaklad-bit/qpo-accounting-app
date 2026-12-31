@@ -1,0 +1,217 @@
+/**
+ * STOCK TO QBO — مزامنة كميات المخزون فقط، في اتجاه واحد: شوبيفاي ← QuickBooks. يدويًا من الزر.
+ *
+ * الكمية = on_hand مجموعة من كل المواقع في شوبيفاي. لا يكتب شيئًا في شوبيفاي، ولا يغيّر اسمًا أو سعرًا أو تكلفة في QBO.
+ * الترحيل = InventoryAdjustment بالفرق بين شوبيفاي و QtyOnHand، فالضغط مرة أخرى لا يجد فرقًا ولا يكرر شيئًا.
+ *
+ *   أول مزامنة (مخزون أول المدة): الزيادة مقابل QBO_STOCK_OPENING_ACCOUNT_ID بتاريخ GO_LIVE_DATE
+ *   ما بعدها، وكل نقص:             مقابل QBO_STOCK_ADJUST_ACCOUNT_ID بتاريخ اليوم
+ *
+ * STOCK_OPENING (بيانات حالة) = {date, wait}: متى اكتمل مخزون أول المدة، وأرقام منتجات لم تدخله لأنها بلا تكلفة.
+ * هذه المنتجات تدخل بحساب أول المدة عندما تُضاف تكلفتها.
+ */
+const STOCK = { LINES: 40, LEVELS: 10, SHEET: 'Stock Sync', LOG_ROWS: 150 };
+
+function stockDry() { return withDry_(stockSync); }
+
+function stockSync() {
+  const dry = dryRun_('STOCK_DRY_RUN');
+  if (dry) return stockRun_(true);
+  if (!goLive_()) throw new Error('Missing script property: GO_LIVE_DATE');
+  if (beforeGoLive_(todayCairo_())) throw new Error('لم يُرحَّل شيء: مزامنة المخزون تبدأ من تاريخ البدء ' + goLive_() + '.');
+
+  // أوامر الشراء والمنتجات تغيّر الكمية أو التكلفة، فلا يعمل أيٌّ منهما أثناء الترحيل
+  const held = [];
+  try {
+    ['po', 'products'].forEach(function (id) {
+      if (!acquireJob_(id)) throw new Error('لم يُرحَّل شيء: ' + findJob_(id).name + ' تعمل الآن. انتظر حتى تنتهي ثم أعد المحاولة.');
+      held.push(id);
+    });
+    return stockRun_(false);
+  } finally {
+    held.forEach(releaseJob_);
+  }
+}
+
+function stockRun_(dry) {
+  const started = Date.now(), P = PropertiesService.getScriptProperties();
+  const state = JSON.parse(P.getProperty('STOCK_OPENING') || 'null');
+  const transfers = stockTransfers_();
+  const plan = stockPlan_(stockShopify_(), pqLoadQboItems_(), state);
+  const changes = plan.rows.filter(function (r) { return r.diff; });
+  const sum = function (f) { return payR2_(changes.reduce(function (s, r) { return s + f(r); }, 0)); };
+
+  const out = { stock: plan.stocked, up: changes.filter(function (r) { return r.diff > 0; }).length,
+    down: changes.filter(function (r) { return r.diff < 0; }).length, value: sum(function (r) { return r.diff * r.cost; }),
+    skip: plan.skipped, left: 0, dryRun: dry };
+  if (!state) out.opening = true;
+  if (transfers.partial.length) out.partial = transfers.partial.length;
+
+  plan.rows.slice(0, STOCK.LOG_ROWS).forEach(function (r) {
+    out_('', r.name + ' [' + r.sku + ']: ' + (r.diff ? r.qbo + ' ← ' + r.shop + ' (' + (r.diff > 0 ? '+' : '') + r.diff + ')' : '') + (r.note ? ' ' + r.note : ''));
+  });
+  if (plan.rows.length > STOCK.LOG_ROWS) out_('NOTE', 'القائمة أطول من ذلك. الباقي في ورقة "' + STOCK.SHEET + '".');
+  if (transfers.partial.length) out_('NOTE', 'تحويلات استُلم جزء منها ولا Bill لها بعد: ' + transfers.partial.join(', ') + '. كميتها داخلة في شوبيفاي، وسيضيفها الـ Bill مرة أخرى عند اكتمال الاستلام، ثم تصححها المزامنة التالية.');
+  try { stockSheet_(plan.rows); } catch (e) { out_('NOTE', 'لم تُكتب ورقة "' + STOCK.SHEET + '": ' + e); }
+
+  const unbilled = transfers.unbilled.length
+    ? 'بضاعة مستلمة لم يُنشأ لها Bill بعد (' + transfers.unbilled.join(', ') + '). شغّل أوامر الشراء أولًا حتى لا تُحسب مرتين.' : '';
+  const needs = function (open) { return changes.some(function (r) { return r.open === open; }); };
+  if (dry) {
+    if (unbilled) out_('WARN', 'WARN: ' + unbilled);
+    out.why = beforeGoLive_(todayCairo_()) ? 'early' : unbilled ? 'po'
+      : (needs(true) && !P.getProperty('QBO_STOCK_OPENING_ACCOUNT_ID')) || (needs(false) && !P.getProperty('QBO_STOCK_ADJUST_ACCOUNT_ID')) ? 'acc' : undefined;
+    return out;
+  }
+
+  if (unbilled) throw new Error('لم يُرحَّل شيء: ' + unbilled);
+  const docs = [];
+  [true, false].forEach(function (open) {
+    const rows = changes.filter(function (r) { return r.open === open; });
+    if (!rows.length) return;
+    const account = req_(open ? 'QBO_STOCK_OPENING_ACCOUNT_ID' : 'QBO_STOCK_ADJUST_ACCOUNT_ID');
+    for (let i = 0; i < rows.length; i += STOCK.LINES) docs.push({ open: open, account: account, rows: rows.slice(i, i + STOCK.LINES) });
+  });
+
+  const asset = P.getProperty('QBO_ASSET_ACCOUNT_ID'), stamp = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyyMMdd-HHmm');
+  const before = docs.length && asset ? stockAsset_(asset) : 0;
+  let sent = 0, expected = 0, off = false;
+  while (sent < docs.length && !off && Date.now() - started < PQ.MAX_RUN_MS) {
+    const d = docs[sent];
+    try {
+      stockPost_(d, 'STK-' + stamp + '-' + (sent + 1));
+    } catch (e) {
+      throw new Error('توقف الترحيل بعد ' + sent + ' من ' + docs.length + ' مستندات. ما رُحّل محفوظ، والضغط مرة أخرى يكمل الباقي دون تكرار. السبب: ' + ((e && e.message) || e));
+    }
+    sent++;
+    expected += d.rows.reduce(function (s, r) { return s + r.diff * r.cost; }, 0);
+    // أول مستند في أول المدة: هل سجّل QBO القيمة المتوقعة؟ إن لم يفعل نتوقف قبل الباقي
+    if (d.open && sent === 1 && asset) off = stockOff_(stockAsset_(asset) - before, expected);
+  }
+  if (sent && asset) {
+    const real = payR2_(stockAsset_(asset) - before);
+    out_('NOTE', 'تغيّر رصيد حساب المخزون: ' + real + '، والمتوقع من التكلفة: ' + payR2_(expected));
+    if (off) out_('WARN', 'WARN: القيمة المسجلة في QuickBooks لا تطابق المتوقع، فتوقف الترحيل بعد أول مستند. راجعه قبل الضغط مرة أخرى.');
+  }
+  for (let i = sent; i < docs.length; i++) out.left += docs[i].rows.length;
+  if (off) out.off = true;
+  if (!out.left && !off) P.setProperty('STOCK_OPENING', JSON.stringify({ date: state ? state.date : todayCairo_(), wait: plan.wait }));
+  return out;
+}
+
+/* كل متغيرات شوبيفاي مع مجموع on_hand من كل المواقع */
+function stockShopify_() {
+  const all = [];
+  let after = null, more = true;
+  while (more) {
+    const c = pqShopify_(`query StockVariants($after: String) {
+      productVariants(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { sku title product { title }
+          inventoryItem { tracked inventoryLevels(first: ${STOCK.LEVELS}) { pageInfo { hasNextPage } nodes { quantities(names: ["on_hand"]) { quantity } } } } }
+      }
+    }`, { after: after }).data.productVariants;
+    c.nodes.forEach(function (v) {
+      const lv = v.inventoryItem.inventoryLevels;
+      if (lv.pageInfo.hasNextPage) throw new Error('عدد مواقع شوبيفاي أكبر من ' + STOCK.LEVELS + '، فالمجموع سيكون ناقصًا. لم يُرحَّل شيء.');
+      all.push({ sku: pqText_(v.sku), name: pqBuildName_(v), tracked: v.inventoryItem.tracked,
+        qty: lv.nodes.reduce(function (s, l) { return s + l.quantities[0].quantity; }, 0) });
+    });
+    more = c.pageInfo.hasNextPage;
+    after = c.pageInfo.endCursor;
+    if (more) Utilities.sleep(700);
+  }
+  if (!all.length) throw new Error('لم تصل أي منتجات من شوبيفاي. لم يُرحَّل شيء.');
+  return all;
+}
+
+/* الفروق المطلوبة + ما لا يمكن مزامنته وسببه. لا يكتب شيئًا */
+function stockPlan_(variants, qbo, state) {
+  const rows = [], bySku = {}, wait = [], waiting = (state && state.wait) || [];
+  let skipped = 0, stocked = 0;
+  const skip = function (v, note, item) {
+    skipped++;
+    rows.push({ name: v.name, sku: v.sku, shop: v.qty, qbo: item ? Number(item.QtyOnHand) || 0 : '', diff: 0, cost: 0, note: 'لم يُزامَن: ' + note });
+  };
+
+  variants.forEach(function (v) {
+    if (v.qty > 0) stocked++;
+    if (!v.sku || v.sku === '0') { if (v.qty > 0) skip(v, 'بلا رمز SKU'); return; }
+    const k = v.sku.toLowerCase();
+    (bySku[k] = bySku[k] || []).push(v);
+  });
+
+  Object.keys(bySku).forEach(function (k) {
+    const same = bySku[k], full = same.filter(function (v) { return v.qty > 0; }), v = full[0] || same[0], item = qbo.bySku[k];
+    const has = item ? Number(item.QtyOnHand) || 0 : 0;
+    if (full.length > 1) return full.forEach(function (x) { skip(x, 'رمز SKU مكرر في أكثر من منتج له مخزون', item); });
+    if (!v.tracked) { if (v.qty > 0 || has) skip(v, 'شوبيفاي لا يتتبع كميته', item); return; }
+    if (!item) { if (v.qty > 0) skip(v, 'غير موجود في QuickBooks. زامن المنتجات أولًا'); return; }
+    if (item.Active === false || item.Type !== 'Inventory') { if (v.qty > 0 || has) skip(v, item.Active === false ? 'غير مفعّل في QuickBooks' : 'ليس من نوع Inventory في QuickBooks', item); return; }
+
+    const target = Math.max(v.qty, 0), diff = Math.round((target - has) * 1e5) / 1e5, cost = Number(item.PurchaseCost) || 0;
+    const late = waiting.indexOf(String(item.Id)) > -1;
+    if (diff > 0 && !cost) {
+      if (!state || late) wait.push(String(item.Id));
+      return skip(v, 'بلا تكلفة في QuickBooks. أضف التكلفة في شوبيفاي ثم زامن المنتجات', item);
+    }
+    const note = v.qty < 0 ? 'الكمية في شوبيفاي سالبة (' + v.qty + ')، فحُسبت صفرًا' : '';
+    if (diff || note) rows.push({ id: item.Id, name: v.name, sku: v.sku, shop: target, qbo: has, diff: diff, cost: cost, note: note, open: diff > 0 && (!state || late) });
+  });
+
+  Object.keys(qbo.bySku).forEach(function (k) {
+    const i = qbo.bySku[k];
+    if (!bySku[k] && i.Type === 'Inventory' && Number(i.QtyOnHand)) skip({ name: i.Name, sku: i.Sku, qty: '' }, 'له كمية في QuickBooks وغير موجود في شوبيفاي', i);
+  });
+  return { rows: rows, stocked: stocked, skipped: skipped, wait: wait };
+}
+
+/* بضاعة دخلت مخزون شوبيفاي ولم يدخل الـ Bill الخاص بها QBO بعد */
+function stockTransfers_() {
+  const props = PropertiesService.getScriptProperties(), token = getShopifyToken_(props);
+  const billed = JSON.parse(props.getProperty('PROCESSED') || '[]');
+  const suppliers = getSuppliersByTransfer_(props, token);
+  const open = function (t) { return suppliers[t.id] && billed.indexOf(t.id) < 0; }, name = function (t) { return t.name; };
+  const partial = shopifyGql_(props, token, `{ inventoryTransfers(first: 25, reverse: true) {
+    nodes { id name status shipments(first: 10) { nodes { dateReceived } } } } }`).inventoryTransfers.nodes;
+  return {
+    unbilled: getReceivedTransfers_(props, token).concat(getOlderReceivedTransfers_(props, token)).filter(open).map(name),
+    partial: partial.filter(function (t) {
+      return t.status !== 'TRANSFERRED' && open(t) && t.shipments.nodes.some(function (s) { return s.dateReceived; });
+    }).map(name)
+  };
+}
+
+function stockPost_(doc, number) {
+  if (FORCE_DRY) throw new Error('Dry run: posting is blocked');
+  // requestid: لو انقطع الرد وأعاد pqFetch_ الطلب، يعيد QBO المستند نفسه ولا ينشئ ثانيًا
+  pqQbo_('post', '/inventoryadjustment?minorversion=' + PQ.QBO_MINOR_VERSION + '&requestid=' + Utilities.getUuid(), {
+    TxnDate: doc.open ? goLive_() : todayCairo_(),
+    DocNumber: number,
+    PrivateNote: doc.open ? 'مخزون أول المدة من شوبيفاي' : 'فروق المخزون مع شوبيفاي',
+    AdjustAccountRef: { value: doc.account },
+    Line: doc.rows.map(function (r) {
+      return { DetailType: 'ItemAdjustmentLineDetail', ItemAdjustmentLineDetail: { ItemRef: { value: String(r.id) }, QtyDiff: r.diff } };
+    })
+  });
+}
+
+function stockAsset_(id) {
+  const a = qboAll_('Account', "Id = '" + String(id).replace(/[^0-9]/g, '') + "'")[0];
+  if (!a) throw new Error('حساب المخزون رقم ' + id + ' غير موجود في QuickBooks');
+  return Number(a.CurrentBalance) || 0;
+}
+function stockOff_(real, expected) { return Math.abs(real - expected) > Math.max(1, Math.abs(expected) * 0.02); }
+
+function stockSheet_(rows) {
+  const ss = pqSpreadsheet_();
+  if (!ss) return;
+  const sheet = ss.getSheetByName(STOCK.SHEET) || ss.insertSheet(STOCK.SHEET);
+  const data = [['المنتج', 'SKU', 'شوبيفاي', 'QuickBooks', 'الفرق', 'التكلفة', 'القيمة', 'ملاحظة']].concat(rows.map(function (r) {
+    return [r.name, r.sku, r.shop, r.qbo, r.diff, r.cost, payR2_(r.diff * r.cost), r.note];
+  }));
+  sheet.clear();
+  sheet.getRange(1, 2, data.length, 1).setNumberFormat('@');   // SKU نص حتى لا يضيع الصفر الأول
+  sheet.getRange(1, 1, data.length, data[0].length).setValues(data);
+  sheet.setFrozenRows(1);
+}

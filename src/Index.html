@@ -600,6 +600,9 @@ const I18N = {
     payQuickDesc:'سطر لكل بند: "إيجار" أو "راتب"، ثم الاسم، ثم المبلغ. مثال: راتب أحمد علي 3000. تُضاف بالدفع من الصندوق وشهريًا يوم 1، ويمكنك تعديلها لاحقًا.',
     pType:'النوع', pName:'الاسم', pAmount:'المبلغ', pFrom:'الدفع من', pRec:'التكرار', pDay:'يوم', 
     pAdv:'رصيد السلفة', payUnpaidPrev:(p,n) => `شهر ${p}: بنود شهرية غير مسجّلة كمدفوعة: ${n}. اختر هذا الشهر من الأعلى إذا أردت دفعها.`,
+    previewing:'جارٍ حساب الفروق، ولن يُرحَّل شيء قبل موافقتك...',
+    stockConfirm:(x, open) => `${x.split(' · ').join('\n')}\n\n` + (open ? 'هذه أول مزامنة، وتُسجَّل على أنها مخزون أول المدة. لا توافق قبل إقفال ديسمبر.' : 'هل شغّلت أوامر الشراء، واعتمدت مبيعات شوبيفاي في QuickBooks؟') + '\n\nهل ترحّل هذه الكميات إلى QuickBooks؟',
+    stockWhy:{ early:'الترحيل متاح من تاريخ البدء', po:'توجد بضاعة مستلمة دون Bill، فشغّل أوامر الشراء أولًا', acc:'اختر حسابي المخزون من الإعدادات أولًا' },
     skipN:n => `منتجات تحتاج إلى SKU صحيح: ${n}`, rent:'إيجار', salary:'راتب', cash:'صندوق', bank:'بنك', monthly:'شهري', manualRec:'يدوي',
     dedNone:'دون خصم', dedPenalty:'جزاء', dedAdvance:'من السلفة', dedNote:'سبب', paid:'مدفوع', dueOn:d => `مستحق يوم ${d}`, manualOnly:'يدوي',
     payNow:'ادفع', newAdv:'سلفة', stmt:'كشف', stmtTitle:n => `كشف سلف ${n}`, stmtBal:'المتبقي عليه', stmtOpen:'رصيد افتتاحي', stmtNone:'لا توجد حركات مسجّلة بعد. ستظهر هنا أي سلفة أو خصم أو تعديل في الرصيد.', stmtDate:'التاريخ', stmtKind:'الحركة', stmtAmt:'المبلغ', stmtAfter:'الرصيد بعدها', stmtAdv:'سلفة جديدة', stmtDed:'خصم من الراتب', stmtEdit:'تعديل يدوي', stmtGiven:'إجمالي السلف', stmtPaid:'إجمالي المخصوم', stmtMax:n => `الحد الأقصى للحركات المعروضة: ${n}.`, total:'الإجمالي', net:'الصافي', 
@@ -692,6 +695,9 @@ const I18N = {
     payQuickDesc:'One line each: "rent" or "salary" (or إيجار / راتب), then the name, then the amount. Example: salary Ahmed Ali 3000. They’re added as cash, monthly on day 1; edit them after.',
     pType:'Type', pName:'Name', pAmount:'Amount', pFrom:'Paid from', pRec:'Repeat', pDay:'Day', 
     pAdv:'Advance balance', payUnpaidPrev:(p,n) => `${p}: ${n} monthly line${n===1?' isn’t':'s aren’t'} recorded as paid. Pick that month above to pay ${n===1?'it':'them'}.`,
+    previewing:'Working out the differences. Nothing is posted until you agree...',
+    stockConfirm:(x, open) => `${x.split(' · ').join('\n')}\n\n` + (open ? 'This is the first sync and is recorded as opening stock. Do not agree before the December closing.' : 'Have purchase orders run, and are Shopify sales approved in QuickBooks?') + '\n\nPost these quantities to QuickBooks?',
+    stockWhy:{ early:'posting opens on the go-live date', po:'received goods have no bill yet, so run purchase orders first', acc:'choose the two stock accounts in Settings first' },
     skipN:n => `${n} need a valid SKU`, rent:'Rent', salary:'Salary', cash:'Cash box', bank:'Bank', monthly:'Monthly', manualRec:'Manual',
     dedNone:'None', dedPenalty:'Penalty', dedAdvance:'From advance', dedNote:'Reason', paid:'Paid', dueOn:d => `Due on day ${d}`, manualOnly:'Manual',
     payNow:'Pay', newAdv:'Advance', stmt:'Statement', stmtTitle:n => `Advances statement — ${n}`, stmtBal:'Outstanding', stmtOpen:'Opening balance', stmtNone:'No movements recorded yet. Advances, deductions and balance edits will show here.', stmtDate:'Date', stmtKind:'Movement', stmtAmt:'Amount', stmtAfter:'Balance after', stmtAdv:'New advance', stmtDed:'Salary deduction', stmtEdit:'Manual edit', stmtGiven:'Total advanced', stmtPaid:'Total deducted', stmtMax:n => `Shows the last ${n} movements.`, total:'Total', net:'Net', 
@@ -767,10 +773,10 @@ let LANG = lsGet('qboLang') === 'en' ? 'en' : 'ar';
 function t(k, ...a){ const v = I18N[LANG][k]; return typeof v === 'function' ? v(...a) : (v == null ? k : v); }
 // أسماء قصيرة للسكريبتات في الواجهة (الاسم الكامل بيفضل في السيرفر)
 const SHORT = { po:['أوامر الشراء','Purchase orders'], gads:['إعلانات جوجل','Google Ads'], meta:['إعلانات ميتا','Meta Ads'], bosta:['تحويلات بوسطة','Bosta payouts'],
-  kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'],
+  kashier:['تحويلات كاشير','Kashier payouts'], products:['المنتجات','Products'], stock:['المخزون','Stock'], alex:['مندوب إسكندرية','Alexandria rider'], payroll:['الرواتب والإيجارات','Payroll & rent'],
   cash:['الخزنة اليومية','Cash box'], suppliers:['الموردون','Suppliers'], backup:['نسخة احتياطية','Backup'] };
 const ICON = { po:'<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>', gads:'<path d="M3 10v4h4l9 5V5L7 10zM20 9v6"/>', bosta:'<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
-  kashier:'<path d="M2 6h20v13H2zM2 10h20M6 15h4"/>', products:'<path d="M20 11l-9-8H4v7l9 9zM8 7h.01"/>', alex:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', payroll:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
+  kashier:'<path d="M2 6h20v13H2zM2 10h20M6 15h4"/>', products:'<path d="M20 11l-9-8H4v7l9 9zM8 7h.01"/>', stock:'<path d="M3 21h18M5 21v-8h7v8M12 21v-8h7v8M8.5 13V5h7v8"/>', alex:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', payroll:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
   rent:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', shared:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', check:'<path d="M5 13l5 5L20 7"/>',
   cash:'<path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2zM17 14.5h.01"/>', suppliers:'<path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10"/>', backup:'<path d="M4 6c0-4 16-4 16 0s-16 4-16 0zM4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>', };
 ICON.meta = ICON.gads; ICON.others = ICON.shared;
@@ -857,6 +863,7 @@ function human(s){
       ? `${o.created} new · ${o.updated} updated · ${o.noChanges} unchanged · ${o.failed} problems` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · stopped early, press again' : '')
       : `${o.created} جديد · ${o.updated} مُحدَّث · ${o.noChanges} دون تغيير · ${o.failed} به مشكلة` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · توقف قبل أن يكتمل، اضغط مرة أخرى' : ''));
   }
+  if ('stock' in o) return stockText(o);
   if ('metaCharges' in o){   // تجربة قراءة دفعات ميتا
     return (!o.metaCharges ? (en ? `No Meta payments found in the last ${o.days} days` : `لم تظهر دفعات لميتا في آخر ${o.days} يومًا`)
       : en ? `Meta payments in the last ${o.days} days: ${o.metaCharges} · with an amount: ${o.withAmount}` : `دفعات ميتا في آخر ${o.days} يومًا: ${o.metaCharges} · ظهر المبلغ في: ${o.withAmount}`)
@@ -892,6 +899,20 @@ function human(s){
   if (o.ok === true) return en ? 'Done.' : 'تم.';
   return s;
 }
+// نتيجة مزامنة المخزون، وهي نفسها أرقام نافذة التأكيد
+function stockText(o){
+  const en = LANG === 'en', p = [];
+  if (!o.up && !o.down) p.push(en ? 'QuickBooks already matches Shopify' : 'الكميات متطابقة، ولا يوجد ما يُرحَّل');
+  if (o.up) p.push(en ? `${o.up} products go up` : `منتجات تزيد كميتها: ${o.up}`);
+  if (o.down) p.push(en ? `${o.down} go down` : `منتجات تنقص كميتها: ${o.down}`);
+  if (o.up || o.down) p.push(en ? `value about ${fmt(o.value)}` : `القيمة التقريبية: ${fmt(o.value)}`);
+  if (o.skip) p.push(en ? `${o.skip} not synced (see details)` : `منتجات لم تُزامَن (انظر التفاصيل): ${o.skip}`);
+  if (o.partial) p.push(en ? `${o.partial} transfers partly received` : `تحويلات استُلم جزء منها: ${o.partial}`);
+  if (o.left) p.push(en ? `${o.left} left, press again` : `المتبقي: ${o.left}، اضغط مرة أخرى`);
+  if (o.off) p.push(en ? 'stopped: the value in QuickBooks is not as expected' : 'توقف الترحيل: القيمة في QuickBooks لا تطابق المتوقع');
+  if (o.why) p.push(t('stockWhy')[o.why] || o.why);
+  return (o.dryRun ? (en ? 'Dry run: ' : 'تجربة: ') : '') + p.join(' · ');
+}
 /* أشهر الأخطاء بكلام واضح + فين تتصلح. اللي مش معروف بيظهر زي ما هو، والأصل دايماً في "التفاصيل". */
 function problem(id, L){
   const s = String(L.summary || ''), set = (text, key) => ({ text, key }), job = (text, open) => ({ text, open });
@@ -903,7 +924,7 @@ function problem(id, L){
   if (id === 'meta' && /OAuthException|access token|token expired|HTTP 401/i.test(s)) return set(t('fxToken', t('nMeta')), 'META_TOKEN');
   if (id === 'bosta' && /Bosta 40[13]/.test(s)) return set(t('fxToken', t('nBosta')), 'BOSTA_API_KEY');
   if (id === 'kashier' && /Kashier 40[13]/.test(s)) return set(t('fxToken', t('nKashier')), 'KASHIER_API_KEY');
-  if ((id === 'po' || id === 'products') && /invalid_client|app_not_installed|Invalid API key or access token/i.test(s)) return set(t('fxShopify'), 'CLIENT_SECRET');
+  if ((id === 'po' || id === 'products' || id === 'stock') && /invalid_client|app_not_installed|Invalid API key or access token/i.test(s)) return set(t('fxShopify'), 'CLIENT_SECRET');
   if ((m = s.match(/Items without a cost in Shopify: ([^"}]+)/))) return { text: t('fxCost', m[1].trim()) };
   if ((m = s.match(/SKUs not found in QBO: ([^"}\]]+)/))) return job(t('fxSku', m[1].trim()), 'products');
   return { text: human(s) };
@@ -1182,10 +1203,24 @@ async function delTrig(id){
 }
 function setActsDisabled(on){ document.querySelectorAll('#tab-home .acts button').forEach(b => b.disabled = on); }
 
+// زر له معاينة: التجربة تعمل أولًا، وأرقامها تظهر في سؤال التأكيد. ترجع true عند الموافقة
+async function previewAct(j, a, label){
+  RUNNING = true; setActsDisabled(true); toast(t('previewing'), 0);
+  let r, o = null;
+  try{ r = await call('api_runAction', TOKEN, j.id, a.preview); }
+  catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 12000, 'err'); return false; }
+  finally{ RUNNING = false; setActsDisabled(false); }
+  $('toast').classList.add('hidden');
+  try{ o = JSON.parse(r.summary); }catch(e){}
+  // لا يوجد ما يُرحَّل، أو يوجد مانع: نعرض النتيجة ونتوقف
+  if (r.status === 'error' || !o || o.why || !(o.up || o.down)){ openModal(label, `${pill(r.status)} ${esc(human(r.summary))}`, r.log); return false; }
+  return ask(t('stockConfirm', stockText(Object.assign({}, o, {dryRun:false})), o.opening), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')});
+}
 async function runAct(ji, ai){
   if (RUNNING){ toast(t('busy')); return; }
   const j = STATE.jobs[ji], a = j.actions[ai], label = jn(j) + ' ← ' + pick(a,'label');
-  if (a.post && j.dry !== true){ if (!await ask(t('postConfirm', label), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return; }
+  if (a.preview && j.dry !== true){ if (!await previewAct(j, a, label)) return; }
+  else if (a.post && j.dry !== true){ if (!await ask(t('postConfirm', label), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return; }
   else if (a.confirm && !await ask(t('confirm', pick(a,'label')))) return;
 
   RUNNING = true; setActsDisabled(true);
@@ -1358,6 +1393,8 @@ const HELP = {
   QBO_EXPENSE_ACCOUNT_ID:['حساب تكلفة المبيعات للمنتجات الجديدة.','Cost of goods sold account for new products.'],
   QBO_ASSET_ACCOUNT_ID:['حساب المخزون للمنتجات الجديدة.','Inventory asset account for new products.'],
   QBO_INV_START_DATE:['تاريخ بداية المخزون للمنتجات الجديدة (فارغ = 2026-10-01).','Inventory start date for new products (empty = 2026-10-01).'],
+  QBO_STOCK_OPENING_ACCOUNT_ID:['حساب مقابل مخزون أول المدة، لأول مزامنة فقط: Opening Balance Equity.','Used once, against opening stock: Opening Balance Equity.'],
+  QBO_STOCK_ADJUST_ACCOUNT_ID:['حساب فروق المخزون بعد أول مزامنة: Inventory Adjustment.','Stock differences after the first sync: Inventory Adjustment.'],
   QBO_RENT_EXPENSE_ACCOUNT_ID:['حساب مصروف الإيجار.','Rent expense account.'],
   QBO_SALARY_EXPENSE_ACCOUNT_ID:['حساب مصروف الرواتب (يُسجَّل فيه الإجمالي قبل الخصم).','Salaries expense account (gross, before deductions).'],
   QBO_CASH_ACCOUNT_ID:['حساب الصندوق (Cash on hand).','Cash box account (cash on hand).'],
@@ -1418,6 +1455,8 @@ const LABEL = {
   QBO_ASSET_ACCOUNT_ID:['مخزون المنتجات الجديدة','Inventory for new products'],
   QBO_INV_START_DATE:['تاريخ بداية المخزون','Inventory start date'],
   SHEET_ID:['جدول مشكلات المزامنة','Sync issues sheet'],
+  QBO_STOCK_OPENING_ACCOUNT_ID:['مقابل مخزون أول المدة','Opening stock account'],
+  QBO_STOCK_ADJUST_ACCOUNT_ID:['فروق المخزون','Stock differences'],
   QBO_RENT_EXPENSE_ACCOUNT_ID:['مصروف الإيجار','Rent expense'],
   QBO_SALARY_EXPENSE_ACCOUNT_ID:['مصروف الرواتب','Salaries expense'],
   QBO_CASH_ACCOUNT_ID:['الصندوق','Cash box'],

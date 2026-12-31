@@ -28,7 +28,7 @@ function app(opts) {
     UrlFetchApp: { fetch: (u, o) => {
       w.urls.push(u);
       if (/graphql\.json/.test(u)) { const b = JSON.parse(o.payload); return res({ data: w.shopify(b.query, b.variables) }); }
-      if (/query\?/.test(u) && !/DocNumber/.test(u)) { const q = decodeURIComponent(u), e = q.match(/from (\w+)/)[1], id = q.match(/ Id = '(\w+)'/);
+      if (/query\?/.test(u) && !/DocNumber/.test(u)) { const q = decodeURIComponent(u), e = q.match(/from (\w+)/i)[1], id = q.match(/ Id = '(\w+)'/);
         return res({ QueryResponse: { [e]: (w.qbo[e] || []).filter(x => (!id || x.Id === id[1])) } }); }
       if (/query\?/.test(u)) { const m = decodeURIComponent(u).match(/DocNumber = '([^']*)'/); const f = w.journals.filter(j => m && j.DocNumber === m[1]);
         return res({ QueryResponse: f.length ? { JournalEntry: f } : {} }); }
@@ -38,7 +38,7 @@ function app(opts) {
   const RealDate = Date;
   g.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(w.now); } static now() { return w.now.getTime(); } };
   vm.createContext(g);
-  ['Alex', 'Backup', 'Bosta', 'Cash', 'Core', 'GoogleAds', 'Kashier', 'MetaAds', 'PO', 'Payroll', 'Products', 'Suppliers'].forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f + '.gs'), 'utf8'), g, { filename: f + '.gs' }));
+  ['Alex', 'Backup', 'Bosta', 'Cash', 'Core', 'GoogleAds', 'Kashier', 'MetaAds', 'PO', 'Payroll', 'Products', 'Stock', 'Suppliers'].forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f + '.gs'), 'utf8'), g, { filename: f + '.gs' }));
   vm.runInContext('writeLog_ = finishLog_ = function () {};', g);
   w.g = g; w.run = c => vm.runInContext(c, g);
   w.item = () => JSON.parse(w.props.PAYROLL_ITEMS)[0];
@@ -612,4 +612,97 @@ test('the weekly backup turns itself on once and is late only after a week', () 
   a.now = new Date('2027-01-16T10:00:00Z'); assert.equal(a.job(null, 'backup').last, null);
   a.now = new Date('2027-01-18T10:00:00Z'); assert.equal(a.job(null, 'backup').last.status, 'late');
   a.g.api_setTrigger('tok', 'cron_backup', false, 5); a.g.api_state('tok'); assert.deepEqual(a.trg, ['cron_health']);
+});
+
+/* ---------- المخزون ---------- */
+// variants: [sku, [كمية كل موقع], tracked] ؛ items: [Id, Sku, QtyOnHand, PurchaseCost, زيادات]. الترحيل بيغيّر QtyOnHand ورصيد 60 زي QBO
+function stockApp(variants, items, props, o) {
+  o = Object.assign({ received: [], page: 100, value: 1 }, o);
+  const a = app({ now: o.now, props: Object.assign({ STOCK_DRY_RUN: 'false', GO_LIVE_DATE: '2027-01-01', PROCESSED: '[]', QBO_STOCK_OPENING_ACCOUNT_ID: '120', QBO_STOCK_ADJUST_ACCOUNT_ID: '167', QBO_ASSET_ACCOUNT_ID: '60' }, props),
+    shopify: (q, v) => {
+      if (/inventoryTransfers/.test(q)) return { inventoryTransfers: { nodes: o.partial || [] } };
+      const at = Number(v.after || 0), end = at + o.page;
+      return { productVariants: { pageInfo: { hasNextPage: end < variants.length, endCursor: String(end) }, nodes: variants.slice(at, end).map(x => ({ sku: x[0], title: 'Default Title', product: { title: 'P ' + x[0] },
+        inventoryItem: { tracked: x[2] !== false, inventoryLevels: { pageInfo: { hasNextPage: false }, nodes: x[1].map(n => ({ quantities: [{ quantity: n }] })) } } })) } };
+    } });
+  a.variants = variants; a.docs = []; a.reqs = [];
+  a.qbo.Item = items.map(i => Object.assign({ Id: i[0], Name: i[1], Sku: i[1], QtyOnHand: i[2], PurchaseCost: i[3], Type: 'Inventory', Active: true }, i[4]));
+  a.qbo.Account = [{ Id: '60', CurrentBalance: 0 }];
+  a.run(`getShopifyToken_ = pqShopifyToken_ = () => 't'; getSuppliersByTransfer_ = () => ({ T: 'Sup', T2: 'Sup' }); getReceivedTransfers_ = () => ${JSON.stringify(o.received)}; getOlderReceivedTransfers_ = () => [];`);
+  const old = a.g.UrlFetchApp.fetch;
+  a.g.UrlFetchApp.fetch = (u, q) => {
+    if (!/inventoryadjustment/.test(u)) return old(u, q);
+    if (o.failAt === a.docs.length) { o.failAt = -1; return { getResponseCode: () => 400, getContentText: () => 'bad line' }; }
+    const d = JSON.parse(q.payload); a.docs.push(d); a.reqs.push(u.match(/requestid=([\w-]+)/)[1]);
+    if (o.slow) a.now = new Date(a.now.getTime() + o.slow);
+    d.Line.forEach(l => { const x = l.ItemAdjustmentLineDetail, it = a.qbo.Item.find(i => i.Id === x.ItemRef.value); it.QtyOnHand += x.QtyDiff; a.qbo.Account[0].CurrentBalance += x.QtyDiff * it.PurchaseCost * o.value; });
+    return { getResponseCode: () => 200, getContentText: () => '{"InventoryAdjustment":{}}' };
+  };
+  a.lines = i => a.docs[i].Line.map(l => [l.ItemAdjustmentLineDetail.ItemRef.value, l.ItemAdjustmentLineDetail.QtyDiff]);
+  a.sync = () => a.g.api_runAction('tok', 'stock', 'stockSync');
+  return a;
+}
+test('stock: the first sync adds up all locations and posts opening stock, a second press posts nothing', () => {
+  const a = stockApp([['A', [6, 10, 1]], ['b', [2]], ['C', [0]]], [['1', 'A', 0, 5], ['2', 'B', 0, 10], ['3', 'C', 0, 1]], {}, { page: 2 });
+  const r = JSON.parse(a.sync().summary);
+  assert.equal(r.up, 2); assert.equal(r.value, 105); assert.equal(r.opening, true);
+  assert.deepEqual(a.lines(0), [['1', 17], ['2', 2]]);
+  assert.equal(a.docs[0].AdjustAccountRef.value, '120'); assert.equal(a.docs[0].TxnDate, '2027-01-01'); assert.ok(a.docs[0].DocNumber.length <= 21);
+  a.sync(); assert.equal(a.docs.length, 1);
+  a.variants[0][1] = [6, 9, 1]; a.variants[1][1] = [5]; a.sync();
+  assert.deepEqual(a.lines(1), [['1', -1], ['2', 3]]);
+  assert.equal(a.docs[1].AdjustAccountRef.value, '167'); assert.equal(a.docs[1].TxnDate, '2027-01-10');
+});
+test('stock: the test button and dry run post nothing and do not mark the opening', () => {
+  const a = stockApp([['A', [3]]], [['1', 'A', 0, 5]], { STOCK_DRY_RUN: '' });
+  assert.equal(JSON.parse(a.sync().summary).dryRun, true);
+  a.props.STOCK_DRY_RUN = 'false'; a.g.stockDry();
+  assert.equal(a.docs.length, 0); assert.equal(a.props.STOCK_OPENING, undefined);
+});
+test('stock: products that cannot be synced are listed, not guessed', () => {
+  const a = stockApp([['', [4]], ['0', [0]], ['D', [1]], ['d', [2]], ['E', [3]], ['e', [0]], ['N', [-1]], ['U', [5], false], ['M', [6]], ['OFF', [7]], ['Z', [8]]],
+    [['1', 'D', 0, 5], ['2', 'E', 0, 5], ['3', 'N', 0, 5], ['4', 'U', 0, 5], ['5', 'OFF', 0, 5, { Active: false }], ['6', 'Z', 0, 0], ['7', 'GONE', 9, 5]]);
+  const r = a.sync(), o = JSON.parse(r.summary);
+  assert.deepEqual(a.lines(0), [['2', 3]]);
+  assert.equal(o.skip, 8);   // بلا SKU، المكرر مرتين، غير متتبع، غير موجود، غير مفعل، بلا تكلفة، وفي QBO فقط
+  assert.match(r.log, /سالبة/); assert.ok(r.summary.length < 200);
+  a.qbo.Item.find(i => i.Id === '6').PurchaseCost = 2; a.sync();   // أُضيفت التكلفة: يدخل بحساب أول المدة
+  assert.deepEqual(a.lines(1), [['6', 8]]); assert.equal(a.docs[1].AdjustAccountRef.value, '120');
+  assert.deepEqual(JSON.parse(a.props.STOCK_OPENING).wait, []);
+});
+test('stock: nothing posts before go-live, while purchase orders run, or with unbilled goods', () => {
+  const V = [['A', [3]]], I = () => [['1', 'A', 0, 5]];
+  const early = stockApp(V, I(), {}, { now: '2026-12-31T10:00:00Z' });
+  assert.equal(early.sync().status, 'error'); assert.equal(JSON.parse(JSON.stringify(early.g.stockDry())).why, 'early');
+  const none = stockApp(V, I(), { GO_LIVE_DATE: '' }); assert.match(none.sync().error, /GO_LIVE_DATE/);
+  const busy = stockApp(V, I()); busy.cache.APP_RUN_products = '1';
+  assert.equal(busy.sync().status, 'error'); assert.equal(busy.cache.APP_RUN_po, undefined); assert.equal(busy.cache.APP_RUN_products, '1');
+  const open = stockApp(V, I(), {}, { received: [{ id: 'T', name: '#T1' }] });
+  assert.match(open.sync().error, /#T1/); assert.equal(open.g.stockDry().why, 'po');
+  [early, none, busy, open].forEach(a => assert.equal(a.docs.length, 0));
+  open.props.PROCESSED = '["T"]'; assert.equal(open.sync().status, 'ok'); assert.equal(open.docs.length, 1);
+  const part = stockApp(V, I(), {}, { partial: [{ id: 'T2', name: '#T2', status: 'IN_PROGRESS', shipments: { nodes: [{ dateReceived: '2027-01-08T10:00:00Z' }] } }] });
+  assert.equal(part.g.stockDry().partial, 1);
+  const acc = stockApp(V, I(), { QBO_STOCK_OPENING_ACCOUNT_ID: '' }); assert.equal(acc.g.stockDry().why, 'acc'); assert.match(acc.sync().error, /QBO_STOCK_OPENING_ACCOUNT_ID/); assert.equal(acc.docs.length, 0);
+});
+const MANY = Array.from({ length: 90 }, (_, i) => 'S' + i);
+const many = o => stockApp(MANY.map(s => [s, [2]]), MANY.map((s, i) => [String(i + 1), s, 0, 5]), {}, o);
+test('stock: after an error or a time-out the next press finishes the rest without repeating', () => {
+  [{ failAt: 1 }, { slow: 3 * 60 * 1000 }].forEach(o => {
+    const a = many(o), r = a.sync();
+    if (o.slow) { assert.equal(JSON.parse(r.summary).left, 10); } else assert.match(r.error, /1 من 3.*bad line/);
+    assert.equal(a.props.STOCK_OPENING, undefined);
+    a.sync();
+    assert.ok(a.qbo.Item.every(i => i.QtyOnHand === 2)); assert.equal(new Set(a.reqs).size, a.docs.length); assert.ok(a.props.STOCK_OPENING);
+    assert.ok(a.docs.every(d => d.AdjustAccountRef.value === '120'));
+  });
+});
+test('stock: opening stops after one document when QuickBooks records another value', () => {
+  const a = many({ value: 0 }), r = a.sync();
+  assert.equal(r.status, 'warn'); assert.equal(a.docs.length, 1); assert.equal(JSON.parse(r.summary).off, true); assert.equal(a.props.STOCK_OPENING, undefined);
+});
+test('stock: the result reads as a sentence', () => {
+  const run = ui(), h = o => run(`human(${JSON.stringify(JSON.stringify(o))})`);
+  assert.match(h({ stock: 5, up: 3, down: 0, value: 105, skip: 1, left: 0, dryRun: true, why: 'po' }), /^تجربة: منتجات تزيد كميتها: 3.*105.*أوامر الشراء/);
+  assert.match(h({ stock: 5, up: 0, down: 0, value: 0, skip: 0, left: 0, dryRun: false }), /متطابقة/);
 });
