@@ -862,12 +862,14 @@ function human(s){
       : en ? `Meta payments in the last ${o.days} days: ${o.metaCharges} · with an amount: ${o.withAmount}` : `دفعات ميتا في آخر ${o.days} يومًا: ${o.metaCharges} · ظهر المبلغ في: ${o.withAmount}`)
       + (o.partial ? (en ? ' · list incomplete' : ' · القائمة ناقصة') : '') + (en ? '. Read only, nothing posted.' : '. قراءة فقط، ولم يُرحَّل شيء.');
   }
+  const pays = 'payN' in o || 'payError' in o ? (o.payN ? (en ? ` · Payments: ${o.payN}, total ${n(o.paySum)}` : ` · الدفعات: ${o.payN} بإجمالي ${n(o.paySum)}`) : '') + (o.payError ? (en ? ' · payments not posted (see log)' : ' · لم تُرحَّل الدفعات (انظر السجل)') : '') : '';
+  if (pays && !o.posted && !(o.dryRun && o.pending)) return (o.dryRun ? (en ? 'Dry run: no new spend' : 'تجربة: لا يوجد مصروف جديد') : en ? 'No new spend' : 'لا يوجد مصروف جديد') + pays + (o.dryRun ? (en ? '. Nothing posted.' : '، ولم يُرحَّل شيء.') : '');
   if (o.dryRun && ('ready' in o || 'pending' in o)){   // جوجل وميتا في التجربة
     const c = 'ready' in o ? o.ready : o.pending;
     return !c ? (en ? 'Dry run: nothing new to post.' : 'تجربة: لا يوجد جديد للترحيل.')
-      : en ? `Dry run: ${c} ready, total ${n(o.total)}. Nothing posted.` : `تجربة: ${c} جاهز بإجمالي ${n(o.total)}، ولم يُرحَّل شيء.`;
+      : en ? `Dry run: ${c} ready, total ${n(o.total)}${pays}. Nothing posted.` : `تجربة: ${c} جاهز بإجمالي ${n(o.total)}${pays}، ولم يُرحَّل شيء.`;
   }
-  if ('beforeGoLive' in o && 'posted' in o) return (!o.posted ? (en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.') : en ? `${o.posted} days posted, total ${n(o.total)}` : `الأيام المُرحَّلة: ${o.posted} بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '');
+  if ('beforeGoLive' in o && 'posted' in o) return (!o.posted ? (en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.') : en ? `${o.posted} days posted, total ${n(o.total)}` : `الأيام المُرحَّلة: ${o.posted} بإجمالي ${n(o.total)}`) + pays + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '');
   if (Array.isArray(o.processed) && o.dryRun){
     return en ? `Dry run: ${o.processed.length} bills ready` + (o.failed.length ? ` · ${o.failed.length} with a problem` : '') + '. Nothing posted.'
               : `تجربة: ${o.processed.length} Bill جاهز` + (o.failed.length ? ` · بها مشكلات: ${o.failed.length}` : '') + '، ولم يُرحَّل شيء.';
@@ -1292,14 +1294,14 @@ async function loadSettings(){
 let PENDING_SEC = null;
 function jumpSettings(id, key){
   if ($('setQ').value){ $('setQ').value = ''; filterSettings(); }
-  const inp = key && $('p-' + key), el = (inp && inp.closest('.sect')) || $('sec-' + id); if (!el) return;
+  const inp = key && (document.querySelector(`#sec-${id} [data-k="${key}"]`) || $('p-' + key)), el = (inp && inp.closest('.sect')) || $('sec-' + id); if (!el) return;
   if (el.tagName === 'DETAILS') el.open = true;
   if (inp){ inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus({preventScroll:true}); } else el.scrollIntoView({behavior:'smooth', block:'start'});
   el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
 }
 function goSettings(id, key){ PENDING_SEC = { id, key }; showTab('settings'); }
 function propInput(p){
-  const id = 'p-' + p.key, o = `data-k="${esc(p.key)}" data-t="${p.type}" data-o="${esc(p.value)}"`;
+  const id = (p.dup ? 'p2-' : 'p-') + p.key, o = `data-k="${esc(p.key)}" data-t="${p.type}" data-o="${esc(p.value)}"`;
   if (p.type==='secret') return `<input id="${id}" ${o} type="password" placeholder="${p.set?t('secretSet'):t('secretUnset')}" autocomplete="new-password">`;
   if (p.type==='account' && ACCOUNTS){
     let opts = `<option value="">—</option>`, found = !p.value;
@@ -1327,10 +1329,10 @@ const HELP = {
   SPREAD_SHEET_ID2:['جدول إعلانات جوجل (فيه ورقة GADS_TX).','Google Ads sheet (has a GADS_TX tab).'],
   QBO_GADS_EXPENSE_ACCOUNT_ID:['حساب مصروف إعلانات جوجل.','Google Ads expense account.'],
   QBO_GADS_CLEARING_ACCOUNT_ID:['حساب جوجل الوسيط (يُسجَّل المصروف مقابله ويُغلقه السداد).','Google Ads clearing account (spend against it, payments clear it).'],
-  QBO_META_PAYMENT_ACCOUNT_ID:['الحساب الذي يُدفع منه (البنك أو البطاقة).','The account payments come from (bank or card).'],
+  QBO_META_PAYMENT_ACCOUNT_ID:['الحساب الذي تُدفع منه إعلانات جوجل وميتا معًا (بنك أو بطاقة أو جاري شريك). تغييره في أحد القسمين يغيّره في الآخر.','The account that pays both Google and Meta ads (bank, card or partner account). Changing it in one section changes it in the other.'],
   META_AD_ACCOUNT_ID:['رقم الحساب الإعلاني دون act_.','Ad account number without act_.'],
   META_TOKEN:['رمز وصول System User من Business Settings بصلاحية ads_read.','A System User token from Business Settings with ads_read.'],
-  QBO_META_CLEARING_ACCOUNT_ID:['حساب ميتا الوسيط: المستحق لميتا. يُطابَق عليه الدفع ببطاقة البنك من الـ bank feed.','Meta clearing account: what you owe Meta. Debit-card payments from the bank feed are matched to it.'],
+  QBO_META_CLEARING_ACCOUNT_ID:['حساب ميتا الوسيط: المستحق لميتا (يُسجَّل المصروف مقابله ويُغلقه السداد).','Meta clearing account: what you owe Meta (spend against it, payments clear it).'],
   QBO_META_EXPENSE_ACCOUNT_ID:['حساب مصروف إعلانات ميتا (مدين كل يوم بالمصروف).','Meta ads expense account (debited with each day’s spend).'],
   BOSTA_API_KEY:['مفتاح API من لوحة بوسطة ← Settings ← API.','API key from the Bosta dashboard → Settings → API.'],
   BOSTA_AUTH_HEADER_NAME:['اسم الترويسة التي يُرسل فيها المفتاح (عادةً authorization).','Header that carries the key (usually authorization).'],
@@ -1521,13 +1523,14 @@ function renderSettings(keep){
   const kept = keep ? pendingChanges() : {};
   const open = new Set([...document.querySelectorAll('#settingsBody .sect[open]')].map(d => d.id));
   const sect = (id, title, body, [cls, line]) => `<details class="sect" id="sec-${esc(id)}" ${open.has('sec-' + id)?'open':''}><summary>${tile(ICON[id] ? id : 'shared', cls)}<span class="tx"><b>${esc(title)}</b>${line ? `<small class="${cls}">${esc(line)}</small>` : ''}</span></summary><div class="in">${body}</div></details>`;
+  const seen = {}; SETTINGS.sections.forEach(s => s.items.forEach(p => { p.dup = !!seen[p.key]; seen[p.key] = 1; }));   // حساب الدفع ظاهر في جوجل وميتا
   let h = `<h2 class="sub-h">${t('setConnT')}</h2><div class="list" id="sectList">` + SETTINGS.sections.map(s => sect(s.id, jn(s), propGroups(s.items) + (s.webhook != null ? hookRow(s.webhook) : ''), sectStatus(s.items))).join('');
   h += sect('others', t('othersProps'), (SETTINGS.others.map(p => propRow(p,true)).join('') || `<div class="badge">${t('noneItems')}</div>`) +
     `<div class="prop"><input id="newKey" class="mono" placeholder="NEW_KEY"><input id="newVal" placeholder="${t('value')}"><button class="sm" onclick="addProp()">${t('add')}</button></div>`, ['', '']) + `</div>`;
   h += `<div id="sec-dry" style="display:grid;gap:12px"><h2 class="sub-h">${t('dryTitle')}</h2><div class="list" id="dryBody">${dryHtml()}</div><details class="more"><summary>${t('dryHow')}</summary><div class="desc">${t('dryDesc')}</div></details></div>`;
   h += `<div class="badge" id="setState">${t('stateNote', SETTINGS.stateCount)}</div>`;
   $('settingsBody').innerHTML = h;
-  Object.keys(kept).forEach(k => { const el = $('p-' + k); if (el) el.value = kept[k]; });
+  Object.keys(kept).forEach(k => document.querySelectorAll(`#settingsBody [data-k="${k}"]`).forEach(el => { el.value = kept[k]; }));
   updatePending(); PRE_Q = null; filterSettings();
 }
 // البحث بيخفي بس، فأي تعديل لسه متحفظش بيفضل مكانه
@@ -2085,8 +2088,10 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') closeModal();
 });
-$('settingsBody').addEventListener('input', updatePending);
-$('settingsBody').addEventListener('change', updatePending);
+// الإعداد اللي ظاهر في قسمين (حساب الدفع) بيتغير في الاتنين مع بعض
+function settingEdited(e){ const k = e.target.dataset.k; if (k) document.querySelectorAll(`#settingsBody [data-k="${k}"]`).forEach(x => { if (x !== e.target) x.value = e.target.value; }); updatePending(); }
+$('settingsBody').addEventListener('input', settingEdited);
+$('settingsBody').addEventListener('change', settingEdited);
 window.addEventListener('beforeunload', e => {
   if ((SETTINGS && !$('tab-settings').classList.contains('hidden') && Object.keys(pendingChanges()).length) || (EDIT && EDIT.dirty) || PAYING){ e.preventDefault(); e.returnValue = ''; }
 });

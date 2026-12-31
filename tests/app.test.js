@@ -382,6 +382,50 @@ test('Meta: a changed day warns until the QuickBooks entry is corrected', () => 
   assert.equal(a.g.metaSpendPost().changed, undefined); assert.equal(JSON.parse(a.props.META_DAY_AMOUNTS)['2027-01-05'], 90);
 });
 
+function txApp(events, props) {   // مصروف يوم واحد + أحداث دفع
+  const a = app({ props: Object.assign({ META_AD_ACCOUNT_ID: '1', META_TOKEN: 'SECRET1', QBO_META_EXPENSE_ACCOUNT_ID: '11', QBO_META_CLEARING_ACCOUNT_ID: '12', QBO_META_PAYMENT_ACCOUNT_ID: '13', GO_LIVE_DATE: '2027-01-01' }, props) }), old = a.g.UrlFetchApp.fetch;
+  a.g.UrlFetchApp.fetch = (u, o) => !/facebook/.test(u) ? old(u, o) : { getResponseCode: () => events instanceof Error && /activities/.test(u) ? 400 : 200, getContentText: () => JSON.stringify(
+    /activities/.test(u) ? (events instanceof Error ? { error: { message: events.message } } : { data: events }) : { data: [{ date_start: '2027-01-05', spend: '70', account_currency: 'EGP' }] }) };
+  a.pays = () => a.journals.filter(j => /^M[PR]-/.test(j.DocNumber)); return a;
+}
+const TX = (day, type, v, id, x) => ({ event_time: `2027-01-${day}T10:00:00+0000`, event_type: 'ad_account_billing_' + type, extra_data: JSON.stringify(Object.assign({ currency: 'EGP', new_value: v, transaction_id: id, type: 'payment_amount' }, x)) });
+const ID1 = '29864769906541245-29993927030292196', ID2 = '29903313916020172-29849458211405742';
+const side = (j, t) => j.Line.find(l => l.JournalEntryLineDetail.PostingType === t).JournalEntryLineDetail.AccountRef.value;
+test('Meta payments: each payment posts once to the Google payment account, refunds reversed', () => {
+  const a = txApp([TX('06', 'charge', 34530, ID1), TX('06', 'charge', 34530, ID2), TX('06', 'charge', 34530, ID2), TX('07', 'refund', 1, ID1), TX('07', 'charge_failed', 500, 'x')]);
+  const r = a.g.metaSpendPost(); assert.equal(r.posted, 1); assert.equal(r.payN, 3); assert.equal(r.paySum, 690.59); assert.equal(r.payError, undefined);
+  const [p1, p2, rf] = a.pays(); assert.equal(a.pays().length, 3);
+  assert.equal(p1.Line[0].Amount, 345.3); assert.equal(side(p1, 'Debit'), '12'); assert.equal(side(p1, 'Credit'), '13'); assert.equal(p1.TxnDate, '2027-01-06');
+  assert.notEqual(p1.DocNumber, p2.DocNumber); assert.ok(p1.PrivateNote.includes(ID1)); a.pays().forEach(j => assert.ok(j.DocNumber.length <= 21));
+  assert.match(rf.DocNumber, /^MR-/); assert.equal(side(rf, 'Debit'), '13'); assert.equal(side(rf, 'Credit'), '12');
+  assert.match(ui()(`human(${JSON.stringify(JSON.stringify(r))})`), /الدفعات: 3 بإجمالي 690.59/); assert.ok(JSON.stringify(r).length < 200);
+  assert.equal(a.g.metaSpendPost().payN, 0); assert.equal(a.pays().length, 3);
+  delete a.props.META_TX_PROCESSED; a.g.metaSpendPost(); assert.equal(a.pays().length, 3);   // العلامة ضاعت: QBO نفسه بيمنع التكرار
+});
+test('Meta payments: dry run and dates before go-live post nothing', () => {
+  const a = txApp([TX('06', 'charge', 34530, ID1)], { META_DRY_RUN: 'true' }), r = a.g.metaSpendPost();
+  assert.equal(r.payN, 1); assert.equal(a.journals.length, 0); assert.equal(a.props.META_TX_PROCESSED, undefined);
+  const b = txApp([TX('06', 'charge', 34530, ID1)], { GO_LIVE_DATE: '2027-01-07' });
+  assert.equal(b.g.metaSpendPost().payN, 0); assert.equal(b.journals.length, 0);
+});
+test('Meta payments: a payment problem warns but never stops the spend', () => {
+  [[[TX('06', 'charge', 34530, ID1)], { QBO_META_PAYMENT_ACCOUNT_ID: '' }], [[TX('06', 'charge', 34530, ID1, { currency: 'USD' })]], [new Error('no access SECRET1')]].forEach(([ev, props]) => {
+    const a = txApp(ev, props), r = a.g.api_runAction('tok', 'meta', 'metaSpendPost');
+    assert.equal(r.status, 'warn'); assert.ok(/payError/.test(r.summary)); assert.ok(!/SECRET/.test(JSON.stringify(r)));
+    assert.equal(a.journals.length, 1); assert.equal(a.journals[0].DocNumber, 'META-2027-01-05');
+  });
+  const a = txApp([TX('06', 'charge', 34530, ID1)], { QBO_META_PAYMENT_ACCOUNT_ID: '' }); a.g.api_runAction('tok', 'meta', 'metaSpendPost');
+  assert.equal(ui()(`problem('meta', ${JSON.stringify(JSON.parse(a.props.APP_LAST_meta))})`).key, 'QBO_META_PAYMENT_ACCOUNT_ID');
+});
+test('Meta payments: unknown or incomplete events are reported, not posted', () => {
+  const a = txApp([TX('06', 'chargeback', 100, ID1), TX('06', 'charge', undefined, ID2)]), r = a.g.api_runAction('tok', 'meta', 'metaSpendPost');
+  assert.equal(a.pays().length, 0); assert.equal(r.status, 'warn'); assert.match(r.log, /chargeback/);
+  const b = txApp([{ event_time: '2027-01-06T10:00:00+0000', event_type: 'add_funding_source', extra_data: '{}' }]); assert.equal(b.g.api_runAction('tok', 'meta', 'metaSpendPost').status, 'ok');
+});
+test('the payment account shows under both Google and Meta', () => {
+  const s = app().g.api_settings('tok').sections, has = id => s.find(x => x.id === id).items.some(p => p.key === 'QBO_META_PAYMENT_ACCOUNT_ID');
+  assert.ok(has('gads') && has('meta'));
+});
 function payApp(pages) {   // كل رد من ميتا صفحة، والرابط التالي فيه الرمز زي الحقيقي
   const a = app({ props: { META_AD_ACCOUNT_ID: '1', META_TOKEN: 'SECRET|1' } }); a.meta = [];
   a.g.UrlFetchApp.fetch = u => { assert.match(u, /facebook/); a.meta.push(u); const r = pages[a.meta.length - 1]; if (r instanceof Error) throw r;
