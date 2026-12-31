@@ -159,6 +159,18 @@ const JOBS = [
     props: ['ALEX_SHEET_ID', 'ALEX_TAB', 'QBO_ALEX_SHIPPING_ACCOUNT_ID', 'ALEX_DRY_RUN']
   },
   {
+    id: 'noon', group: 'B', name: 'كشف نون ← قيود QBO', name_en: 'Noon statement → QBO journals',
+    desc: 'ترفع ملف المعاملات من نون في صفحة "نون": قيد لكل كشف ينقل الطلبات المطابقة في شوبيفاي إلى حساب نون ويسجل الرسوم والإعلانات، وقيد لكل تحويل بنكي. لا يسجل إيرادًا، فالإيراد من شوبيفاي وحده.',
+    desc_en: 'Upload Noon’s transaction file in the Noon tab: one journal per statement moves orders that match Shopify to the Noon account and records fees and ads, and one per bank payout. It never posts revenue; that comes from Shopify only.',
+    dryKey: 'NOON_DRY_RUN',
+    actions: [
+      { fn: 'noonPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
+      { fn: 'noonCheck', label: 'فحص الإعدادات والطلبات المعلقة', label_en: 'Check settings and waiting orders' }
+    ],
+    triggers: [],
+    props: ['QBO_NOON_CLEARING_ACCOUNT_ID', 'QBO_NOON_FEES_ACCOUNT_ID', 'QBO_NOON_ADS_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID', 'NOON_DRY_RUN']
+  },
+  {
     id: 'payroll', group: 'C', name: 'الرواتب والإيجارات ← قيود QBO', name_en: 'Payroll & rent → QBO journals',
     desc: 'إيجارات ورواتب من الصندوق أو البنك، شهريًا أو يدويًا، مع خصم جزاء أو سلفة. الموعد اليومي يذكّرك بالمستحق فقط، والدفع بزر منك. تُعدَّل البنود من صفحة "الرواتب".',
     desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. The daily schedule only reminds you of what is due; you press the button to pay. Edit the lines in the Payroll tab.',
@@ -318,12 +330,13 @@ const UI_API = ['api_login', 'api_logout', 'api_changePassword', 'api_state', 'a
   'api_testConnections', 'api_importProps', 'api_cleanupProps', 'api_healthCheck',
   'api_payroll', 'api_payrollSave', 'api_payrollPay', 'api_payrollAdvance', 'api_payrollStatement', 'api_alexBox',
   'api_accountsCheck', 'api_cashBox', 'api_cashCount', 'api_cashAdjust', 'api_suppliers',
+  'api_noonBox', 'api_noonPreview', 'api_noonPost', 'api_noonSettle',
   'api_backups', 'api_backupPreview', 'api_backupRestore'];
 
 // ترسل الواجهة وضع التجربة الذي رآه المستخدم (dry). إذا تغيّر الوضع بعد فتح الصفحة فلا يُنفَّذ شيء،
 // حتى لا يرحّل زر مكتوب عليه "تجربة" قيدًا فعليًا، أو العكس.
 function modeCheck_(fn, args, seen) {
-  let key = fn === 'api_payrollPay' || fn === 'api_payrollAdvance' ? 'PAYROLL_DRY_RUN' : fn === 'api_cashAdjust' ? 'CASH_DRY_RUN' : '';
+  let key = fn === 'api_payrollPay' || fn === 'api_payrollAdvance' ? 'PAYROLL_DRY_RUN' : fn === 'api_cashAdjust' ? 'CASH_DRY_RUN' : fn === 'api_noonPost' ? 'NOON_DRY_RUN' : '';
   if (fn === 'api_runAction') {
     const job = JOBS.filter(function (j) { return j.id === args[1]; })[0];
     const act = job && job.actions.filter(function (a) { return a.fn === args[2]; })[0];
@@ -1047,7 +1060,8 @@ const ACC_TYPES = {
   QBO_ADVANCES_ACCOUNT_ID: ['Other Current Asset', 'Other Asset'], QBO_INCOME_ACCOUNT_ID: ['Income', 'Other Income'],
   QBO_GADS_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_META_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_BOSTA_FEES_ACCOUNT_ID: ACC_EXP, KASHIER_FEES_ACC_ID: ACC_EXP,
   QBO_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_RENT_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_SALARY_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_ALEX_SHIPPING_ACCOUNT_ID: ACC_EXP,
-  QBO_STOCK_OPENING_ACCOUNT_ID: ['Equity'], QBO_STOCK_ADJUST_ACCOUNT_ID: ACC_EXP
+  QBO_STOCK_OPENING_ACCOUNT_ID: ['Equity'], QBO_STOCK_ADJUST_ACCOUNT_ID: ACC_EXP,
+  QBO_NOON_CLEARING_ACCOUNT_ID: ['Other Current Asset'], QBO_NOON_FEES_ACCOUNT_ID: ACC_EXP, QBO_NOON_ADS_ACCOUNT_ID: ACC_EXP
 };
 function accountsCheck_(all) {
   const by = {}, out = [];
@@ -1090,7 +1104,7 @@ function api_testConnections(t) {
 // بيانات الحالة (اللي اترحّل قبل كده، الجلسات، السجل) عمرها ما بتتمسح عشان القيود ما تتكررش.
 const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'GADS_DAY_AMOUNTS', 'META_CHARGES_PROCESSED',
   'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'META_TX_PROCESSED', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST',
-  'CASH_COUNTS', 'STOCK_OPENING'];
+  'CASH_COUNTS', 'STOCK_OPENING', 'NOON_POSTED', 'NOON_HELD', 'NOON_RETURNS'];
 
 function keepProp_(k) {
   if (/^APP_/.test(k)) return true;                                   // كلمة السر والجلسات والسجل والمواعيد
