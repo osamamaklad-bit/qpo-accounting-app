@@ -45,8 +45,9 @@ function syncBostaPayouts_() {
   const P = PropertiesService.getScriptProperties();
   // نفس السكريبت مش بيشتغل مرتين مع بعض: القفل في runLogged_ (Core.gs)، فمفيش قفل هنا يعطّل باقي السكريبتات
   try {
-    const start = laterDate_(P.getProperty('BOSTA_PAYOUT_START_DATE') || '9999-12-31', goLive_());   // مش قبل GO_LIVE_DATE
+    const start = laterDate_(req_('BOSTA_PAYOUT_START_DATE'), goLive_());   // مش قبل GO_LIVE_DATE
     const dry = dryRun_('BOSTA_DRY_RUN');
+    needGoLive_(dry);
     const tx = fetchBostaTransactions_(3); // newest first
 
     const payouts = tx.filter(t => t.category === 2)
@@ -208,11 +209,13 @@ function buildBostaPayoutJournal_(po, extras, orders) {
     dr = r2(sum('Debit'));
   }
 
-  if (!(Math.abs(dr - cr) <= 0.01)) {
+  if (!(Math.abs(r2(dr - cr)) <= 0.01)) {
     throw new Error('Payout ' + po.transaction_id + ' does not match its orders: Dr ' + dr +
       ' vs Cr ' + cr + ' (diff ' + r2(cr - dr) + ')' +
       (other.length ? ' | other Bosta items: ' + other.map(x => x.desc + ' = ' + x.amt).join(', ') : ''));
   }
+  // فرق قرش من التقريب: يرفض QuickBooks القيد غير المتوازن، فيُضاف سطر بالفرق إلى الرسوم
+  if (r2(cr - dr)) add(cr > dr ? 'Debit' : 'Credit', FEES, Math.abs(cr - dr), 'Rounding difference');
 
   return {
     DocNumber: po.transaction_id.substring(0, 21),
@@ -305,6 +308,7 @@ function qboGuardDup_(entity, payload) {
 
 function qboPost_(entity, payload) {
   if (FORCE_DRY) throw new Error('تجربة: ممنوع الترحيل / Test run: posting is blocked');
+  needGoLive_(false);
   const ex = qboGuardDup_(entity, payload);
   if (ex) { const o = {}; o[QBO_ENTITY_NAME[entity]] = ex; o.duplicate = true; return o; }
   const r = UrlFetchApp.fetch('https://quickbooks.api.intuit.com/v3/company/' + req_('QBO_REALM_ID') + '/' + entity + '?minorversion=70', {

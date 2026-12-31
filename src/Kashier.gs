@@ -52,7 +52,7 @@ function kashierDryRun_() {
 }
 
 function kashierStartDate_() {
-  const s = kashierProp_('KASHIER_PAYOUT_START_DATE') || '9999-12-31';
+  const s = req_('KASHIER_PAYOUT_START_DATE');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) {
     throw new Error('KASHIER_PAYOUT_START_DATE must look like 2026-10-04, got: [' + s + ']');
   }
@@ -182,6 +182,7 @@ function kashierSyncPayouts_() {
   try {
     const start = kashierStartDate_();
     const dry = kashierDryRun_();
+    needGoLive_(dry);
 
     // payouts, oldest first (the one before the first payout of the range defines its window)
     const payouts = kashierFetchList_(req_('KASHIER_API_URL'), kashierShiftDate_(start, -10), 'valueDate')
@@ -250,7 +251,7 @@ function kashierBuildJournal_(po, sts, payByBatch) {
 
   // settlements must explain the payout exactly
   const netSum = r2(sts.reduce((s, x) => s + x.net, 0));
-  if (Math.abs(netSum - po.net) > 0.01) {
+  if (Math.abs(r2(netSum - po.net)) > 0.01) {
     throw new Error('Kashier payout ' + po.id + ' does not match its settlements: payout net ' + po.net +
       ' vs settlements net ' + netSum + ' (diff ' + r2(po.net - netSum) + ') | ' + sts.map(s => s.id).join(','));
   }
@@ -293,10 +294,12 @@ function kashierBuildJournal_(po, sts, payByBatch) {
   const sum = t => lines.filter(l => l.JournalEntryLineDetail.PostingType === t)
                         .reduce((x, l) => x + l.Amount, 0);
   const dr = r2(sum('Debit')), cr = r2(sum('Credit'));
-  if (Math.abs(dr - cr) > 0.01) {
+  if (Math.abs(r2(dr - cr)) > 0.01) {
     throw new Error('Kashier payout ' + po.id + ' does not balance: Dr ' + dr + ' vs Cr ' + cr +
       ' (diff ' + r2(cr - dr) + ')');
   }
+  // فرق قرش من التقريب: سطر بالفرق إلى الرسوم حتى يتوازن القيد تمامًا
+  if (r2(cr - dr)) add(cr > dr ? 'Debit' : 'Credit', FEES, Math.abs(cr - dr), 'Rounding difference');
 
   return {
     DocNumber: po.id.replace('BT-', 'KP-').substring(0, 21),

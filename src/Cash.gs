@@ -88,7 +88,10 @@ function api_cashAdjust(t, id) {
   if (!c || c.id !== String(id)) throw new Error('يمكن تسجيل فرق آخر عدّ فقط / Only the latest count can be posted');
   if (c.q) throw new Error('سُجّل هذا الفرق من قبل (قيد ' + c.q + ')');
   if (!c.x) throw new Error('لا يوجد فرق / No difference');
+  // رصيد الدفاتر صفر أو أقل = لم يُدخل الرصيد الافتتاحي بعد، فالفرق هنا هو نقدية الخزنة كلها وليس زيادة
+  if (!(c.b > 0)) throw new Error('رصيد الصندوق في QuickBooks عند العدّ كان ' + c.b + '، فالغالب أن الرصيد الافتتاحي لم يُدخل بعد. أدخله في QuickBooks، ثم أعد العدّ. / The cash account had no balance in QuickBooks: enter the opening balance first, then count again.');
   const day = todayCairo_();
+  needGoLive_(dry);
   if (!dry && beforeGoLive_(day)) throw new Error('يبدأ التسجيل الفعلي من تاريخ البدء ' + goLive_() + ' / Before the go-live date');
   const cash = req_('QBO_CASH_ACCOUNT_ID'), acc = req_('QBO_CASH_DIFF_ACCOUNT_ID'), over = c.x > 0, amount = Math.abs(c.x), doc = 'CNT-' + c.id;
   const r = runLogged_('cash', 'manual', 'cashAdjust', function () {

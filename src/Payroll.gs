@@ -153,6 +153,7 @@ function payPostOne_(it, period, posted) {
     out_('', 'DRY ' + key + ' ' + JSON.stringify(b.je));
     return { id: it.id, name: it.name, dry: true, net: payR2_(it.amount - b.ded), deduction: b.ded };
   }
+  needGoLive_(false);
   if (beforeGoLive_(todayCairo_())) return { id: it.id, name: it.name, skipped: 'before GO_LIVE_DATE ' + goLive_() };
   const res = qboPost_('journalentry', b.je);
   posted[key] = String(res.JournalEntry.Id);
@@ -174,12 +175,21 @@ function payPostOne_(it, period, posted) {
 function payrollRunDue() {
   const period = payPeriod_(), day = Number(Utilities.formatDate(new Date(), APP.TZ, 'd'));
   const posted = payPosted_(), results = [];
+  needGoLive_(payDry_());
   payItems_().forEach(function (it) {
     if (it.recurrence !== 'monthly' || it.day > day) return;
     try { results.push(payPostOne_(it, period, posted)); }
     catch (err) { out_('ERROR', it.name + ': ' + err); results.push({ id: it.id, name: it.name, error: String(err) }); }
   });
   return { ok: true, period: period, dryRun: payDry_(), results: results };
+}
+
+// ما يشغّله الموعد اليومي: تذكير فقط، ولا يرحّل شيئًا. الدفع بزر من المستخدم.
+function payrollRemind() {
+  const today = todayCairo_(), due = payMonthly_().filter(function (x) { return x.date <= today; });
+  due.forEach(function (x) { out_('', x.name + ' | ' + x.net + ' | ' + x.date); });
+  if (due.length) out_('WARN', 'WARN: بنود مستحقة لم تُدفع: ' + due.length + '. لم يُرحَّل شيء. ادفعها من صفحة الرواتب.');
+  return { payDue: due.length, total: payR2_(due.reduce(function (s, x) { return s + x.net; }, 0)) };
 }
 
 // تجربة لكل البنود (الشهري واليدوي) من غير ترحيل: المبالغ بتظهر حتى لو الحسابات ناقصة
@@ -212,8 +222,8 @@ function api_payrollStatement(t, id) {
   return { name: it.name, balance: it.advanceBalance || 0, opening: payR2_((it.advanceBalance || 0) - moved), entries: list, max: PAY_HIST_MAX };
 }
 
-// أقرب دفعة شهرية للرئيسية: {date, count, total الصافي, due: ميعادها جه}. اللي قبل تاريخ البدء مش بيتحسب
-function payNext_() {
+// أول شهر غير مدفوع لكل بند شهري: {name, date, net}. ما قبل تاريخ البدء لا يُحسب
+function payMonthly_() {
   const today = todayCairo_(), go = goLive_(), posted = payPosted_(), P0 = today.slice(0, 7), list = [];
   payItems_().forEach(function (it) {
     if (it.recurrence !== 'monthly' || !(it.amount > 0)) return;
@@ -223,8 +233,13 @@ function payNext_() {
       const y = Number(p.slice(0, 4)), m = Number(p.slice(5, 7));
       p = m === 12 ? (y + 1) + '-01' : y + '-' + ('0' + (m + 1)).slice(-2);
     }
-    list.push({ date: laterDate_(date(), go), net: payCalc_(it).net });
+    list.push({ name: it.name, date: laterDate_(date(), go), net: payCalc_(it).net });
   });
+  return list;
+}
+// أقرب دفعة شهرية للرئيسية: {date, count, total الصافي, due: ميعادها جه}
+function payNext_() {
+  const today = todayCairo_(), list = payMonthly_();
   if (!list.length) return null;
   const first = list.map(function (x) { return x.date; }).sort()[0], due = first <= today;
   const now = list.filter(function (x) { return due ? x.date <= today : x.date === first; });
@@ -312,6 +327,7 @@ function api_payrollAdvance(t, id, amount, req) {
       Line: [payLine_('Debit', req_('QBO_ADVANCES_ACCOUNT_ID'), amount, 'سلفة ' + it.name),
              payLine_('Credit', from, amount, 'سلفة ' + it.name + (it.payFrom === 'bank' ? ' (بنك)' : ' (صندوق)'))] };
     if (payDry_()) { out_('', 'DRY advance ' + JSON.stringify(je)); return { dry: true, amount: amount }; }
+    needGoLive_(false);
     if (beforeGoLive_(day)) throw new Error('before GO_LIVE_DATE ' + goLive_());
     const res = qboPost_('journalentry', je);
     const qid = String(res.JournalEntry.Id);
