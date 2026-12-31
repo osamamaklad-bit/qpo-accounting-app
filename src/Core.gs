@@ -28,14 +28,8 @@ const APP = {
   LOG_MAX: 45000           // أقصى طول للوج في الخلية
 };
 
-const GROUPS = [
-  { id: 'A', name: 'المشتريات والإعلانات', name_en: 'Purchasing & Ads' },
-  { id: 'B', name: 'التحصيلات والمنتجات', name_en: 'Collections & Products' },
-  { id: 'C', name: 'الرواتب والخزنة والموردين', name_en: 'Payroll, Cash & Suppliers' },
-  { id: 'D', name: 'الحماية', name_en: 'Protection' }
-];
-
 // ---------- كل السكريبتات ----------
+// الترتيب والمجموعات في الواجهة: PLAN في Index.html
 // actions: الدوال المسموح تشغيلها من الواجهة
 //   preview: دالة التجربة التي تعمل أولًا وتظهر أرقامها في نافذة التأكيد
 //   post: بيرحّل لـ QBO فعلاً، فالواجهة بتطلب تأكيد (إلا لو السكريبت في وضع التجربة)
@@ -46,13 +40,13 @@ const GROUPS = [
 // triggers: المواعيد اللي الواجهة بتديرها (كل تشغيل مجدول بيتسجل في السجل)
 const JOBS = [
   {
-    id: 'po', group: 'A', name: 'استلام أوامر الشراء ← Bill في QBO', name_en: 'Purchase orders → QBO bills',
+    id: 'po', name: 'استلام أوامر الشراء ← Bill في QBO', name_en: 'Purchase orders → QBO bills',
     desc: 'يقرأ التحويلات المستلمة من شوبيفاي، ويكتب الأصناف في ورقة PO، وينشئ Bill وقيد إعادة تصنيف.',
     desc_en: 'Pulls received transfers from Shopify, writes the items to the PO tab, and creates a bill plus a reclass journal.',
     dryKey: 'PO_DRY_RUN',
     actions: [
       { fn: 'poDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
-      { fn: 'dailyRun', label: 'تشغيل الآن', label_en: 'Run now', post: true },
+      { fn: 'dailyRun', label: 'سجّل البضاعة المستلمة', label_en: 'Bill received goods', post: true },
       { fn: 'testOne', label: 'معالجة آخر تحويل مستلم', label_en: 'Process latest received transfer', post: true },
       { fn: 'reclassExistingBills', label: 'إعادة تصنيف الفواتير الحالية', label_en: 'Reclass existing bills', post: true },
       { fn: 'markExistingAsProcessed', label: 'اعتبار كل التحويلات الحالية مُعالجة', label_en: 'Mark all current transfers as processed', confirm: true }
@@ -61,7 +55,7 @@ const JOBS = [
     props: ['SPREAD_SHEET_ID', 'QBO_INVENTORY_ASSET_ACCOUNT_ID', 'QBO_INVENTORY_OFFSET_ACCOUNT_ID', 'PO_DRY_RUN']
   },
   {
-    id: 'gads', group: 'A', name: 'Google Ads ← قيود QBO', name_en: 'Google Ads → QBO journals',
+    id: 'gads', name: 'Google Ads ← قيود QBO', name_en: 'Google Ads → QBO journals',
     desc: 'المصروف اليومي (بعد انتهاء اليوم) من ورقة GADS التي تمتلئ وحدها، والدفعات والأرصدة من ورقة GADS_TX (تقرير الفوترة الذي تلصقه من جوجل).',
     desc_en: 'Daily spend (once the day is over) from the GADS tab, which fills itself; payments and credits from the GADS_TX tab (the Google billing report you paste).',
     dryKey: 'GADS_DRY_RUN',
@@ -73,7 +67,7 @@ const JOBS = [
     props: ['SPREAD_SHEET_ID2', 'QBO_GADS_EXPENSE_ACCOUNT_ID', 'QBO_GADS_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID', 'GADS_DRY_RUN']
   },
   {
-    id: 'meta', group: 'A', name: 'Meta Ads ← قيود QBO', name_en: 'Meta Ads → QBO journals',
+    id: 'meta', name: 'Meta Ads ← قيود QBO', name_en: 'Meta Ads → QBO journals',
     desc: 'مصروف كل يوم من ميتا (بعد انتهاء اليوم): مدين مصروف إعلانات ميتا / دائن حساب ميتا الوسيط. ثم كل دفعة لميتا: مدين حساب ميتا الوسيط / دائن الحساب الذي يُدفع منه، وهو الحساب نفسه المستخدم لجوجل.',
     desc_en: 'Daily spend from Meta (after the day ends): debit Meta ads expense / credit Meta clearing. Then each payment to Meta: debit Meta clearing / credit the payment account, the same one Google uses.',
     dryKey: 'META_DRY_RUN',
@@ -86,13 +80,13 @@ const JOBS = [
     props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID', 'META_DRY_RUN']
   },
   {
-    id: 'bosta', group: 'B', name: 'تحويلات بوسطة ← قيد QBO', name_en: 'Bosta payouts → QBO journal',
+    id: 'bosta', name: 'تحويلات بوسطة ← قيد QBO', name_en: 'Bosta payouts → QBO journal',
     desc: 'قيد لكل Cash-out: تحصيل كل طلب، ورسوم بوسطة، والأرصدة الدائنة.',
     desc_en: 'One journal per cash-out: each order’s collection, Bosta fees and credits.',
     dryKey: 'BOSTA_DRY_RUN', webhook: 'bosta',
     actions: [
       { fn: 'bostaDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
-      { fn: 'runSync', label: 'تشغيل الآن', label_en: 'Run now', post: true },
+      { fn: 'runSync', label: 'رحّل التحويلات الجديدة', label_en: 'Post new payouts', post: true },
       { fn: 'checkProps', label: 'فحص الإعدادات', label_en: 'Check settings' }
     ],
     triggers: [{ fn: 'cron_bosta', label: 'يوميًا', label_en: 'Daily', type: 'daily', hour: 12 }],
@@ -101,13 +95,13 @@ const JOBS = [
       'QBO_BOSTA_CREDITS_ACCOUNT_ID']
   },
   {
-    id: 'kashier', group: 'B', name: 'تحويلات كاشير ← قيد QBO', name_en: 'Kashier payouts → QBO journal',
+    id: 'kashier', name: 'تحويلات كاشير ← قيد QBO', name_en: 'Kashier payouts → QBO journal',
     desc: 'قيد لكل Payout مفصّل بالمدفوعات والرسوم لكل Settlement.',
     desc_en: 'One journal per payout, itemized by payment, with fees per settlement.',
     dryKey: 'KASHIER_PAYOUT_DRY_RUN',
     actions: [
       { fn: 'kashierDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
-      { fn: 'kashierPayoutRun', label: 'تشغيل الآن', label_en: 'Run now', post: true },
+      { fn: 'kashierPayoutRun', label: 'رحّل التحويلات الجديدة', label_en: 'Post new payouts', post: true },
       { fn: 'checkKashierProps', label: 'فحص الإعدادات', label_en: 'Check settings' },
       { fn: 'kashierWhyEmpty', label: 'لماذا لا توجد قيود؟', label_en: 'Why no journals?' },
       { fn: 'kashierListBooked', label: 'التحويلات المسجلة', label_en: 'Booked payouts' },
@@ -119,12 +113,12 @@ const JOBS = [
       'KASHIER_LOGIN_URL', 'KASHIER_LOGIN_BODY', 'KASHIER_TOKEN_FIELD']
   },
   {
-    id: 'products', group: 'B', name: 'مزامنة المنتجات شوبيفاي ← QBO', name_en: 'Product sync Shopify → QBO',
-    desc: 'الاسم والـ SKU والسعر والتكلفة. الكمية لها زر مستقل: مزامنة المخزون. تعمل مرة في اليوم، أو يدويًا من الزر. إذا كانت المنتجات كثيرة وتوقفت المزامنة قبل أن تكتمل، فاضغط الزر مرة أخرى لتتابع.',
-    desc_en: 'Name, SKU, price and cost. Quantity has its own button: Stock sync. Runs once a day or from the button. If it stops before finishing, press it again to continue.',
+    id: 'products', name: 'بيانات المنتجات شوبيفاي ← QBO', name_en: 'Product details Shopify → QBO',
+    desc: 'الاسم والـ SKU والسعر والتكلفة. لا يغيّر الكميات، فلها برنامج مستقل: تسوية كميات المخزون. يعمل مرة في اليوم، أو يدويًا من الزر. إذا كانت المنتجات كثيرة وتوقف قبل أن يكتمل، فاضغط الزر مرة أخرى لتتابع.',
+    desc_en: 'Name, SKU, price and cost. Quantities have their own script: Stock quantities. Runs once a day or from the button. If it stops before finishing, press it again to continue.',
     dryKey: 'PRODUCTS_DRY_RUN',
     actions: [
-      { fn: 'pqSyncAll', label: 'زامن المنتجات الآن (شوبيفاي ← QBO)', label_en: 'Sync products now (Shopify → QBO)', confirm: true },
+      { fn: 'pqSyncAll', label: 'حدّث بيانات المنتجات', label_en: 'Update product details', confirm: true },
       { fn: 'pqDryRun', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'debugShopifyToken', label: 'فحص اتصال شوبيفاي', label_en: 'Check Shopify connection' }
     ],
@@ -135,19 +129,19 @@ const JOBS = [
       'QBO_INV_START_DATE', 'SHEET_ID', 'PRODUCTS_DRY_RUN']
   },
   {
-    id: 'stock', group: 'B', name: 'مزامنة المخزون شوبيفاي ← QBO', name_en: 'Stock sync Shopify → QBO',
+    id: 'stock', name: 'تسوية كميات المخزون شوبيفاي ← QBO', name_en: 'Stock quantities Shopify → QBO',
     desc: 'الكمية الفعلية (on hand) مجموعة من كل مواقع شوبيفاي. يدويًا فقط، وفي اتجاه واحد: لا يتغير شيء في شوبيفاي. يعرض الزر الفروق أولًا ثم يسألك قبل الترحيل. اضغطه بعد تشغيل أوامر الشراء واعتماد مبيعات شوبيفاي في QuickBooks. التفاصيل في ورقة "Stock Sync".',
     desc_en: 'On-hand quantity, added up across all Shopify locations. By hand only and one way: nothing changes in Shopify. The button shows the differences first and asks before posting. Press it after purchase orders have run and Shopify sales are approved in QuickBooks. Details are in the "Stock Sync" sheet tab.',
     dryKey: 'STOCK_DRY_RUN',
     actions: [
-      { fn: 'stockSync', label: 'زامن المخزون الآن (شوبيفاي ← QBO)', label_en: 'Sync stock now (Shopify → QBO)', post: true, preview: 'stockDry' },
+      { fn: 'stockSync', label: 'قارن الكميات مع شوبيفاي', label_en: 'Compare quantities with Shopify', post: true, preview: 'stockDry' },
       { fn: 'stockDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true }
     ],
     triggers: [],
     props: ['QBO_STOCK_OPENING_ACCOUNT_ID', 'QBO_STOCK_ADJUST_ACCOUNT_ID', 'STOCK_DRY_RUN']
   },
   {
-    id: 'alex', group: 'B', name: 'مندوب إسكندرية ← قيد QBO', name_en: 'Alexandria rider → QBO journal',
+    id: 'alex', name: 'مندوب إسكندرية ← قيد QBO', name_en: 'Alexandria rider → QBO journal',
     desc: 'يقرأ ورقة "Alex orders": الصافي للصندوق، والشحن مصروف، والتحصيل لكل طلب. قيد واحد لكل دفعة.',
     desc_en: 'Reads the "Alex orders" tab: net to the cash box, shipping as an expense, a collection line per order. One journal per batch.',
     dryKey: 'ALEX_DRY_RUN',
@@ -159,7 +153,7 @@ const JOBS = [
     props: ['ALEX_SHEET_ID', 'ALEX_TAB', 'QBO_ALEX_SHIPPING_ACCOUNT_ID', 'ALEX_DRY_RUN']
   },
   {
-    id: 'noon', group: 'B', name: 'كشف نون ← قيود QBO', name_en: 'Noon statement → QBO journals',
+    id: 'noon', name: 'كشف نون ← قيود QBO', name_en: 'Noon statement → QBO journals',
     desc: 'ترفع ملف المعاملات من نون في صفحة "نون": قيد واحد لكل حوالة يجمع طلباتها المطابقة في شوبيفاي ناقص الرسوم والإعلانات، وصافيه في حساب نون. لا يسجل دخول المبلغ إلى البنك، فهو من كشف البنك. ولا يسجل إيرادًا، فالإيراد من شوبيفاي وحده.',
     desc_en: 'Upload Noon’s transaction file in the Noon tab: one journal per payout gathers its orders that match Shopify, less fees and ads, with the net in the Noon account. Money reaching the bank is not posted; it comes from the bank statement. It never posts revenue; that comes from Shopify only.',
     dryKey: 'NOON_DRY_RUN',
@@ -171,7 +165,7 @@ const JOBS = [
     props: ['QBO_NOON_CLEARING_ACCOUNT_ID', 'QBO_NOON_FEES_ACCOUNT_ID', 'QBO_NOON_ADS_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID', 'NOON_DRY_RUN']
   },
   {
-    id: 'payroll', group: 'C', name: 'الرواتب والإيجارات ← قيود QBO', name_en: 'Payroll & rent → QBO journals',
+    id: 'payroll', name: 'الرواتب والإيجارات ← قيود QBO', name_en: 'Payroll & rent → QBO journals',
     desc: 'إيجارات ورواتب من الصندوق أو البنك، شهريًا أو يدويًا، مع خصم جزاء أو سلفة. الموعد اليومي يذكّرك بالمستحق فقط، والدفع بزر منك. تُعدَّل البنود من صفحة "الرواتب".',
     desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. The daily schedule only reminds you of what is due; you press the button to pay. Edit the lines in the Payroll tab.',
     dryKey: 'PAYROLL_DRY_RUN',
@@ -184,7 +178,7 @@ const JOBS = [
       'QBO_PENALTIES_ACCOUNT_ID', 'QBO_ADVANCES_ACCOUNT_ID', 'PAYROLL_DRY_RUN']
   },
   {
-    id: 'cash', group: 'C', name: 'عدّ الخزنة اليومي ← قيد QBO', name_en: 'Cash count → QBO journal',
+    id: 'cash', name: 'عدّ الخزنة اليومي ← قيد QBO', name_en: 'Cash count → QBO journal',
     desc: 'عدّ الخزنة في آخر اليوم، ومعرفة الفرق عن رصيد QBO، وتسجيله. من صفحة "الخزنة".',
     desc_en: 'Count the cash box at the end of the day, see the difference from QBO and post it. Use the Cash box tab.',
     dryKey: 'CASH_DRY_RUN',
@@ -196,7 +190,7 @@ const JOBS = [
     props: ['QBO_CASH_DIFF_ACCOUNT_ID', 'CASH_DRY_RUN']
   },
   {
-    id: 'suppliers', group: 'C', name: 'أرصدة الموردين من QBO', name_en: 'Supplier balances from QBO',
+    id: 'suppliers', name: 'أرصدة الموردين من QBO', name_en: 'Supplier balances from QBO',
     desc: 'أرصدة الموردين وفواتيرهم المفتوحة من QBO، للعرض فقط. سجّل السداد من QuickBooks نفسه.',
     desc_en: 'Supplier balances and open bills from QBO, view only. Record payments in QuickBooks itself.',
     actions: [{ fn: 'suppliersCheck', label: 'اعرض الأرصدة', label_en: 'List balances' }],
@@ -204,7 +198,7 @@ const JOBS = [
     props: []
   },
   {
-    id: 'backup', group: 'D', name: 'نسخة احتياطية أسبوعية', name_en: 'Weekly backup',
+    id: 'backup', name: 'نسخة احتياطية أسبوعية', name_en: 'Weekly backup',
     desc: 'الرواتب والسلف وسجل عدّ الخزنة وعلامات الترحيل والإعدادات، في جدول خاص بك ودون المفاتيح السرية. الاسترجاع من الإعدادات ← أدوات.',
     desc_en: 'Payroll, advances, cash counts, posted markers and settings, in a private sheet of yours, without secret keys. Restore from Settings → Tools.',
     actions: [{ fn: 'backupNow', label: 'أنشئ نسخة الآن', label_en: 'Back up now' }],
@@ -737,12 +731,14 @@ function api_state(t) {
   known[HEALTH_TRIGGER.fn] = 1;
 
   const jobs = JOBS.map(function (j) {
-    const last = jobLast_(j, all, trig);
+    const last = jobLast_(j, all, trig), startKey = j.props.filter(function (k) { return /_PAYOUT_START_DATE$/.test(k); })[0];
     return {
-      id: j.id, group: j.group, name: j.name, name_en: j.name_en || '', desc: j.desc || '', desc_en: j.desc_en || '',
+      id: j.id, name: j.name, name_en: j.name_en || '', desc: j.desc || '', desc_en: j.desc_en || '',
       actions: j.actions.filter(function (a) { return a.fn !== 'markExistingAsProcessed' || !poMarkLocked_(); }),
       last: last, hidden: isHidden_(hidden[j.id], last),
       dry: !!j.dryKey && dryRun_(j.dryKey),
+      start: startKey ? (all[startKey] && all.GO_LIVE_DATE ? laterDate_(all[startKey], all.GO_LIVE_DATE) : '') : undefined,   // تاريخ بدء خاص بالبرنامج، وفارغ = لن يرحّل
+      hook: !!(j.webhook && all.BOSTA_WEBHOOK_TOKEN),   // يعمل من إشعار خارجي حتى لو كان الموعد متوقفًا
       triggers: j.triggers.map(function (tr) {
         known[tr.fn] = 1;
         return {
@@ -761,7 +757,7 @@ function api_state(t) {
   try { payNext = payNext_(); } catch (e) {}   // معلومة زيادة: متوقفش الرئيسية
   return {
     payNext: payNext,
-    now: nowStr_(), groups: GROUPS, jobs: jobs, others: others, goLive: all.GO_LIVE_DATE || '',
+    now: nowStr_(), jobs: jobs, others: others, goLive: all.GO_LIVE_DATE || '',
     health: JSON.parse(all.APP_HEALTH || 'null'), healthHidden: isHidden_(hidden.health, healthLast_(all)), healthAuto: healthAuto,
     security: secSummary_(),
     logUrl: all.APP_LOG_SHEET_ID ? 'https://docs.google.com/spreadsheets/d/' + all.APP_LOG_SHEET_ID : ''
@@ -776,7 +772,7 @@ function api_runAction(t, jobId, fn) {
     throw new Error('الدالة ' + fn + ' غير موجودة. تأكد من نسخ ملفها إلى المشروع.');
   }
   const r = runLogged_(jobId, 'manual', fn, function () { return globalThis[fn](); });
-  return { id: r.id, status: r.status, error: r.error, summary: r.summary, secs: r.secs, log: r.log };
+  return { id: r.id, status: r.status, error: r.error, summary: r.summary, secs: r.secs, log: r.log, result: resultText_(r.result).substring(0, 20000) };
 }
 
 function api_setTrigger(t, fn, enabled, hour) {

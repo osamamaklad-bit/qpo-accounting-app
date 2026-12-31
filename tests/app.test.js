@@ -214,7 +214,7 @@ test('known failures say what to do and where to fix it', () => {
 });
 test('every setting has a readable name in both languages', () => {
   const run = ui(), a = app(), named = run('LABEL');
-  a.run('JOBS.concat(GROUPS)').forEach(j => (j.props || []).filter(k => k !== j.dryKey).forEach(k => {
+  a.run('JOBS.concat({ props: SHARED_PROPS })').forEach(j => (j.props || []).filter(k => k !== j.dryKey).forEach(k => {
     assert.ok(named[k] && named[k][0] && named[k][1], k); assert.notEqual(run(`keyLabel('${k}')`), k);
   }));
   assert.match(p_(run, 'Missing script property: ALEX_SHEET_ID'), /جدول مندوب إسكندرية/);
@@ -986,4 +986,33 @@ test('Noon: a changed statement, an unknown amount or a wrong file is refused, n
   const odd = a.preview(ncsv([nrow(nst('2027-01-13'), '', '', '2027-01-13', 'other', { pay: -5 })])); assert.equal(odd.statements[0].status, 'bad'); assert.equal(odd.todo, 0);
   assert.throws(() => a.preview('a,b\n1,2'), /ليس ملف معاملات نون/); assert.throws(() => a.preview(csv.replace('EGP', 'USD')), /USD/); assert.throws(() => a.preview(csv.replace(/900(?=\r)/, '901')), /لا يساوي الإجمالي/); assert.throws(() => a.preview(csv.replace(/,2027-01-06(?=,)/g, ',1/6/2027')), /إكسل/);
   assert.throws(() => a.g.api_noonPreview('bad', csv), /AUTH/); assert.equal(a.journals.length, 1);
+});
+
+/* ---------- تنظيم الواجهة ---------- */
+test('every script has one place on the overview, products before stock and never beside it', () => {
+  const h = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8'), a = app();
+  const g = vm.createContext({}); vm.runInContext("let LANG='ar';" + h.slice(h.indexOf('const SHORT = {'), h.indexOf('const ICON = {')).replace(/const modeTag[\s\S]*$/, ''), g);
+  const plan = vm.runInContext('PLAN', g), ids = plan.flatMap(x => x[1]);
+  assert.deepEqual([...ids].sort(), Array.from(a.run('JOBS.map(j => j.id)')).sort());
+  ids.forEach(id => assert.ok(vm.runInContext(`WHAT['${id}'] && WHAT['${id}'][1] && SHORT['${id}']`, g), id));
+  assert.equal(ids[0], 'products'); assert.ok(plan.find(x => x[0] === 'rare')[1].includes('stock'));
+  assert.equal(vm.runInContext("planned([{id:'po'},{id:'new'}]).map(x => x[0] + ':' + x[1].map(j => j.id)).join()", g), 'auto:po,rare:new');
+});
+test('the overview says from which date Bosta and Kashier post, and that Bosta also runs from its webhook', () => {
+  const job = (props, id) => { const a = app({ props }); a.g.ScriptApp = { getProjectTriggers: () => [] }; a.props.APP_HEALTH_AUTO = a.props.APP_BACKUP_AUTO = '1'; return a.g.api_state('tok').jobs.find(j => j.id === id); };
+  assert.equal(job({ BOSTA_PAYOUT_START_DATE: '2027-02-01', GO_LIVE_DATE: '2027-01-01' }, 'bosta').start, '2027-02-01');
+  assert.equal(job({ KASHIER_PAYOUT_START_DATE: '2026-10-01', GO_LIVE_DATE: '2027-01-01' }, 'kashier').start, '2027-01-01');
+  assert.equal(job({ GO_LIVE_DATE: '2027-01-01' }, 'kashier').start, ''); assert.equal(job({ KASHIER_PAYOUT_START_DATE: '2027-01-01', GO_LIVE_DATE: '' }, 'kashier').start, '');
+  assert.equal(job({}, 'po').start, undefined); assert.equal(job({}, 'bosta').hook, false); assert.equal(job({ BOSTA_WEBHOOK_TOKEN: 'x' }, 'bosta').hook, true); assert.equal(job({ BOSTA_WEBHOOK_TOKEN: 'x' }, 'po').hook, false);
+});
+test('a result never shows raw JSON, and a dry run lists its entries', () => {
+  const run = ui();
+  assert.doesNotMatch(run(`human('{"something":{"new":1}}')`), /\{/); assert.doesNotMatch(run(`human('{"processed":["gid://shopify/1","gid')`), /\{/);
+  const h = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8'), g = vm.createContext({});
+  vm.runInContext(h.slice(h.indexOf('function cleanLog('), h.indexOf('const API_URL')) + h.slice(h.indexOf('function fullOf('), h.indexOf('const skipText')), g);
+  const je = n => ({ DocNumber: 'D' + n, TxnDate: '2027-01-02', Line: [{ Amount: 10.5, Description: 'a } "b" {', JournalEntryLineDetail: { PostingType: 'Debit' } }, { Amount: 10.5, JournalEntryLineDetail: { PostingType: 'Credit' } }] });
+  g.log = 'Sat Jan 02 INFO: DRY 2027-01:e1 ' + JSON.stringify(je(1)) + '\nSat Jan 02 INFO: ' + JSON.stringify(je(2), null, 2) + '\nSat Jan 02 INFO: {"ok":true}\n{"cut';
+  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('entriesIn(log)', g))), [1, 2].map(n => ({ no: 'D' + n, d: '2027-01-02', sum: 10.5 })));
+  g.r = { summary: '{"cut', log: 'RESULT: {"ok":true}\n\nx' }; assert.equal(vm.runInContext('fullOf(r)', g), '{"ok":true}');
+  g.r = { summary: 'boom', error: 'boom', log: '', result: '' }; assert.equal(vm.runInContext('fullOf(r)', g), 'boom');
 });
