@@ -62,12 +62,12 @@ const JOBS = [
   },
   {
     id: 'gads', group: 'A', name: 'Google Ads ← قيود QBO', name_en: 'Google Ads → QBO journals',
-    desc: 'يقرأ ورقة GADS_TX: المصروف اليومي (بعد انتهاء اليوم)، والسداد، والأرصدة.',
-    desc_en: 'Reads the GADS_TX tab: daily spend (once the day is over), payments and credits.',
+    desc: 'المصروف اليومي (بعد انتهاء اليوم) من ورقة GADS التي تمتلئ وحدها، والدفعات والأرصدة من ورقة GADS_TX (تقرير الفوترة الذي تلصقه من جوجل).',
+    desc_en: 'Daily spend (once the day is over) from the GADS tab, which fills itself; payments and credits from the GADS_TX tab (the Google billing report you paste).',
     dryKey: 'GADS_DRY_RUN',
     actions: [
       { fn: 'gadsSync50Dry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
-      { fn: 'gadsSync50Post', label: 'ترحيل آخر 50 حركة', label_en: 'Post latest 50 items', post: true }
+      { fn: 'gadsSync50Post', label: 'رحّل المصروف والدفعات', label_en: 'Post spend and payments', post: true }
     ],
     triggers: [{ fn: 'cron_gads', label: 'يوميًا', label_en: 'Daily', type: 'daily', hour: 10 }],
     props: ['SPREAD_SHEET_ID2', 'QBO_GADS_EXPENSE_ACCOUNT_ID', 'QBO_GADS_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID', 'GADS_DRY_RUN']
@@ -995,20 +995,24 @@ function healthRun_() {
     const po = SpreadsheetApp.openById(req_('SPREAD_SHEET_ID'));
     if (!po.getSheetByName('PO')) notes.push('"' + po.getName() + '": PO tab will be created on the first run');
     else notes.push('PO ✓');
-    const g = SpreadsheetApp.openById(req_('SPREAD_SHEET_ID2')).getSheetByName('GADS_TX');
-    if (!g) return { status: 'error', msg: 'SPREAD_SHEET_ID2: tab "GADS_TX" missing' };
-    const vals = g.getDataRange().getValues(), H = vals[0].map(function (h) { return String(h).trim().toLowerCase(); });
-    const di = H.indexOf('date');
-    let newest = '';
-    vals.slice(1).forEach(function (r) {
-      const d = gadsDay_(r[di], String(r[di]), APP.TZ);   // نفس قراية التاريخ اللي سكريبت جوجل أدز بيستخدمها
-      if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > newest) newest = d;
-    });
-    notes.push('GADS_TX ✓ (' + (newest || '?') + ')');
-    const stale = newest && newest < Utilities.formatDate(new Date(Date.now() - 3 * 864e5), APP.TZ, 'yyyy-MM-dd');
-    return stale ? { status: 'warn', msg: notes.join(' · '),
-      fix: 'آخر بيانات في ورقة GADS_TX بتاريخ ' + newest + '. تأكد أن المصدر الذي يملؤها ما زال يعمل.', fix_en: 'The newest row in GADS_TX is ' + newest + '. Check that whatever fills it is still running.' }
-      : { msg: notes.join(' · ') };
+    const gs = SpreadsheetApp.openById(req_('SPREAD_SHEET_ID2')), ago = function (n) { return Utilities.formatDate(new Date(Date.now() - n * 864e5), APP.TZ, 'yyyy-MM-dd'); };
+    // آخر تاريخ في عمود التاريخ (بنفس قراءة سكريبت جوجل أدز). null = الورقة غير موجودة
+    const newest = function (tab, col) {
+      const g = gs.getSheetByName(tab);
+      if (!g) return null;
+      return g.getDataRange().getValues().reduce(function (m, r) {
+        const d = gadsDay_(r[col], String(r[col]), APP.TZ);
+        return /^\d{4}-\d{2}-\d{2}$/.test(d) && d > m ? d : m;
+      }, '');
+    };
+    const spend = newest('GADS', 0), tx = newest('GADS_TX', 0);
+    if (spend === null || tx === null) return { status: 'error', msg: 'SPREAD_SHEET_ID2: tab "' + (spend === null ? 'GADS' : 'GADS_TX') + '" missing' };
+    notes.push('GADS ✓ (' + (spend || '?') + ')', 'GADS_TX ✓ (' + (tx || '?') + ')');
+    if (spend < ago(3)) return { status: 'warn', msg: notes.join(' · '),
+      fix: 'آخر مصروف في ورقة GADS بتاريخ ' + (spend || '؟') + '. تأكد أن السكريبت داخل حساب إعلانات جوجل ما زال يعمل كل يوم.', fix_en: 'The newest spend in GADS is ' + (spend || '?') + '. Check that the script in the Google Ads account still runs daily.' };
+    if (tx < ago(40)) return { status: 'warn', msg: notes.join(' · '),
+      fix: 'آخر حركة في ورقة GADS_TX بتاريخ ' + (tx || '؟') + '. الصق فيها تقرير الفوترة الجديد من جوجل حتى تُرحَّل الدفعات.', fix_en: 'The newest row in GADS_TX is ' + (tx || '?') + '. Paste a new Google billing report so payments are posted.' };
+    return { msg: notes.join(' · ') };
   }), 'تأكد من SPREAD_SHEET_ID و SPREAD_SHEET_ID2 ومن أن للحساب صلاحية عليهما.', 'Check SPREAD_SHEET_ID and SPREAD_SHEET_ID2 and that this account can open them.'));
 
   out.push(hc_('setup', 'الإعدادات العامة', 'General setup', function () {
