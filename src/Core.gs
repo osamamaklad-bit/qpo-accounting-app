@@ -160,8 +160,8 @@ const JOBS = [
   },
   {
     id: 'noon', group: 'B', name: 'كشف نون ← قيود QBO', name_en: 'Noon statement → QBO journals',
-    desc: 'ترفع ملف المعاملات من نون في صفحة "نون": قيد لكل كشف ينقل الطلبات المطابقة في شوبيفاي إلى حساب نون ويسجل الرسوم والإعلانات، وقيد لكل تحويل بنكي. لا يسجل إيرادًا، فالإيراد من شوبيفاي وحده.',
-    desc_en: 'Upload Noon’s transaction file in the Noon tab: one journal per statement moves orders that match Shopify to the Noon account and records fees and ads, and one per bank payout. It never posts revenue; that comes from Shopify only.',
+    desc: 'ترفع ملف المعاملات من نون في صفحة "نون": قيد لكل كشف ينقل الطلبات المطابقة في شوبيفاي إلى حساب نون ويسجل الرسوم والإعلانات. لا يسجل التحويل البنكي، فهو من كشف البنك. ولا يسجل إيرادًا، فالإيراد من شوبيفاي وحده.',
+    desc_en: 'Upload Noon’s transaction file in the Noon tab: one journal per statement moves orders that match Shopify to the Noon account and records fees and ads. The bank payout is not posted; it comes from the bank statement. It never posts revenue; that comes from Shopify only.',
     dryKey: 'NOON_DRY_RUN',
     actions: [
       { fn: 'noonPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
