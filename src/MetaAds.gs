@@ -13,6 +13,7 @@ function metaSpendSync(dryRun) {
   const t0 = Date.now(), p = PropertiesService.getScriptProperties();
   const acc = req_('META_AD_ACCOUNT_ID'), tok = req_('META_TOKEN');
   const tz = 'Africa/Cairo', today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  needGoLive_(dryRun);
   const f = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
   const since = f(new Date(Date.now() - 35 * 864e5)), until = f(new Date(Date.now() - 864e5));
   const exp = dryRun ? p.getProperty('QBO_META_EXPENSE_ACCOUNT_ID') : req_('QBO_META_EXPENSE_ACCOUNT_ID');
@@ -50,7 +51,7 @@ function metaSpendSync(dryRun) {
     sum.currency = rows[i].account_currency || sum.currency;
     if (day >= today || (!amt && !amounts[day])) continue;
     let state;
-    if (done.indexOf(day) > -1) { state = 'DONE'; sum.done++; metaCheckChanged_(day, amt, amounts, sum.changed); }
+    if (done.indexOf(day) > -1) { state = 'DONE'; sum.done++; spendChanged_('META-', 'ميتا', day, amt, amounts, sum.changed); }
     else if (beforeGoLive_(day)) { state = 'before GO_LIVE_DATE'; sum.beforeGoLive++; }
     else { state = dryRun ? 'NEW' : 'POST'; sum.pending++; sum.total = Math.round((sum.total + amt) * 100) / 100; }
     out_('', day + ' | ' + amt + ' ' + (rows[i].account_currency || '') + ' | ' + state);
@@ -78,14 +79,14 @@ function metaSpendSync(dryRun) {
   if (goLive_()) out_('', 'GO_LIVE_DATE ' + goLive_() + ': لا تُرحَّل الأيام التي قبله');
   return sum;
 }
-// ميتا ممكن تعدّل مصروف يوم قديم. لو القيد في QBO اتعدّل للرقم الجديد، التحذير بيختفي لوحده.
-function metaCheckChanged_(day, amt, amounts, changed) {
+// ميتا وجوجل قد تعدّلان مصروف يوم رُحّل. إذا عُدّل القيد في QBO إلى الرقم الجديد اختفى التحذير وحده.
+function spendChanged_(prefix, who, day, amt, amounts, changed) {
   if (amounts[day] === undefined || Math.abs(amounts[day] - amt) < 1) return;
-  const je = qboFindByDoc_('journalentry', 'META-' + day)[0];
+  const je = qboFindByDoc_('journalentry', prefix + day)[0];
   const booked = je ? Number(je.TotalAmt) || qboPayloadTotal_('journalentry', je) : 0;
   if (Math.abs(booked - amt) < 1) { amounts[day] = amt; return; }
   changed.push({ day: day, booked: booked, now: amt });
-  out_('WARN', 'WARN: عدّلت ميتا مصروف ' + day + ': المسجّل في QBO ' + booked + ' والرقم الجديد ' + amt + '. عدّل القيد META-' + day + ' في QuickBooks.');
+  out_('WARN', 'WARN: تغيّر مصروف ' + who + ' ليوم ' + day + ': المسجّل في QBO ' + booked + ' والرقم الجديد ' + amt + '. عدّل القيد ' + prefix + day + ' في QuickBooks.');
 }
 function metaSpendDry()  { return metaSpendSync(true); }
 function metaSpendPost() { return metaSpendSync(dryRun_('META_DRY_RUN')); }

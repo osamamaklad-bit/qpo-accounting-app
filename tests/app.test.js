@@ -7,7 +7,7 @@ const SRC = path.join(__dirname, '..', 'src');
 function app(opts) {
   opts = opts || {};
   const w = { now: new Date(opts.now || '2027-01-10T10:00:00Z'), props: Object.assign({
-    QBO_REALM_ID: '1', SHOP: 's.myshopify.com', PAYROLL_DRY_RUN: 'false', APP_PASSWORD: 'correct horse battery',
+    QBO_REALM_ID: '1', SHOP: 's.myshopify.com', PAYROLL_DRY_RUN: 'false', GO_LIVE_DATE: '2026-01-01', APP_PASSWORD: 'correct horse battery',
     QBO_RENT_EXPENSE_ACCOUNT_ID: '1', QBO_SALARY_EXPENSE_ACCOUNT_ID: '2', QBO_CASH_ACCOUNT_ID: '3', QBO_BANK_ACCOUNT_ID: '4', QBO_ADVANCES_ACCOUNT_ID: '5',
     PAYROLL_ITEMS: JSON.stringify([{ id: 'e1', type: 'salary', name: 'X', amount: 5000, payFrom: 'cash', recurrence: 'monthly', day: 1, advanceBalance: 0, deduction: { kind: 'none' } }])
   }, opts.props), cache: { QBO_ACCESS_TOKEN: 'q', APP_S_tok: '1' }, journals: [], qbo: {}, urls: [], shopify: opts.shopify };
@@ -165,7 +165,7 @@ test('transfers older than the latest 50 come back only if received since go-liv
   const nodes = Array.from({ length: 60 }, (_, i) => ({ id: 't' + i, name: '#T' + i, status: 'TRANSFERRED',
     shipments: { nodes: [{ dateReceived: i === 55 || i === 3 ? '2027-01-05T10:00:00Z' : '2026-11-01T10:00:00Z' }] } }));
   const shopify = (q, v) => { const o = Number(v.after || 0); return { inventoryTransfers: { nodes: nodes.slice(o, o + 25), pageInfo: { hasNextPage: o + 25 < 60, endCursor: String(o + 25) } } }; };
-  const ids = g => Array.from(app({ shopify, props: g ? { GO_LIVE_DATE: g } : {} }).run(`getOlderReceivedTransfers_(${P}, 't')`), t => t.id);
+  const ids = g => Array.from(app({ shopify, props: { GO_LIVE_DATE: g } }).run(`getOlderReceivedTransfers_(${P}, 't')`), t => t.id);
   assert.deepEqual(ids('2027-01-01'), ['t55']); assert.deepEqual(ids(''), []);
 });
 test('testOne posts nothing before GO_LIVE_DATE', () => {
@@ -376,7 +376,7 @@ test('Meta: a changed day warns until the QuickBooks entry is corrected', () => 
   a.row.spend = '70.5'; assert.equal(a.g.metaSpendPost().changed, undefined);
   a.row.spend = '90';
   const r = a.g.api_runAction('tok', 'meta', 'metaSpendPost');
-  assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /تغيّر مصروفها في ميتا/);
+  assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /أيام تغيّر مصروفها بعد ترحيلها: 1/);
   assert.equal(a.g.metaSpendPost().changed[0].booked, 70); assert.equal(a.journals.length, 1);
   a.journals[0].Line.forEach(l => { l.Amount = 90; });
   assert.equal(a.g.metaSpendPost().changed, undefined); assert.equal(JSON.parse(a.props.META_DAY_AMOUNTS)['2027-01-05'], 90);
@@ -705,4 +705,96 @@ test('stock: the result reads as a sentence', () => {
   const run = ui(), h = o => run(`human(${JSON.stringify(JSON.stringify(o))})`);
   assert.match(h({ stock: 5, up: 3, down: 0, value: 105, skip: 1, left: 0, dryRun: true, why: 'po' }), /^تجربة: منتجات تزيد كميتها: 3.*105.*أوامر الشراء/);
   assert.match(h({ stock: 5, up: 0, down: 0, value: 0, skip: 0, left: 0, dryRun: false }), /متطابقة/);
+});
+
+/* ---------- إصلاحات ما قبل الترحيل الفعلي ---------- */
+test('the payroll schedule only reminds: it posts nothing and names what is due', () => {
+  const a = app({ props: { GO_LIVE_DATE: '2027-01-01' } }); a.run('cron_payroll()');
+  const L = JSON.parse(a.props.APP_LAST_payroll);
+  assert.equal(a.journals.length, 0); assert.equal(L.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(L.summary)})`), /مستحقة لم تُدفع: 1 .*5,000.*لم يُرحَّل/);
+  a.g.api_payrollPay('tok', 'e1'); a.run('cron_payroll()');
+  assert.equal(a.journals.length, 1); assert.equal(JSON.parse(a.props.APP_LAST_payroll).status, 'ok');
+  const b = app({ now: '2026-12-31T10:00:00Z', props: { GO_LIVE_DATE: '2027-01-01' } }); assert.equal(b.g.payrollRemind().payDue, 0);
+});
+test('a posting button is refused when the dry-run mode is not the one the screen showed', () => {
+  const a = app(); a.g.ContentService = { createTextOutput: s => ({ setMimeType: () => s }), MimeType: {} };
+  const ui_ = b => JSON.parse(a.g.uiApi_({ postData: { contents: JSON.stringify(b) } })), pay = { fn: 'api_payrollPay', args: ['tok', 'e1'] };
+  for (const b of [pay, Object.assign({ dry: true }, pay)]) assert.match(ui_(b).error, /وضع التجربة تغيّر/);
+  assert.match(ui_({ fn: 'api_payrollAdvance', args: ['tok', 'e1', 100, REQ], dry: true }).error, /وضع التجربة/);
+  assert.match(ui_({ fn: 'api_runAction', args: ['tok', 'payroll', 'payrollRunDue'], dry: true }).error, /وضع التجربة/);
+  assert.match(ui_({ fn: 'api_cashAdjust', args: ['tok', REQ], dry: false }).error, /وضع التجربة/);   // CASH_DRY_RUN فارغ = تجربة
+  assert.equal(ui_({ fn: 'api_payrollPay', args: ['bad', 'e1'] }).error, 'AUTH'); assert.equal(a.journals.length, 0);
+  assert.equal(ui_({ fn: 'api_runAction', args: ['tok', 'payroll', 'payrollPreview'] }).ok, true);   // زر التجربة لا يحتاج إلى الوضع
+  assert.equal(ui_(Object.assign({ dry: false }, pay)).result.status, 'ok'); assert.equal(a.journals.length, 1);
+});
+test('every posting call in the dashboard sends the mode it showed', () => {
+  const h = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8');
+  ['api_payrollPay', 'api_payrollAdvance', 'api_cashAdjust'].forEach(f => { assert.ok(h.includes(`callSeen(dry, '${f}'`), f); assert.ok(!h.includes(`call('${f}'`), f); });
+  assert.deepEqual([...h.matchAll(/[^n]\bcall\('api_runAction', TOKEN, ([^)]*)\)/g)].map(m => m[1]), ['j.id, a.preview', 'id, ex ? ex.fn : s.test', "'payroll', 'payrollPreview'", "'backup', 'backupNow'"]);
+});
+test('cash count: no difference is posted while the books have no opening balance', () => {
+  for (const bal of [0, -50]) {
+    const a = cashApp(); a.qbo.Account[0].CurrentBalance = bal; a.g.api_cashCount('tok', 42000, REQ);
+    assert.throws(() => a.g.api_cashAdjust('tok', REQ), /الرصيد الافتتاحي/); assert.equal(a.journals.length, 0);
+  }
+});
+test('purchase orders: after go-live nothing received since can be marked as processed', () => {
+  const a = poApp({ GO_LIVE_DATE: '2027-01-01' });
+  assert.throws(() => a.g.markExistingAsProcessed(), /2027-01-01/); assert.equal(a.props.PROCESSED, '[]'); assert.equal(a.run('poMarkLocked_()'), true);
+  delete a.props.PROCESSED; a.run("getReceivedTransfers_ = () => ['new', 'old', 'none'].map(id => ({ id, name: id })); getTransferReceivedDay_ = (p, t, id) => ({ new: '2027-01-08', old: '2026-12-20', none: '' })[id]");
+  a.g.markExistingAsProcessed(); assert.equal(a.props.PROCESSED, '["old","none"]');
+});
+test('without a go-live date nothing posts for real, and test runs still work', () => {
+  const G = { GO_LIVE_DATE: '' }, miss = /Missing script property: GO_LIVE_DATE/;
+  assert.throws(() => poApp(G).g.dailyRun(), miss); assert.throws(() => poApp(G).g.testOne(), miss); assert.throws(() => poApp(G).g.reclassExistingBills(), miss);
+  assert.throws(() => txApp([], G).g.metaSpendPost(), miss); assert.throws(() => app({ props: G }).g.gadsSync50Post(), miss);
+  assert.throws(() => app({ props: Object.assign({}, BOSTA, G) }).g.runSync(), miss);
+  assert.throws(() => app({ props: { GO_LIVE_DATE: '', KASHIER_PAYOUT_START_DATE: '2027-01-01', KASHIER_PAYOUT_DRY_RUN: 'false' } }).g.kashierPayoutRun(), miss);
+  const p = app({ props: G }); assert.match(p.g.api_payrollPay('tok', 'e1').error, miss); assert.match(p.g.api_payrollAdvance('tok', 'e1', 10, REQ).error, miss); assert.throws(() => p.g.payrollRunDue(), miss);
+  const c = cashApp(G); c.g.api_cashCount('tok', 940, REQ); assert.throws(() => c.g.api_cashAdjust('tok', REQ), miss);
+  assert.throws(() => p.run("qboPost_('journalentry', {})"), miss); assert.equal(p.journals.length + c.journals.length, 0);
+  assert.equal(poApp(Object.assign({ PO_DRY_RUN: 'true' }, G)).g.dailyRun().dryRun, true);
+});
+test('Bosta and Kashier say so when the first payout date is missing', () => {
+  assert.throws(() => app({ props: Object.assign({}, BOSTA, { BOSTA_PAYOUT_START_DATE: '' }) }).g.bostaDry(), /Missing script property: BOSTA_PAYOUT_START_DATE/);
+  assert.throws(() => app().g.kashierDry(), /Missing script property: KASHIER_PAYOUT_START_DATE/);
+});
+const alexApp = (tot, orders) => { const a = app({ props: { ALEX_SHEET_ID: 'S', ALEX_DRY_RUN: 'false', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: '72', QBO_ALEX_SHIPPING_ACCOUNT_ID: '177' } });
+  a.g.Utilities.DigestAlgorithm.MD5 = 'md5'; const row = (e, f, g, h) => ['', '', '', '', e, f, g, h, ''];
+  a.g.SpreadsheetApp = sheet([row(...tot, ''), row('', 'شحن اجمالي', '', ''), ...orders.map(o => row(o[1], '', '', o[0]))]); return a; };
+test('Alexandria: a value that is not a number, or a repeated order, stops the batch', () => {
+  assert.throws(() => alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '250 ج']]).g.alexPost(), /#2 ليست رقمًا: "250 ج"/);
+  assert.throws(() => alexApp(['1000', '50', '950'], [['#1', '500'], ['1', '500']]).g.alexPost(), /#1 مكرر/);
+  const a = alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '']]); a.g.alexPost(); assert.equal(sides(a.journals[0]), 'D 3 450 | D 177 50 | C 72 500');
+});
+const gadsApp = (rows, props) => { const a = app({ props: Object.assign({ QBO_GADS_EXPENSE_ACCOUNT_ID: 'E', QBO_GADS_CLEARING_ACCOUNT_ID: 'C', QBO_META_PAYMENT_ACCOUNT_ID: 'P' }, props) });
+  a.set = r => { a.g.SpreadsheetApp = sheet([GADS[0], ...r]); }; a.set(rows); return a; };
+const gPay = (credit, bal, text) => ['Jan 5, 2027', 'Payments', text || 'Manual payment: Visa 4220. A97', '--', credit, bal];
+test('Google payments: a new export of the same payment is not posted twice, equal payments are both posted', () => {
+  const a = gadsApp([gPay('-EGP1,500.92', 'EGP49.89')]); a.g.gadsSync50Post();
+  a.set([gPay('-1500.92', '49.89', 'Payment: Visa')]); assert.equal(a.g.gadsSync50Post().posted, 0); assert.equal(sides(a.journals[0]), 'D C 1500.92 | C P 1500.92');
+  a.set([gPay('-1500.92', '49.89'), gPay('-1500.92', '1550.81')]); assert.equal(a.g.gadsSync50Post().posted, 1); assert.equal(a.journals.length, 2);
+  const old = gadsApp([gPay('-EGP1,500.92', 'EGP49.89')], { GADS_TX_PROCESSED: JSON.stringify(['PAY|2027-01-05|Payments Manual payment: Visa 4220. A97|1500.92|EGP49.89']) });
+  assert.equal(old.g.gadsSync50Post().posted, 0);   // مفتاح بالشكل القديم
+});
+test('Google: a refund and a credit are posted in the right direction', () => {
+  const a = gadsApp([gPay('EGP200.00', 'EGP249.89', 'Refund issued: payment A97'), ['Jan 6, 2027', 'Credits', 'Promotional credit', '--', '-EGP30.00', 'EGP219.89'], gPay('EGP0.00', 'EGP1', 'Monthly charge declined: Visa for 900.00')]);
+  a.g.gadsSync50Post(); assert.deepEqual(a.journals.map(sides).sort(), ['D C 30 | C E 30', 'D P 200 | C C 200']);
+});
+test('Google: a posted day whose spend changed warns until the QuickBooks entry is corrected', () => {
+  const day = v => [['2027-01-05', 'Campaigns', 'x', 'EGP' + v, 'EGP0.00', '']], a = gadsApp(day(100)); a.g.gadsSync50Post();
+  a.set(day('100.50')); assert.equal(a.g.gadsSync50Post().changed, undefined);
+  a.set(day(180)); const r = a.g.api_runAction('tok', 'gads', 'gadsSync50Post'), txt = ui()(`human(${JSON.stringify(r.summary)})`);
+  assert.equal(r.status, 'warn'); assert.match(r.log, /جوجل ليوم 2027-01-05.*GADS-2027-01-05/); assert.match(txt, /لا يوجد جديد.*بعد ترحيلها: 1/); assert.equal(a.journals.length, 1);
+  a.set(day(0)); assert.equal(a.g.gadsSync50Post().changed[0].now, 0);
+  a.set(day(180)); a.journals[0].Line.forEach(l => { l.Amount = 180; }); assert.equal(a.g.gadsSync50Post().changed, undefined);
+  assert.equal(JSON.parse(a.props.GADS_DAY_AMOUNTS)['2027-01-05'], 180);
+});
+test('Bosta and Kashier: a one-piastre rounding gap is posted as its own line, so the entry balances', () => {
+  const net = L => Math.round(L.reduce((s, l) => s + (l[0] === 'Debit' ? l[2] : -l[2]), 0) * 100);
+  assert.deepEqual(Array.from(bostaJe(450.01, []).pop()), ['Credit', 'F', 0.01]); assert.deepEqual(Array.from(bostaJe(449.99, []).pop()), ['Debit', 'F', 0.01]);
+  [450.01, 449.99, 450].forEach(x => assert.equal(net(bostaJe(x, [])), 0)); assert.throws(() => bostaJe(450.02, []), /does not match/);
+  const a = app({ props: { KASHIER_QBO_CLEARING_ACC_ID: 'C', KASHIER_FEES_ACC_ID: 'F', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: 'U' } });
+  [97.01, 96.99, 97].forEach(x => { const je = a.run(`kashierBuildJournal_({ id: 'BT-1', date: '2027-01-05', net: ${x} }, [{ id: 'S', gross: 100, net: 97, fee: 3 }], {})`);
+    assert.equal(net(je.Line.map(l => [l.JournalEntryLineDetail.PostingType, '', l.Amount])), 0); });
 });

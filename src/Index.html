@@ -578,6 +578,7 @@ const I18N = {
     tabCash:'الخزنة', tabSup:'الموردون', accReview:'راجع الحسابات', accReviewD:'اسم الحساب المقابل لكل إعداد في الشركة المرتبطة. إذا لم يكن الاسم هو المقصود، فاضغط عليه وغيّره.', accGone:id => `رقم ${id} غير موجود في هذه الشركة`, accEmpty:'لم يُحدَّد بعد', acc_missing:'غير موجود', acc_type:'نوع غير مناسب', acc_empty:'فارغ', acc_ok:'موجود',
     cashBal:'رصيد الخزنة في QuickBooks', cashLast:(d,x) => `آخر عدّ ${d} · ${x}`, cashNever:'لم تُعدّ الخزنة بعد', noDiff:'مطابقة', short:a => `عجز ${a}`, over:a => `زيادة ${a}`, cashNeg:'الرصيد بالسالب، وهذا غير ممكن في خزنة فعلية. الأرجح أن أموالًا دخلت ولم تُسجَّل.',
     count:'عدّ الخزنة', counts:'سجل العدّ',
+    cntFirst:b => `هذا أول فرق يُسجَّل في الدفاتر. رصيد الخزنة في QuickBooks وقت العدّ: ${b}.\n\nهل أدخلت الرصيد الافتتاحي للخزنة (المبلغ الذي كان فيها يوم البدء) وسجّلت كل ما دخل وخرج بعده؟ إن لم تفعل فاضغط إلغاء.`, cntNoOpen:'كان رصيد الخزنة في QuickBooks صفرًا أو أقل وقت هذا العدّ، لذلك لا يمكن تسجيل الفرق: سيُحسب المبلغ كله زيادة. أدخل الرصيد الافتتاحي في QuickBooks، ثم أعد العدّ.',
     cashEarly:d => `يبدأ التسجيل الفعلي من تاريخ البدء ${d}.`, 
     movedOk:id => `تم التسجيل · قيد ${id}`, movedDry:'تجربة: لم يُسجَّل شيء', 
     countsNone:'لا يوجد عدّ مسجّل بعد. عدّ الخزنة في آخر اليوم.', cntQ:'كم عددت؟', cntBook:'الرصيد في الدفاتر', cntDiff:'الفرق', cntMine:'المبلغ المعدود', cntSave:'احفظ العدّ', cntOk:'الخزنة مطابقة', cntTip:'راجع أولًا: هل هناك مصروف لم يُسجَّل؟ إن وُجد، فسجّله في QuickBooks ثم أعد العدّ. وإن لم تجد السبب، فسجّل الفرق.', cntPost:a => `سجّل ${a} في فروق الخزنة`, cntNoAcc:'لتسجيل الفرق، اختر حساب "فروق الخزنة" من الإعدادات.', cntDone:id => `الفرق مسجّل · قيد ${id}`, cntHint:'العدّ وحده لا يكتب شيئًا في QuickBooks.',
@@ -614,7 +615,7 @@ const I18N = {
     needTitle:'يحتاج إلى خطوة منك', okTitle:'يعمل جيدًا', restTitle:'باقي البرامج',
     payOk:'تم الدفع والتسجيل', nextPay:n => `التالي: ${n}`, sendRcpt:'أرسل الإيصال', backList:'العودة إلى القائمة', qbEntry:'قيد QuickBooks', rcpt:(n,p,g,d,a) => `${n} - ${p}\nالمبلغ: ${g}${d ? `\nالخصم: ${d}` : ''}\nالصافي المدفوع: ${a}`,
     grpConn:'الاتصال والبيانات', grpAcc:'حسابات QuickBooks', saved:'محفوظ', rejected:'يحتاج إلى تغيير', saveTest:'احفظ وجرّب الاتصال', testOk:x => `${x}: الاتصال يعمل`, testBad:(x,f) => `${x}: ${f}`, testingC:'تم الحفظ. جارٍ اختبار الاتصال... (نحو 20 ثانية)',
-    connBad:n => `مشكلة في الاتصال: ${n}`, openConn:'افتح الاتصالات', autoCheck:'افحص تلقائيًا كل يوم الساعة 8 صباحًا', oldRec:n => ` · مستلَمة قبل تاريخ البدء (دون Bill): ${n}`, metaChg:n => ` · ${n === 1 ? 'يوم' : n + ' أيام'} تغيّر مصروفها في ميتا (انظر السجل)`,
+    connBad:n => `مشكلة في الاتصال: ${n}`, openConn:'افتح الاتصالات', autoCheck:'افحص تلقائيًا كل يوم الساعة 8 صباحًا', oldRec:n => ` · مستلَمة قبل تاريخ البدء (دون Bill): ${n}`, metaChg:n => ` · أيام تغيّر مصروفها بعد ترحيلها: ${n} (انظر السجل)`,
     navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', today:'اليوم', yesterday:'أمس', am:'ص', pm:'م',
     schedN:n => `المواعيد المفعّلة: ${n}`, startsOn:d => `تاريخ البدء ${d}`, logAll:'الكل', logProblems:n => `مشكلات · ${n}`,
     payLeft:'المتبقي للدفع', payDone:(a,b) => `دُفع ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لا توجد بنود بعد. اضغط "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
@@ -673,6 +674,7 @@ const I18N = {
     tabCash:'Cash box', tabSup:'Suppliers', accReview:'Review accounts', accReviewD:'The account behind each setting in the connected company. If a name isn’t the one you meant, press it and change it.', accGone:id => `ID ${id} isn’t in this company`, accEmpty:'Not set', acc_missing:'Missing', acc_type:'Wrong type', acc_empty:'Empty', acc_ok:'Found',
     cashBal:'Cash box balance in QuickBooks', cashLast:(d,x) => `Last count ${d} · ${x}`, cashNever:'Not counted yet', noDiff:'Matches', short:a => `Short ${a}`, over:a => `Over ${a}`, cashNeg:'The balance is negative, which a real cash box can’t be. Money probably came in without being recorded.',
     count:'Count cash', counts:'Count history',
+    cntFirst:b => `This is the first difference posted to the books. The cash balance in QuickBooks at the count was ${b}.\n\nDid you enter the opening balance (the cash in the box on the go-live date) and record everything since? If not, press Cancel.`, cntNoOpen:'The cash balance in QuickBooks was zero or less at this count, so the difference can’t be posted: the whole amount would count as extra. Enter the opening balance in QuickBooks, then count again.',
     cashEarly:d => `Real posting starts on the go-live date, ${d}.`, 
     movedOk:id => `Recorded · entry ${id}`, movedDry:'Dry run: nothing recorded', 
     countsNone:'No counts yet. Count the box at the end of the day.', cntQ:'How much did you count?', cntBook:'Balance in the books', cntDiff:'Difference', cntMine:'You counted', cntSave:'Save count', cntOk:'The cash box matches', cntTip:'Check first: is an expense missing? If so, record it in QuickBooks and count again. If you can’t find the cause, post the difference.', cntPost:a => `Post ${a} to cash over/short`, cntNoAcc:'To post the difference, pick the “Cash over/short” account in Settings.', cntDone:id => `Difference posted · entry ${id}`, cntHint:'The count itself writes nothing to QuickBooks.',
@@ -709,7 +711,7 @@ const I18N = {
     needTitle:'Needs a step from you', okTitle:'Running fine', restTitle:'Other scripts',
     payOk:'Paid and posted', nextPay:n => `Next: ${n}`, sendRcpt:'Send receipt', backList:'Back to list', qbEntry:'QuickBooks entry', rcpt:(n,p,g,d,a) => `${n} - ${p}\nAmount: ${g}${d ? `\nDeduction: ${d}` : ''}\nNet paid: ${a}`,
     grpConn:'Connection and data', grpAcc:'QuickBooks accounts', saved:'Saved', rejected:'Needs changing', saveTest:'Save and test connection', testOk:x => `${x}: connected`, testBad:(x,f) => `${x}: ${f}`, testingC:'Saved. Testing the connection… (about 20 seconds)',
-    connBad:n => `Connection problem: ${n}`, openConn:'Open connections', autoCheck:'Check by itself every day at 8 AM', oldRec:n => ` · ${n} received before go-live (no bill)`, metaChg:n => ` · ${n} day(s) changed in Meta (see log)`,
+    connBad:n => `Connection problem: ${n}`, openConn:'Open connections', autoCheck:'Check by itself every day at 8 AM', oldRec:n => ` · ${n} received before go-live (no bill)`, metaChg:n => ` · ${n} day(s) changed after posting (see log)`,
     navPayroll:'Payroll', navAlex:'Alex', navMore:'More', today:'Today', yesterday:'Yesterday', am:'AM', pm:'PM',
     schedN:n => `${n} active schedules`, startsOn:d => `Go-live ${d}`, logAll:'All', logProblems:n => `Problems · ${n}`,
     payLeft:'Left to pay', payDone:(a,b) => `${a} of ${b} paid`, salaries:'Salaries', rents:'Rent', payEmpty:'No lines yet. Press “Add line”.', fromX:x => `From ${x}`, dedOf:(k,a) => `Deduction (${k}) ${a}`,
@@ -863,6 +865,9 @@ function human(s){
       ? `${o.created} new · ${o.updated} updated · ${o.noChanges} unchanged · ${o.failed} problems` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · stopped early, press again' : '')
       : `${o.created} جديد · ${o.updated} مُحدَّث · ${o.noChanges} دون تغيير · ${o.failed} به مشكلة` + (o.skipped ? ' · ' + t('skipN', o.skipped) : '') + (o.timedOut ? ' · توقف قبل أن يكتمل، اضغط مرة أخرى' : ''));
   }
+  if ('payDue' in o) return !o.payDue ? (en ? 'No unpaid salaries or rent due today.' : 'لا توجد رواتب أو إيجارات مستحقة.')
+    : en ? `Due and not paid: ${o.payDue}, total ${n(o.total)}. Nothing was posted; pay from the Payroll tab.` : `رواتب وإيجارات مستحقة لم تُدفع: ${o.payDue} بإجمالي ${n(o.total)}. لم يُرحَّل شيء، ادفعها من صفحة الرواتب.`;
+  if (o.gads) return (!o.posted ? (en ? 'Nothing new to post.' : 'لا يوجد جديد للترحيل.') : en ? `${o.posted} items posted, total ${n(o.total)}` : `الحركات المُرحَّلة: ${o.posted} بإجمالي ${n(o.total)}`) + (Array.isArray(o.changed) ? t('metaChg', o.changed.length) : '');
   if ('stock' in o) return stockText(o);
   if ('metaCharges' in o){   // تجربة قراءة دفعات ميتا
     return (!o.metaCharges ? (en ? `No Meta payments found in the last ${o.days} days` : `لم تظهر دفعات لميتا في آخر ${o.days} يومًا`)
@@ -944,7 +949,7 @@ function actionLabel(jobId, fn){
   const j = STATE && STATE.jobs.find(x => x.id === jobId);
   const a = j && j.actions.find(x => x.fn === base);
   if (a) return pick(a, 'label');
-  const extra = { payrollPay: LANG === 'en' ? 'Pay' : 'دفع', payrollAdvance: LANG === 'en' ? 'Advance' : 'سلفة', cashAdjust: LANG === 'en' ? 'Count difference' : 'فرق العدّ', backupRestore: LANG === 'en' ? 'Restore' : 'استرجاع', handleBostaWebhook_: 'Webhook',
+  const extra = { payrollPay: LANG === 'en' ? 'Pay' : 'دفع', payrollAdvance: LANG === 'en' ? 'Advance' : 'سلفة', cashAdjust: LANG === 'en' ? 'Count difference' : 'فرق العدّ', backupRestore: LANG === 'en' ? 'Restore' : 'استرجاع', payrollRemind: LANG === 'en' ? 'Reminder' : 'تذكير', handleBostaWebhook_: 'Webhook',
     dailySync: LANG === 'en' ? 'Daily run' : 'تشغيل يومي', kashierPayoutDaily: LANG === 'en' ? 'Daily run' : 'تشغيل يومي' }[base];
   return extra ? extra + (fn.includes(':') ? ' · ' + fn.split(':').slice(1).join(':') : '') : fn;
 }
@@ -952,8 +957,11 @@ function cleanLog(s){ return String(s || '').replace(/^.*?\b(INFO|WARNING|SEVERE
 
 const API_URL = 'https://script.google.com/macros/s/AKfycby5qiOh4iZ902dce7d7sPaKOmZy3pH92fCqL6mDwAfnPtIIC3ZjRDUlFCVsMhALMTUv/exec?src=ui';
 
-function call(fn, ...args){
-  const p = fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args}) })
+const call = (fn, ...args) => send({ fn, args });
+// للأزرار التي ترحّل: نرسل وضع التجربة الذي رآه المستخدم، والسيرفر يرفض إذا كان الوضع قد تغيّر
+const callSeen = (dry, fn, ...args) => send({ fn, args, dry: !!dry });
+function send(body){
+  const p = fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) })
         .catch(() => { throw new Error(t('connFail', API_URL.split('?')[0])); })
         .then(r => r.json().catch(() => { throw new Error(t('badReply', r.status)); }))
         .then(d => { if (!d.ok) throw new Error(d.error); return d.result; });
@@ -1218,7 +1226,7 @@ async function previewAct(j, a, label){
 }
 async function runAct(ji, ai){
   if (RUNNING){ toast(t('busy')); return; }
-  const j = STATE.jobs[ji], a = j.actions[ai], label = jn(j) + ' ← ' + pick(a,'label');
+  const j = STATE.jobs[ji], a = j.actions[ai], dry = j.dry, label = jn(j) + ' ← ' + pick(a,'label');
   if (a.preview && j.dry !== true){ if (!await previewAct(j, a, label)) return; }
   else if (a.post && j.dry !== true){ if (!await ask(t('postConfirm', label), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return; }
   else if (a.confirm && !await ask(t('confirm', pick(a,'label')))) return;
@@ -1227,7 +1235,7 @@ async function runAct(ji, ai){
   const t0 = Date.now();
   toast(t('runningToast', pick(a,'label')), 0);
   try{
-    const r = await call('api_runAction', TOKEN, j.id, a.fn);
+    const r = await callSeen(dry, 'api_runAction', TOKEN, j.id, a.fn);
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'));
     openModal(label, `${pill(r.status)} ${esc(human(r.summary))}`, r.log);
   }catch(e){
@@ -1348,7 +1356,7 @@ function propInput(p){
 }
 // شرح كل إعداد: بيعمل إيه وتجيبه منين
 const HELP = {
-  GO_LIVE_DATE:['لا تُرحَّل أي حركة قبل هذا التاريخ في أي برنامج (yyyy-MM-dd).','Nothing dated before this is posted by any script (yyyy-MM-dd).'],
+  GO_LIVE_DATE:['لا تُرحَّل أي حركة قبل هذا التاريخ في أي برنامج (yyyy-MM-dd). إذا كان فارغًا فلا ترحيل فعليًا.','Nothing dated before this is posted by any script (yyyy-MM-dd). While it is empty, nothing is posted at all.'],
   QBO_CLIENT_ID:['من تطبيقك في developer.intuit.com ← Keys & credentials (Production).','From your app at developer.intuit.com → Keys & credentials (Production).'],
   QBO_CLIENT_SECRET:['من المكان نفسه. إذا غيّرته، فستحتاج إلى refresh token جديد أيضًا.','Same place. If you change it, you need a new refresh token too.'],
   QBO_REFRESH_TOKEN:['من Intuit OAuth Playground بعد ربط الشركة. يتجدد تلقائيًا بعد ذلك.','From the Intuit OAuth Playground after connecting the company. It renews itself afterwards.'],
@@ -1374,7 +1382,7 @@ const HELP = {
   BOSTA_WEBHOOK_TOKEN:['كلمة سر تختارها أنت وتوضع في رابط الويب هوك.','A secret you choose; it goes in the webhook URL.'],
   BOSTA_FEES_URL:['رابط حركات المحفظة في بوسطة.','Bosta wallet transactions URL.'],
   BOSTA_PAYOUT_ORDERS_URL:['رابط طلبات التحويل، و{id} مكان رقم التحويل.','Payout orders URL, with {id} for the payout number.'],
-  BOSTA_PAYOUT_START_DATE:['أول تاريخ تحويل يُرحَّل (لا يسبق GO_LIVE_DATE).','First payout date to post (never before GO_LIVE_DATE).'],
+  BOSTA_PAYOUT_START_DATE:['أول تاريخ تحويل يُرحَّل (لا يسبق GO_LIVE_DATE). مطلوب: لا يعمل البرنامج من دونه.','First payout date to post (never before GO_LIVE_DATE). Required.'],
   QBO_BOSTA_CLEARING_ACCOUNT_ID:['حساب بوسطة الوسيط (يُسجَّل فيه صافي التحويل مدينًا).','Bosta clearing account (net payout is debited here).'],
   QBO_BOSTA_FEES_ACCOUNT_ID:['حساب مصروف رسوم بوسطة.','Bosta fees expense account.'],
   QBO_BOSTA_CREDITS_ACCOUNT_ID:['حساب الأرصدة الدائنة (فارغ = حساب الرسوم نفسه).','Credits account (empty = the fees account).'],
@@ -1383,7 +1391,7 @@ const HELP = {
   KASHIER_API_URL:['رابط سجل الرصيد (التحويلات).','Balance records URL (payouts).'],
   KASHIER_SETTLEMENTS_URL:['رابط الـ settlements.','Settlements URL.'],
   KASHIER_PAYMENTS_URL:['رابط المدفوعات (تتغير التواريخ فيه تلقائيًا).','Payments URL (its dates are replaced automatically).'],
-  KASHIER_PAYOUT_START_DATE:['أول تاريخ تحويل يُرحَّل (لا يسبق GO_LIVE_DATE).','First payout date to post (never before GO_LIVE_DATE).'],
+  KASHIER_PAYOUT_START_DATE:['أول تاريخ تحويل يُرحَّل (لا يسبق GO_LIVE_DATE). مطلوب: لا يعمل البرنامج من دونه.','First payout date to post (never before GO_LIVE_DATE). Required.'],
   KASHIER_QBO_CLEARING_ACC_ID:['حساب كاشير الوسيط.','Kashier clearing account.'],
   KASHIER_FEES_ACC_ID:['حساب مصروف رسوم كاشير + الضريبة.','Kashier fees + VAT expense account.'],
   KASHIER_LOGIN_URL:['اختياري: رابط الدخول ليتجدد رمز الوصول تلقائيًا.','Optional: login URL so the token renews itself.'],
@@ -1706,7 +1714,7 @@ async function paySheet(i){
     (d ? `<div class="kv"><span>${esc(t('dedOf', t(fromAdv ? 'dedAdvance' : 'dedPenalty'), ''))}${it.deduction.note ? ` <span class="badge" dir="auto">${esc(it.deduction.note)}</span>` : ''}</span><b><bdi dir="ltr">−${fmt(d)}</bdi></b></div>` : '') +
     `<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${esc(t('payNet', from))}</b><b style="font-size:22px">${fmt(it.amount - d)}</b></div></div>`;
   if (sal && adv) h += `<div class="badge">${fromAdv && !id ? t('advAfter', fmt(adv - d)) : t('advNow', fmt(adv))}</div>`;
-  if (!id) h += `<button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" ${it.amount > 0 ? '' : 'disabled'} onclick="payNow('${esc(it.id)}','${esc(period)}')">${P.dry ? t('payDoDry') : t('payDo', fmt(it.amount - d))}</button>`;
+  if (!id) h += `<button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" ${it.amount > 0 ? '' : 'disabled'} onclick="payNow('${esc(it.id)}','${esc(period)}',${!!P.dry})">${P.dry ? t('payDoDry') : t('payDo', fmt(it.amount - d))}</button>`;
   h += `<div class="sheet-acts">${sal ? `<button onclick="closeModal();newAdvance('${esc(it.id)}')">${t('newAdv')}</button><button onclick="advStatement('${esc(it.id)}')">${t('stmt')}</button>` : ''}<button onclick="editPay(${i})">${t('edit')}</button></div>`;
   openModal(it.name + ' · ' + monthName(period), '', '', h); SHEET = it.id; markSel(it.id);
 }
@@ -1748,7 +1756,7 @@ async function payAll(ids, period){
     for (let n = 0; n < rows.length && !PAY_STOP; n++){
       const r = rows[n]; r.state = 'run'; show(n);
       try{
-        const x = await call('api_payrollPay', TOKEN, r.it.id, period), o = paidResult(x), id = paidMap(x.state)[r.it.id];
+        const x = await callSeen(dry, 'api_payrollPay', TOKEN, r.it.id, period), o = paidResult(x), id = paidMap(x.state)[r.it.id];
         PAYROLL = x.state;
         if (o){ r.state = 'ok'; r.net = o.net; r.mine = true; r.text = t('entryN', o.id); }
         else if (id){ r.state = 'ok'; r.net = r.it.amount - payDed(r.it); r.text = t('dueAlready', id); }
@@ -1900,11 +1908,11 @@ async function sendReceipt(){
   if (navigator.share){ try{ await navigator.share({ text: RCPT }); return; }catch(e){ if (e && e.name === 'AbortError') return; } }
   try{ await navigator.clipboard.writeText(RCPT); toast(t('copied'), 3500, 'ok'); }catch(e){ toast(t('copyManual')); }
 }
-async function payNow(id, period){
+async function payNow(id, period, dry){
   if (RUNNING){ toast(t('busy')); return; }
   const it = PAYROLL.items.find(x => x.id === id); if (!it) return;
   RUNNING = PAYING = true; document.querySelectorAll('#mBody button').forEach(b => b.disabled = true); toast(t('runningToast', it.name), 0);
-  try{ const r = await call('api_payrollPay', TOKEN, id, period); PAYROLL = r.state; renderPayroll();
+  try{ const r = await callSeen(dry, 'api_payrollPay', TOKEN, id, period); PAYROLL = r.state; renderPayroll();
        const o = paidResult(r);
        if (o){ $('toast').classList.add('hidden'); payReceipt(it, period, o); }
        else { toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs')); openModal(it.name, `${pill(r.status)} ${esc(human(r.summary))}`, r.log); } }
@@ -1939,11 +1947,11 @@ function alexHistSheet(i){
   openModal(t('alexTitle') + ' · ' + dayName(x.d), '', '', `<div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv('alexTotal', fmt(x.total))}${kv('alexShip', `<bdi dir="ltr">−${fmt(x.ship)}</bdi>`)}<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('alexInDone')}</b><b style="font-size:24px">${fmt(x.net)}</b></div></div>
     <div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv('alexCount', esc(x.n))}${kv('qbEntry', esc(x.q))}${kv('alexCum', fmt(x.cum))}</div>${x.o ? `<div class="badge" dir="auto">${esc(x.o)}</div>` : ''}`);
 }
-async function alexRun(fn, title){
+async function alexRun(fn, title, dry){
   if (RUNNING){ toast(t('busy')); return; }
   RUNNING = true; toast(t('runningToast', title), 0);
   try{
-    const r = await call('api_runAction', TOKEN, 'alex', fn);
+    const r = await callSeen(dry, 'api_runAction', TOKEN, 'alex', fn);
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'), 3500, r.status === 'error' ? 'err' : 'ok');
     openModal(t('alexTitle') + ' — ' + title, `${pill(r.status)} ${esc(human(r.summary))}`, r.error ? (r.error + '\n\n' + (r.log||'')) : r.log);
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
@@ -1952,9 +1960,9 @@ async function alexRun(fn, title){
 function alexPreviewUi(){ alexRun('alexPreview', t('alexPreview')); }
 async function alexPostUi(){
   const b = ALEX && ALEX.batch; if (!b) return;
-  const ok = ALEX.dry ? await ask(t('alexConfirmDry', b.orders.length), {title:t('alexPost')})
+  const dry = ALEX.dry, ok = dry ? await ask(t('alexConfirmDry', b.orders.length), {title:t('alexPost')})
                       : await ask(t('alexConfirm', b.orders.length, fmt(b.net)), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')});
-  if (ok) alexRun('alexPost', t('alexPost'));
+  if (ok) alexRun('alexPost', t('alexPost'), dry);
 }
 
 /* ---------- الخزنة اليومية والشركاء / Cash box ---------- */
@@ -2003,14 +2011,16 @@ function countResult(i){
   const C = CASHBOX, x = C.counts[i], kv = (k, v) => `<div class="kv"><span>${k}</span><b><bdi dir="ltr">${v}</bdi></b></div>`, canPost = i === 0 && x.x && !x.q, early = !C.dry && C.goLive && C.today < C.goLive;
   openModal(t('count') + ' · ' + whenDay(x.t), '', '', `<div class="done"><div class="tick" ${x.x ? 'style="background:var(--warn-soft);color:var(--warn);font-size:40px;font-weight:700"' : ''}>${x.x ? '!' : svg('check')}</div><b style="font-size:22px">${x.x ? esc(diffText(x.x)) : t('cntOk')}</b>
     <div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv(t('cntMine'), fmt(x.c))}${kv(t('cntBook'), fmt(x.b))}</div></div>` + (x.q ? `<div><span class="pill ok">${esc(t('cntDone', x.q))}</span></div>` : '') +
-    (canPost ? `<div>${t('cntTip')}</div>` + (early ? `<div class="warnbox">${esc(t('cashEarly', C.goLive))}</div>` : C.diffAcc ? `<button class="${C.dry ? '' : 'qbpost'} bigbtn" onclick="postDiff('${esc(x.id)}')">${C.dry ? t('payDoDry') : esc(t('cntPost', fmt(Math.abs(x.x))))}</button>` : `<div class="warnbox">${t('cntNoAcc')} <button class="sm" onclick="closeModal();goSettings('cash','QBO_CASH_DIFF_ACCOUNT_ID')">${t('openPaySettings')}</button></div>`) : '') +
+    (canPost ? (x.b > 0 ? `<div>${t('cntTip')}</div>` : '') + (early ? `<div class="warnbox">${esc(t('cashEarly', C.goLive))}</div>` : !(x.b > 0) ? `<div class="warnbox">${t('cntNoOpen')}</div>` : C.diffAcc ? `<button class="${C.dry ? '' : 'qbpost'} bigbtn" onclick="postDiff('${esc(x.id)}',${!!C.dry})">${C.dry ? t('payDoDry') : esc(t('cntPost', fmt(Math.abs(x.x))))}</button>` : `<div class="warnbox">${t('cntNoAcc')} <button class="sm" onclick="closeModal();goSettings('cash','QBO_CASH_DIFF_ACCOUNT_ID')">${t('openPaySettings')}</button></div>`) : '') +
     `<button onclick="closeModal()">${t('close')}</button>`);
 }
-async function postDiff(id){
+async function postDiff(id, dry){
   if (RUNNING){ toast(t('busy')); return; }
+  // أول فرق يُسجَّل في الدفاتر: سؤال واحد عن الرصيد الافتتاحي
+  if (!dry && !CASHBOX.counts.some(x => x.q) && !await ask(t('cntFirst', fmt(CASHBOX.counts[0].b)), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')})) return;
   RUNNING = true; lockSheet(true); toast(t('saving'), 0);
-  try{ const r = await call('api_cashAdjust', TOKEN, id); CASHBOX = r.state; renderCash(); if (r.recorded){ closeModal(); toast(r.qboId ? t('movedOk', r.qboId) : t('movedDry'), 4000, 'ok'); } else toast(human(r.error || r.summary), 10000, 'err'); }
-  catch(e){ if (errMsg(e) !== 'AUTH'){ toast(errMsg(e), 10000, 'err'); loadCash(); } }
+  try{ const r = await callSeen(dry, 'api_cashAdjust', TOKEN, id); CASHBOX = r.state; renderCash(); if (r.recorded){ closeModal(); toast(r.qboId ? t('movedOk', r.qboId) : t('movedDry'), 4000, 'ok'); } else toast(human(r.error || r.summary), 10000, 'err'); }
+  catch(e){ if (errMsg(e) !== 'AUTH'){ closeModal(); toast(errMsg(e), 10000, 'err'); loadCash(); } }
   finally{ RUNNING = false; lockSheet(false); }
 }
 /* ---------- الموردين / Suppliers ---------- */
@@ -2099,14 +2109,14 @@ function advReqDone(id, amount){
 }
 async function newAdvance(id){
   if (RUNNING){ toast(t('busy')); return; }
-  const it = PAYROLL.items.find(x => x.id === id); if (!it) return;
+  const it = PAYROLL.items.find(x => x.id === id), dry = PAYROLL.dry; if (!it) return;
   const v = await ask(t('advPrompt', it.name), {kind:'money', title:t('newAdv') + ' — ' + it.name, ok:t('dlgOk'), input:true, placeholder:'0'}); if (v === null) return;
   const amount = Number(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, ''));
   if (!(amount > 0)) return;
   RUNNING = true; toast(t('runningToast', t('newAdv') + ' ' + it.name), 0);
-  try{ const r = await call('api_payrollAdvance', TOKEN, id, amount, advReq(id, amount)); if (r.recorded) advReqDone(id, amount); PAYROLL = r.state; renderPayroll();
+  try{ const r = await callSeen(dry, 'api_payrollAdvance', TOKEN, id, amount, advReq(id, amount)); if (r.recorded) advReqDone(id, amount); PAYROLL = r.state; renderPayroll();
        toast(st(r.status)); openModal(t('newAdv') + ' — ' + it.name, `${pill(r.status)} ${esc(r.summary)}`, r.log); }
-  catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
+  catch(e){ if (errMsg(e) !== 'AUTH'){ toast(errMsg(e), 8000, 'err'); loadPayroll(); } }
   finally{ RUNNING = false; }
 }
 

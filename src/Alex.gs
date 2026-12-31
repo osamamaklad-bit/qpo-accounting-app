@@ -58,8 +58,8 @@ function alexReadBatch_() {
   for (let i = head + 1; i < v.length; i++) {
     const r = v[i], no = String(r[7] || '').trim();
     if (!/^#?\d+$/.test(no)) continue;
-    const val = alexNum_(r[4]);
-    batch.orders.push({ row: i + 1, order: no.charAt(0) === '#' ? no : '#' + no, value: isNaN(val) ? 0 : val,
+    const raw = String(r[4] || '').trim(), val = alexNum_(raw);
+    batch.orders.push({ row: i + 1, order: no.charAt(0) === '#' ? no : '#' + no, value: isNaN(val) ? 0 : val, bad: isNaN(val) ? raw : '',
       shipping: alexNum_(r[5]) || 0, service: String(r[3] || '').trim(), address: String(r[0] || '').trim() });
   }
   return batch;
@@ -75,6 +75,12 @@ function alexKey_(batch) {
 function alexCheck_(b) {
   const problems = [];
   if (!b.orders.length) problems.push('لا توجد طلبات في الورقة');
+  const seen = {};
+  b.orders.forEach(function (o) {
+    if (o.bad) problems.push('قيمة الطلب ' + o.order + ' ليست رقمًا: "' + o.bad + '" (الصف ' + o.row + ')');
+    if (seen[o.order]) problems.push('الطلب ' + o.order + ' مكرر في الورقة (الصفان ' + seen[o.order] + ' و' + o.row + ')');
+    else seen[o.order] = o.row;
+  });
   const sum = Math.round(b.orders.reduce(function (s, o) { return s + o.value; }, 0) * 100) / 100;
   if (!isNaN(b.total) && Math.abs(sum - b.total) > 0.01) problems.push('مجموع الطلبات ' + sum + ' لا يساوي إجمالي التحصيل ' + b.total);
   if (isNaN(b.shipping)) problems.push('إجمالي الشحن ليس رقمًا');
@@ -123,6 +129,7 @@ function alexPost() {
   if (probs.length) throw new Error('لن تُرحَّل حتى يُصحَّح الآتي: ' + probs.join(' · '));
   const je = alexBuildJournal_(b, c, key);
   if (alexDry_()) { out_('', 'DRY ' + JSON.stringify(je)); return { dry: true, orders: b.orders.length, net: c.net, shipping: c.ship }; }
+  needGoLive_(false);
   if (beforeGoLive_(todayCairo_())) throw new Error('قبل تاريخ البدء ' + goLive_());
   const res = qboPost_('journalentry', je);
   posted[key] = String(res.JournalEntry.Id);

@@ -14,6 +14,7 @@ const TIMEZONE = 'Africa/Cairo';
 function dailyRun() {
   const dry = dryRun_('PO_DRY_RUN');
   const props = PropertiesService.getScriptProperties();
+  needGoLive_(dry);
 
   // قبل GO_LIVE_DATE: أي تحويل اتستلم بيتعلّم إنه اتعالج من غير Bill، عشان بعد البدء يتعمل Bill للجديد بس
   // (بيتعلّم حتى في وضع التجربة، وإلا بعد البدء هيتعمل Bill للقديم. زرار التجربة بس اللي مش بيعلّم حاجة)
@@ -115,12 +116,25 @@ function processTransfer_(props, token, id, ref, supplierName, day) {
 }
 
 // ===== ONE-TIME SETUP =====
+// بعد تاريخ البدء، أي تحويل غير معلَّم هو بضاعة تنتظر Bill، فتعليمها كلها يخفيها من الدفاتر
+function poMarkLocked_() {
+  return !!goLive_() && !beforeGoLive_(todayCairo_()) && !!PropertiesService.getScriptProperties().getProperty('PROCESSED');
+}
 function markExistingAsProcessed() {
+  if (poMarkLocked_()) {
+    throw new Error('بدأ العمل الفعلي في ' + goLive_() + '، لذلك لا يمكن اعتبار كل التحويلات مُعالجة: قد تختفي بضاعة مستلمة لم يُنشأ لها Bill. / Not allowed after the go-live date: received goods could be left without a bill.');
+  }
   const props = PropertiesService.getScriptProperties();
   const token = getShopifyToken_(props);
+  const live = goLive_() && !beforeGoLive_(todayCairo_());
 
-  const ids = getReceivedTransfers_(props, token)
-    .map(t => t.id);
+  // بعد البدء (ولم يُعلَّم شيء من قبل): يُعلَّم ما استُلم قبل تاريخ البدء فقط
+  const ids = getReceivedTransfers_(props, token).filter(t => {
+    if (!live) return true;
+    const day = getTransferReceivedDay_(props, token, t.id);
+    if (!day) out_('WARN', 'WARN: ' + t.name + ' بلا تاريخ استلام في شوبيفاي، وعُلّم أنه مُعالج. إذا استُلم بعد ' + goLive_() + ' فسجّل فاتورته يدويًا.');
+    return !day || beforeGoLive_(day);
+  }).map(t => t.id);
 
   // بنضيف على اللي موجود (مش بنستبدل) عشان تحويل اتعالج قبل كده ما يرجعش تاني
   const old = JSON.parse(props.getProperty('PROCESSED') || '[]');
@@ -656,6 +670,7 @@ function ensureReclassJournal_(props, token, billDocNumber, txnDate, total) {
 // ===== ONE-TIME: fix bills already posted to Inventory Offset =====
 // بس الفواتير من GO_LIVE_DATE وبعده
 function reclassExistingBills() {
+  needGoLive_(dryRun_('PO_DRY_RUN'));
   const props = PropertiesService.getScriptProperties();
   const token = getQboToken_(props);
 
@@ -710,6 +725,7 @@ function debugShopifyToken() {
 
 // ===== TEST ONE TRANSFER =====
 function testOne() {
+  needGoLive_(dryRun_('PO_DRY_RUN'));
   if (beforeGoLive_(todayCairo_())) throw new Error('قبل تاريخ البدء ' + goLive_() + ': لا ترحيل / before GO_LIVE_DATE');
   const props = PropertiesService.getScriptProperties();
   const token = getShopifyToken_(props);

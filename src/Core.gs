@@ -160,14 +160,14 @@ const JOBS = [
   },
   {
     id: 'payroll', group: 'C', name: 'الرواتب والإيجارات ← قيود QBO', name_en: 'Payroll & rent → QBO journals',
-    desc: 'إيجارات ورواتب من الصندوق أو البنك، شهريًا أو يدويًا، مع خصم جزاء أو سلفة. تُعدَّل البنود من صفحة "الرواتب".',
-    desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. Edit the lines in the Payroll tab.',
+    desc: 'إيجارات ورواتب من الصندوق أو البنك، شهريًا أو يدويًا، مع خصم جزاء أو سلفة. الموعد اليومي يذكّرك بالمستحق فقط، والدفع بزر منك. تُعدَّل البنود من صفحة "الرواتب".',
+    desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. The daily schedule only reminds you of what is due; you press the button to pay. Edit the lines in the Payroll tab.',
     dryKey: 'PAYROLL_DRY_RUN',
     actions: [
       { fn: 'payrollPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'payrollRunDue', label: 'ادفع المستحق الآن', label_en: 'Pay what is due now', post: true }
     ],
-    triggers: [{ fn: 'cron_payroll', label: 'يوميًا (البنود الشهرية في موعدها)', label_en: 'Daily (monthly lines on their day)', type: 'daily', hour: 9 }],
+    triggers: [{ fn: 'cron_payroll', label: 'تذكير يومي بالبنود المستحقة (لا يرحّل شيئًا)', label_en: 'Daily reminder of what is due (posts nothing)', type: 'daily', hour: 9 }],
     props: ['QBO_RENT_EXPENSE_ACCOUNT_ID', 'QBO_SALARY_EXPENSE_ACCOUNT_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID',
       'QBO_PENALTIES_ACCOUNT_ID', 'QBO_ADVANCES_ACCOUNT_ID', 'PAYROLL_DRY_RUN']
   },
@@ -224,7 +224,7 @@ function withDry_(fn) {
 }
 
 // ---------- تاريخ البدء الفعلي ----------
-// GO_LIVE_DATE (yyyy-MM-dd): أي حركة قبله مش بتترحّل في أي سكريبت. فاضي = مفيش حد.
+// GO_LIVE_DATE (yyyy-MM-dd): لا تُرحَّل أي حركة قبله. إذا كان فارغًا فلا ترحيل فعليًا إطلاقًا (needGoLive_).
 function goLive_() {
   const v = String(PropertiesService.getScriptProperties().getProperty('GO_LIVE_DATE') || '').trim();
   if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error('يجب أن يكون GO_LIVE_DATE بالشكل 2027-01-01، والقيمة الحالية: ' + v);
@@ -232,6 +232,8 @@ function goLive_() {
 }
 function todayCairo_() { return Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd'); }
 function beforeGoLive_(day) { const g = goLive_(); return !!g && String(day) < g; }
+// الترحيل الفعلي يحتاج إلى تاريخ بدء. التجربة تعمل من دونه.
+function needGoLive_(dry) { if (!dry && !goLive_()) throw new Error('Missing script property: GO_LIVE_DATE'); }
 function laterDate_(a, b) { return !b ? a : (a > b ? a : b); }
 
 // ---------- المواعيد المجدولة (كلها بتسجل في السجل) ----------
@@ -241,7 +243,7 @@ function cron_meta()    { cronRun_('meta', 'metaSpendPost'); }
 function cron_bosta()   { cronRun_('bosta', 'dailySync'); }
 function cron_kashier() { cronRun_('kashier', 'kashierPayoutDaily'); }
 function cron_pqDaily() { cronRun_('products', 'pqSyncAll'); }
-function cron_payroll() { cronRun_('payroll', 'payrollRunDue'); }
+function cron_payroll() { cronRun_('payroll', 'payrollRemind'); }
 
 // فحص الاتصالات كل يوم الصبح (قراية بس). بيتفعّل لوحده أول مرة، وبيتقفل من تاب الاتصالات.
 const HEALTH_TRIGGER = { fn: 'cron_health', type: 'daily', hour: 8 };
@@ -318,6 +320,22 @@ const UI_API = ['api_login', 'api_logout', 'api_changePassword', 'api_state', 'a
   'api_accountsCheck', 'api_cashBox', 'api_cashCount', 'api_cashAdjust', 'api_suppliers',
   'api_backups', 'api_backupPreview', 'api_backupRestore'];
 
+// ترسل الواجهة وضع التجربة الذي رآه المستخدم (dry). إذا تغيّر الوضع بعد فتح الصفحة فلا يُنفَّذ شيء،
+// حتى لا يرحّل زر مكتوب عليه "تجربة" قيدًا فعليًا، أو العكس.
+function modeCheck_(fn, args, seen) {
+  let key = fn === 'api_payrollPay' || fn === 'api_payrollAdvance' ? 'PAYROLL_DRY_RUN' : fn === 'api_cashAdjust' ? 'CASH_DRY_RUN' : '';
+  if (fn === 'api_runAction') {
+    const job = JOBS.filter(function (j) { return j.id === args[1]; })[0];
+    const act = job && job.actions.filter(function (a) { return a.fn === args[2]; })[0];
+    if (act && !act.dry && (act.post || act.confirm)) key = job.dryKey || '';
+  }
+  if (!key) return;
+  auth_(args[0]);
+  if (seen !== dryRun_(key)) {
+    throw new Error('لم يُنفَّذ شيء: وضع التجربة تغيّر منذ أن فتحت هذه الصفحة. حدّث الصفحة، وراجع الوضع، ثم أعد المحاولة. / Nothing was done: the dry-run mode changed since you opened this page. Refresh and try again.');
+  }
+}
+
 function uiApi_(e) {
   let out;
   try {
@@ -325,6 +343,7 @@ function uiApi_(e) {
     const fn = String(body.fn || '');
     if (UI_API.indexOf(fn) < 0) throw new Error('Unknown API: ' + fn);
     const args = Array.isArray(body.args) ? body.args : [];
+    modeCheck_(fn, args, body.dry);
     out = { ok: true, result: globalThis[fn].apply(null, args) };
   } catch (err) {
     out = { ok: false, error: String((err && err.message) || err) };
@@ -708,7 +727,7 @@ function api_state(t) {
     const last = jobLast_(j, all, trig);
     return {
       id: j.id, group: j.group, name: j.name, name_en: j.name_en || '', desc: j.desc || '', desc_en: j.desc_en || '',
-      actions: j.actions,
+      actions: j.actions.filter(function (a) { return a.fn !== 'markExistingAsProcessed' || !poMarkLocked_(); }),
       last: last, hidden: isHidden_(hidden[j.id], last),
       dry: !!j.dryKey && dryRun_(j.dryKey),
       triggers: j.triggers.map(function (tr) {
@@ -1065,7 +1084,7 @@ function api_testConnections(t) {
 // ---------- مسح الخصائص غير المطلوبة ----------
 // بيتمسح أي مفتاح مش في الإعدادات (المشتركة + إعدادات كل سكريبت) ومش من بيانات الحالة.
 // بيانات الحالة (اللي اترحّل قبل كده، الجلسات، السجل) عمرها ما بتتمسح عشان القيود ما تتكررش.
-const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'META_CHARGES_PROCESSED',
+const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'GADS_DAY_AMOUNTS', 'META_CHARGES_PROCESSED',
   'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'META_TX_PROCESSED', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST',
   'CASH_COUNTS', 'STOCK_OPENING'];
 
