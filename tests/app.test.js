@@ -619,15 +619,15 @@ test('the weekly backup turns itself on once and is late only after a week', () 
 });
 
 /* ---------- المخزون ---------- */
-// variants: [sku, [كمية كل موقع], tracked] ؛ items: [Id, Sku, QtyOnHand, PurchaseCost, زيادات]. الترحيل بيغيّر QtyOnHand ورصيد 60 زي QBO
+// variants: [sku, [كمية كل موقع، و null = شوبيفاي رجّع quantities فاضية], tracked, bundle] ؛ items: [Id, Sku, QtyOnHand, PurchaseCost, زيادات]. الترحيل بيغيّر QtyOnHand ورصيد 60 زي QBO
 function stockApp(variants, items, props, o) {
   o = Object.assign({ received: [], page: 100, value: 1 }, o);
   const a = app({ now: o.now, props: Object.assign({ STOCK_DRY_RUN: 'false', GO_LIVE_DATE: '2027-01-01', PROCESSED: '[]', QBO_STOCK_OPENING_ACCOUNT_ID: '120', QBO_STOCK_ADJUST_ACCOUNT_ID: '167', QBO_ASSET_ACCOUNT_ID: '60' }, props),
     shopify: (q, v) => {
       if (/inventoryTransfers/.test(q)) return { inventoryTransfers: { nodes: o.partial || [] } };
       const at = Number(v.after || 0), end = at + o.page;
-      return { productVariants: { pageInfo: { hasNextPage: end < variants.length, endCursor: String(end) }, nodes: variants.slice(at, end).map(x => ({ sku: x[0], title: 'Default Title', product: { title: 'P ' + x[0] },
-        inventoryItem: { tracked: x[2] !== false, inventoryLevels: { pageInfo: { hasNextPage: false }, nodes: x[1].map(n => ({ quantities: [{ quantity: n }] })) } } })) } };
+      return { productVariants: { pageInfo: { hasNextPage: end < variants.length, endCursor: String(end) }, nodes: variants.slice(at, end).map(x => ({ sku: x[0], requiresComponents: !!x[3], title: 'Default Title', product: { title: 'P ' + x[0] },
+        inventoryItem: { tracked: x[2] !== false, inventoryLevels: { pageInfo: { hasNextPage: false }, nodes: x[1].map(n => ({ quantities: n === null ? [] : [{ quantity: n }] })) } } })) } };
     } });
   a.variants = variants; a.docs = []; a.reqs = [];
   a.qbo.Item = items.map(i => Object.assign({ Id: i[0], Name: i[1], Sku: i[1], QtyOnHand: i[2], PurchaseCost: i[3], Type: 'Inventory', Active: true }, i[4]));
@@ -673,6 +673,13 @@ test('stock: products that cannot be synced are listed, not guessed', () => {
   a.qbo.Item.find(i => i.Id === '6').PurchaseCost = 2; a.sync();   // أُضيفت التكلفة: يدخل بحساب أول المدة
   assert.deepEqual(a.lines(1), [['6', 8]]); assert.equal(a.docs[1].AdjustAccountRef.value, '120');
   assert.deepEqual(JSON.parse(a.props.STOCK_OPENING).wait, []);
+});
+test('stock: bundles without on_hand are ignored, any other missing quantity is listed and never read as zero', () => {
+  const a = stockApp([[null, [null], true, true], ['BUN', [null], true, true], ['BUN2', [null], true, true], ['A', [3]], ['b', [4, null]], ['C', [null]], ['c', [2]], [null, [null]]],
+    [['1', 'A', 0, 5], ['2', 'B', 9, 5], ['3', 'C', 7, 5], ['4', 'BUN', 0, 5], ['5', 'BUN2', 1, 5]]);
+  const r = a.sync(), o = JSON.parse(r.summary);
+  assert.equal(a.docs.length, 1); assert.deepEqual(a.lines(0), [['1', 3]]);
+  assert.equal(o.skip, 5); assert.match(r.log, /P b \[b\].*لم يرسل شوبيفاي/); assert.match(r.log, /BUN2.*عرض مجمّع/); assert.ok(!/BUN\]/.test(r.log));
 });
 test('stock: nothing posts before go-live, while purchase orders run, or with unbilled goods', () => {
   const V = [['A', [3]]], I = () => [['1', 'A', 0, 5]];
