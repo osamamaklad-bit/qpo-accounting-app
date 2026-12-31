@@ -73,16 +73,16 @@ const JOBS = [
   },
   {
     id: 'meta', group: 'A', name: 'Meta Ads ← قيود QBO', name_en: 'Meta Ads → QBO journals',
-    desc: 'مصروف كل يوم من ميتا (بعد انتهاء اليوم): مدين مصروف إعلانات ميتا / دائن حساب ميتا الوسيط. يصل الدفع ببطاقة البنك من الـ bank feed في QBO ويُطابَق على حساب ميتا الوسيط.',
-    desc_en: 'Daily spend from Meta (after the day ends): debit Meta ads expense / credit Meta clearing. Debit-card payments come in through the QBO bank feed and are matched to Meta clearing.',
+    desc: 'مصروف كل يوم من ميتا (بعد انتهاء اليوم): مدين مصروف إعلانات ميتا / دائن حساب ميتا الوسيط. ثم كل دفعة لميتا: مدين حساب ميتا الوسيط / دائن الحساب الذي يُدفع منه، وهو الحساب نفسه المستخدم لجوجل.',
+    desc_en: 'Daily spend from Meta (after the day ends): debit Meta ads expense / credit Meta clearing. Then each payment to Meta: debit Meta clearing / credit the payment account, the same one Google uses.',
     dryKey: 'META_DRY_RUN',
     actions: [
       { fn: 'metaSpendDry', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'metaPaymentsTest', label: 'اقرأ دفعات ميتا', label_en: 'Read Meta payments', dry: true, extra: true },
-      { fn: 'metaSpendPost', label: 'رحّل المصروف', label_en: 'Post spend', post: true }
+      { fn: 'metaSpendPost', label: 'رحّل المصروف والدفعات', label_en: 'Post spend and payments', post: true }
     ],
-    triggers: [{ fn: 'cron_meta', label: 'يوميًا (مصروف أمس)', label_en: 'Daily (yesterday’s spend)', type: 'daily', hour: 11 }],
-    props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID', 'META_DRY_RUN']
+    triggers: [{ fn: 'cron_meta', label: 'يوميًا (مصروف أمس والدفعات)', label_en: 'Daily (yesterday’s spend and payments)', type: 'daily', hour: 11 }],
+    props: ['META_AD_ACCOUNT_ID', 'META_TOKEN', 'QBO_META_EXPENSE_ACCOUNT_ID', 'QBO_META_CLEARING_ACCOUNT_ID', 'QBO_META_PAYMENT_ACCOUNT_ID', 'META_DRY_RUN']
   },
   {
     id: 'bosta', group: 'B', name: 'تحويلات بوسطة ← قيد QBO', name_en: 'Bosta payouts → QBO journal',
@@ -1006,7 +1006,7 @@ function healthRun_() {
  * رقم الحساب بيتغير من شركة لشركة، والرقم القديم ممكن يطلع حساب تاني خالص، فالواجهة بتعرض الاسم جنب كل إعداد. */
 const ACC_EXP = ['Expense', 'Other Expense', 'Cost of Goods Sold'];
 const ACC_TYPES = {
-  QBO_CASH_ACCOUNT_ID: ['Bank'], QBO_BANK_ACCOUNT_ID: ['Bank'], QBO_META_PAYMENT_ACCOUNT_ID: ['Bank', 'Credit Card'],
+  QBO_CASH_ACCOUNT_ID: ['Bank'], QBO_BANK_ACCOUNT_ID: ['Bank'], QBO_META_PAYMENT_ACCOUNT_ID: ['Bank', 'Credit Card', 'Equity', 'Other Current Liability'],
   QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: ['Other Current Asset'], QBO_INVENTORY_ASSET_ACCOUNT_ID: ['Other Current Asset'], QBO_ASSET_ACCOUNT_ID: ['Other Current Asset'],
   QBO_ADVANCES_ACCOUNT_ID: ['Other Current Asset', 'Other Asset'], QBO_INCOME_ACCOUNT_ID: ['Income', 'Other Income'],
   QBO_GADS_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_META_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_BOSTA_FEES_ACCOUNT_ID: ACC_EXP, KASHIER_FEES_ACC_ID: ACC_EXP,
@@ -1052,7 +1052,7 @@ function api_testConnections(t) {
 // بيتمسح أي مفتاح مش في الإعدادات (المشتركة + إعدادات كل سكريبت) ومش من بيانات الحالة.
 // بيانات الحالة (اللي اترحّل قبل كده، الجلسات، السجل) عمرها ما بتتمسح عشان القيود ما تتكررش.
 const STATE_KEYS = ['PROCESSED', 'GADS_DAYS_PROCESSED', 'GADS_TX_PROCESSED', 'META_CHARGES_PROCESSED',
-  'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST',
+  'META_INVOICES_PROCESSED', 'META_DAYS_PROCESSED', 'META_DAY_AMOUNTS', 'META_TX_PROCESSED', 'PAYROLL_ITEMS', 'PAYROLL_POSTED', 'PAYROLL_REV', 'PAYROLL_ADV_HIST', 'ALEX_POSTED', 'ALEX_HIST',
   'CASH_COUNTS'];
 
 function keepProp_(k) {
