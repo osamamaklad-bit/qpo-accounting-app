@@ -636,6 +636,9 @@ function stockApp(variants, items, props, o) {
   const old = a.g.UrlFetchApp.fetch;
   a.g.UrlFetchApp.fetch = (u, q) => {
     if (/\/vendor\?/.test(u)) { const v = Object.assign({ Id: '900' }, JSON.parse(q.payload)); (a.qbo.Vendor = a.qbo.Vendor || []).push(v); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ Vendor: v }) }; }
+    if (/\/reports\/BalanceSheet\?/.test(u)) { const v = o.report ? o.report(a.qbo.Account[0].CurrentBalance) : a.qbo.Account[0].CurrentBalance;
+      const row = v ? [{ type: 'Data', ColData: [{ value: 'Inventory', id: '60' }, { value: v.toFixed(2) }] }] : [];
+      return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ Rows: { Row: [{ Header: { ColData: [{ value: 'Assets' }, { value: '' }] }, Rows: { Row: [{ Rows: { Row: row }, Summary: { ColData: [{ value: 'Total' }, { value: v.toFixed(2) }] } }] } }] } }) }; }
     if (!/\/(inventoryadjustment|bill)\?/.test(u)) return old(u, q);
     if (o.failAt === a.docs.length) { o.failAt = -1; return { getResponseCode: () => 400, getContentText: () => 'bad line' }; }
     const d = JSON.parse(q.payload); d.bill = /\/bill\?/.test(u); a.docs.push(d); a.reqs.push(u.match(/requestid=([\w-]+)/)[1]);
@@ -652,12 +655,11 @@ function stockApp(variants, items, props, o) {
   a.sync = () => a.g.api_runAction('tok', 'stock', 'stockSync');
   return a;
 }
-test('stock: a balance that QuickBooks updates late is read again instead of stopping the run', () => {
-  const a = stockApp([['A', [3]]], [['1', 'A', 0, 5]]);
-  let bal = 0, late = 0;
-  a.qbo.Account = [{ Id: '60', get CurrentBalance() { return bal && late++ < 3 ? 0 : bal; }, set CurrentBalance(v) { bal = v === 0 ? bal : v; } }];
+test('stock: a report that QuickBooks updates late is read again instead of stopping the run', () => {
+  let late = 0;
+  const a = stockApp([['A', [3]]], [['1', 'A', 0, 5]], {}, { report: v => v && late++ < 2 ? 0 : v });
   const r = JSON.parse(a.sync().summary);
-  assert.equal(bal, 15); assert.ok(late > 3); assert.ok(!r.off); assert.equal(r.left, 0); assert.ok(a.props.STOCK_OPENING);
+  assert.ok(late > 2); assert.ok(!r.off); assert.equal(r.left, 0); assert.ok(a.props.STOCK_OPENING);
 });
 test('stock: the first sync adds up all locations and posts opening stock, a second press posts nothing', () => {
   const a = stockApp([['A', [6, 10, 1]], ['b', [2]], ['C', [0]]], [['1', 'A', 0, 5], ['2', 'B', 0, 10], ['3', 'C', 0, 1]], {}, { page: 2 });

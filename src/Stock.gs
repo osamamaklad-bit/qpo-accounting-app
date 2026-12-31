@@ -14,7 +14,7 @@
  * STOCK_OPENING (بيانات حالة) = {date, wait}: متى اكتمل مخزون أول المدة، وأرقام منتجات لم تدخله لأنها بلا تكلفة.
  * هذه المنتجات تدخل بحساب أول المدة عندما تُضاف تكلفتها.
  */
-const STOCK = { LINES: 40, FIRST: 5, READS: 7, WAIT_MS: 10000, VENDOR: 'Shopify Stock', LEVELS: 10, SHEET: 'Stock Sync', LOG_ROWS: 150 };
+const STOCK = { LINES: 40, FIRST: 5, READS: 4, WAIT_MS: 5000, VENDOR: 'Shopify Stock', LEVELS: 10, SHEET: 'Stock Sync', LOG_ROWS: 150 };
 
 function stockDry() { return withDry_(stockSync); }
 
@@ -93,7 +93,7 @@ function stockRun_(dry) {
     sent++;
     expected += d.rows.reduce(function (s, r) { return s + stockAmount_(r); }, 0);
     // بعد كل مستند زيادة: هل سجّل QBO القيمة المتوقعة؟ إن لم يفعل نتوقف قبل الباقي
-    // رصيد الحساب في QBO يتأخر أحيانًا عن المستند، فنعيد القراءة لنحو دقيقة قبل الحكم
+    // قد يتأخر التقرير لحظات عن المستند، فنعيد القراءة قبل الحكم
     for (let n = 1; d.up; n++) {
       off = Math.abs(stockAsset_(asset) - before - expected) > 1;
       if (!off || n >= STOCK.READS) break;
@@ -235,10 +235,18 @@ function stockVendor_() {
   return String(pqQbo_('post', '/vendor?minorversion=' + PQ.QBO_MINOR_VERSION + '&requestid=' + Utilities.getUuid(), { DisplayName: STOCK.VENDOR }).Vendor.Id);
 }
 
+/* قيمة حساب المخزون من تقرير الميزانية. لا نقرأ CurrentBalance: يبقى قديمًا لدقائق بعد الترحيل أو الحذف (حدث يوم 2026-12-31) */
 function stockAsset_(id) {
-  const a = qboAll_('Account', "Id = '" + String(id).replace(/[^0-9]/g, '') + "'")[0];
-  if (!a) throw new Error('حساب المخزون رقم ' + id + ' غير موجود في QuickBooks');
-  return Number(a.CurrentBalance) || 0;
+  const day = todayCairo_();
+  const r = pqQbo_('get', '/reports/BalanceSheet?minorversion=' + PQ.QBO_MINOR_VERSION + '&accounting_method=Accrual&start_date=' + day + '&end_date=' + day);
+  let v = 0; // حساب بلا رصيد لا يظهر في التقرير
+  (function walk(rows) {
+    ((rows && rows.Row) || []).forEach(function (x) {
+      [x.ColData, x.Header && x.Header.ColData].forEach(function (c) { if (c && String(c[0].id) === String(id)) v += Number(c[1].value) || 0; });
+      walk(x.Rows);
+    });
+  })(r.Rows);
+  return v;
 }
 
 function stockSheet_(rows) {
