@@ -87,6 +87,34 @@ test('payroll defaults to this month and refuses other months', () => {
   assert.throws(() => a.g.api_payrollPay('tok', 'e1', '2026-11')); assert.throws(() => a.g.api_payrollPay('tok', 'e1', '2027-02'));
 });
 
+/* المدفوع من البنك: لا يُرحَّل على حساب البنك (4) أبدًا، بل على الحساب الوسيط (6) */
+const bankApp = (props, item) => app({ props: Object.assign({ QBO_PAYROLL_PAYABLE_ACCOUNT_ID: '6', QBO_PENALTIES_ACCOUNT_ID: '7',
+  PAYROLL_ITEMS: JSON.stringify([Object.assign({ id: 'e1', type: 'salary', name: 'X', amount: 5000, payFrom: 'bank', recurrence: 'monthly', day: 1, advanceBalance: 800, deduction: { kind: 'none' } }, item)]) }, props) });
+const sidesOf = j => j.Line.map(l => [l.JournalEntryLineDetail.PostingType, l.JournalEntryLineDetail.AccountRef.value, l.Amount]);
+test('a bank-paid salary, rent or advance is credited to the payable account, never to the bank', () => {
+  const pay = item => { const a = bankApp({}, item), r = a.g.api_payrollPay('tok', 'e1'); assert.equal(r.status, 'ok'); assert.equal(JSON.parse(r.summary).bank, true); return [sidesOf(a.journals[0]), a.item()]; };
+  const [adv, left] = pay({ deduction: { kind: 'advance', amount: 300 } });
+  assert.deepEqual(adv, [['Debit', '2', 5000], ['Credit', '6', 4700], ['Credit', '5', 300]]); assert.equal(left.advanceBalance, 500); assert.equal(left.deduction.kind, 'none');
+  assert.deepEqual(pay({ deduction: { kind: 'penalty', amount: 100 } })[0], [['Debit', '2', 5000], ['Credit', '6', 4900], ['Credit', '7', 100]]);
+  assert.deepEqual(pay({ type: 'rent', amount: 2000 })[0], [['Debit', '1', 2000], ['Credit', '6', 2000]]);
+  const b = bankApp(); assert.equal(b.g.api_payrollAdvance('tok', 'e1', 1000, REQ).recorded, true);
+  assert.deepEqual(sidesOf(b.journals[0]), [['Debit', '5', 1000], ['Credit', '6', 1000]]); assert.equal(b.item().advanceBalance, 1800);
+});
+test('cash-paid lines still credit the cash box and do not need the payable account', () => {
+  const a = app(); a.props.QBO_PENALTIES_ACCOUNT_ID = '7'; a.props.QBO_BANK_ACCOUNT_ID = '';
+  a.g.api_payrollPay('tok', 'e1'); a.g.api_payrollAdvance('tok', 'e1', 1000, REQ);
+  assert.deepEqual(a.journals.map(sidesOf), [[['Debit', '2', 5000], ['Credit', '3', 5000]], [['Debit', '5', 1000], ['Credit', '3', 1000]]]);
+  assert.equal(a.g.api_payroll('tok').missing.length, 0);
+});
+test('a bank-paid line is refused when the payable account is empty or is the bank itself', () => {
+  for (const [id, msg] of [['', /QBO_PAYROLL_PAYABLE_ACCOUNT_ID/], ['4', /البنك أو الصندوق/], ['3', /البنك أو الصندوق/]]) {
+    const a = bankApp({ QBO_PAYROLL_PAYABLE_ACCOUNT_ID: id });
+    assert.match(a.g.api_payrollPay('tok', 'e1').error, msg); assert.match(a.g.api_payrollAdvance('tok', 'e1', 10, REQ).error, msg);
+    assert.equal(a.journals.length, 0); assert.equal(a.item().advanceBalance, 800);
+  }
+  assert.deepEqual(Array.from(bankApp({ QBO_PAYROLL_PAYABLE_ACCOUNT_ID: '' }).g.api_payroll('tok').missing), ['QBO_PAYROLL_PAYABLE_ACCOUNT_ID']);
+});
+
 test('the overview shows the next payroll and never a date before go-live', () => {
   const it = (id, o) => Object.assign({ id, type: 'salary', name: id, amount: 5000, payFrom: 'cash', recurrence: 'monthly', day: 1, advanceBalance: 0, deduction: { kind: 'none' } }, o);
   const next = (now, props, items) => JSON.parse(JSON.stringify(app({ now: now + 'T10:00:00Z', props: Object.assign({ PAYROLL_ITEMS: JSON.stringify(items) }, props) }).run('payNext_()')));
