@@ -166,15 +166,15 @@ const JOBS = [
   },
   {
     id: 'payroll', name: 'الرواتب والإيجارات ← قيود QBO', name_en: 'Payroll & rent → QBO journals',
-    desc: 'إيجارات ورواتب من الصندوق أو البنك، شهريًا أو يدويًا، مع خصم جزاء أو سلفة. الموعد اليومي يذكّرك بالمستحق فقط، والدفع بزر منك. تُعدَّل البنود من صفحة "الرواتب".',
-    desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. The daily schedule only reminds you of what is due; you press the button to pay. Edit the lines in the Payroll tab.',
+    desc: 'إيجارات ورواتب من الصندوق أو البنك، شهريًا أو يدويًا، مع خصم جزاء أو سلفة. الموعد اليومي يذكّرك بالمستحق فقط، والدفع بزر منك. المدفوع من البنك يُسجَّل مستحقًا فقط، وتُسجَّل حوالته من كشف البنك. تُعدَّل البنود من صفحة "الرواتب".',
+    desc_en: 'Rent and salaries paid from cash or bank, monthly or manual, with a penalty or advance deduction. The daily schedule only reminds you of what is due; you press the button to pay. Bank-paid lines are recorded as due only; the transfer comes from the bank statement. Edit the lines in the Payroll tab.',
     dryKey: 'PAYROLL_DRY_RUN',
     actions: [
       { fn: 'payrollPreview', label: 'تجربة بدون ترحيل', label_en: 'Test without posting', dry: true },
       { fn: 'payrollRunDue', label: 'ادفع المستحق الآن', label_en: 'Pay what is due now', post: true }
     ],
     triggers: [{ fn: 'cron_payroll', label: 'تذكير يومي بالبنود المستحقة (لا يرحّل شيئًا)', label_en: 'Daily reminder of what is due (posts nothing)', type: 'daily', hour: 9 }],
-    props: ['QBO_RENT_EXPENSE_ACCOUNT_ID', 'QBO_SALARY_EXPENSE_ACCOUNT_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID',
+    props: ['QBO_RENT_EXPENSE_ACCOUNT_ID', 'QBO_SALARY_EXPENSE_ACCOUNT_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_PAYROLL_PAYABLE_ACCOUNT_ID',
       'QBO_PENALTIES_ACCOUNT_ID', 'QBO_ADVANCES_ACCOUNT_ID', 'PAYROLL_DRY_RUN']
   },
   {
@@ -1029,8 +1029,7 @@ function healthRun_() {
     const dry = BOOL_KEYS.filter(dryRun_);
     const msg = 'GO_LIVE_DATE: ' + (all.GO_LIVE_DATE || '—') + ' · schedules: ' + trig + (dry.length ? ' · dry: ' + dry.join(', ') : '');
     if (!all.GO_LIVE_DATE) return { status: 'warn', msg: msg, fix: 'حدد GO_LIVE_DATE في الإعدادات المشتركة.', fix_en: 'Set GO_LIVE_DATE in the shared settings.' };
-    const payMissing = (typeof PAY_ACCOUNT_KEYS !== 'undefined' && JSON.parse(all.PAYROLL_ITEMS || '[]').length)
-      ? PAY_ACCOUNT_KEYS.filter(function (k) { return !all[k]; }) : [];
+    const payList = JSON.parse(all.PAYROLL_ITEMS || '[]'), payMissing = payList.length ? payMissing_(all, payList) : [];
     if (payMissing.length) return { status: 'warn', msg: msg + ' · payroll accounts missing: ' + payMissing.length,
       fix: 'ناقص ' + payMissing.length + ' من حسابات الرواتب والإيجارات: أدخلها من صفحة الرواتب ← "حسابات كويك بوكس".',
       fix_en: payMissing.length + ' payroll & rent accounts missing: fill them in the Payroll tab → “QuickBooks accounts”.' };
@@ -1053,6 +1052,7 @@ const ACC_EXP = ['Expense', 'Other Expense', 'Cost of Goods Sold'];
 const ACC_TYPES = {
   QBO_CASH_ACCOUNT_ID: ['Bank'], QBO_BANK_ACCOUNT_ID: ['Bank'], QBO_META_PAYMENT_ACCOUNT_ID: ['Bank', 'Credit Card', 'Equity', 'Other Current Liability'],
   QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: ['Other Current Asset'], QBO_INVENTORY_ASSET_ACCOUNT_ID: ['Other Current Asset'], QBO_ASSET_ACCOUNT_ID: ['Other Current Asset'],
+  QBO_PAYROLL_PAYABLE_ACCOUNT_ID: ['Other Current Liability'],
   QBO_ADVANCES_ACCOUNT_ID: ['Other Current Asset', 'Other Asset'], QBO_INCOME_ACCOUNT_ID: ['Income', 'Other Income'],
   QBO_GADS_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_META_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_BOSTA_FEES_ACCOUNT_ID: ACC_EXP, KASHIER_FEES_ACC_ID: ACC_EXP,
   QBO_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_RENT_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_SALARY_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_ALEX_SHIPPING_ACCOUNT_ID: ACC_EXP,

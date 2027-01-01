@@ -647,7 +647,7 @@ const I18N = {
     alexConfirmDry:n => `وضع التجربة مفعّل: سيُعرض القيد فقط دون ترحيل (عدد الطلبات: ${n}).`, alexHistMax:n => `الحد الأقصى للدفعات المعروضة: ${n}.`, alexTitle:'دفعة مندوب إسكندرية', openPaySettings:'افتح في الإعدادات',
     payMissingN:n => `الحسابات الناقصة من كويك بوكس: ${n}، لذلك لن يعمل الترحيل. أدخلها في المربع أدناه.`, missingN:n => `ناقص ${n}`,
     accTitle:'حسابات كويك بوكس للرواتب والإيجارات', accDesc:'رقم (ID) كل حساب في كويك بوكس. إذا كان الربط يعمل، فاضغط "تحميل حسابات QBO" واختر بالاسم.',
-    accSave:'حفظ الحسابات', accRent:'مصروف الإيجار', accSalary:'مصروف الرواتب', accCash:'الصندوق', accBank:'البنك', accPenalty:'الجزاءات', accAdvance:'سلف الموظفين', payPreview:'تجربة هذا الشهر',
+    accSave:'حفظ الحسابات', accRent:'مصروف الإيجار', accSalary:'مصروف الرواتب', accCash:'الصندوق', accDue:'رواتب وإيجارات مستحقة (وسيط)', accPenalty:'الجزاءات', accAdvance:'سلف الموظفين', payPreview:'تجربة هذا الشهر',
     advHint:'رصيد السلفة. يمكنك كتابة الرصيد الافتتاحي هنا. أضف السلف الجديدة من زر "سلفة" ليُنشأ لها قيد.', payAdd:'إضافة بند', payQuickBtn:'إضافة عدة بنود مرة واحدة', payQuickAdd:'أضف البنود',
     payQuickDesc:'سطر لكل بند: "إيجار" أو "راتب"، ثم الاسم، ثم المبلغ. مثال: راتب أحمد علي 3000. تُضاف بالدفع من الصندوق وشهريًا يوم 1، ويمكنك تعديلها لاحقًا.',
     pType:'النوع', pName:'الاسم', pAmount:'المبلغ', pFrom:'الدفع من', pRec:'التكرار', pDay:'يوم', 
@@ -664,20 +664,22 @@ const I18N = {
     savedOk:'تم الحفظ',
     themeTitle:'المظهر', th_auto:'تلقائي', th_light:'نهاري', th_dark:'ليلي', okOf:(a,b) => `${a} من ${b} تعمل جيدًا`, allFine:'كل شيء يعمل جيدًا', needN:n => n === 1 ? 'برنامج واحد يحتاج إلى خطوة منك' : n === 2 ? 'برنامجان يحتاجان إلى خطوة منك' : `برامج تحتاج إلى خطوة منك: ${n}`, neverN:n => `لم تعمل بعد: ${n}`,
     needTitle:'يحتاج إلى خطوة منك', okTitle:'يعمل جيدًا', restTitle:'باقي البرامج',
-    payOk:'تم الدفع والتسجيل', nextPay:n => `التالي: ${n}`, sendRcpt:'أرسل الإيصال', backList:'العودة إلى القائمة', qbEntry:'قيد QuickBooks', rcpt:(n,p,g,d,a) => `${n} - ${p}\nالمبلغ: ${g}${d ? `\nالخصم: ${d}` : ''}\nالصافي المدفوع: ${a}`,
+    payOk:'تم الدفع والتسجيل', nextPay:n => `التالي: ${n}`, sendRcpt:'أرسل الإيصال', backList:'العودة إلى القائمة', qbEntry:'قيد QuickBooks', rcpt:(n,p,g,d,a,bank) => `${n} - ${p}\nالمبلغ: ${g}${d ? `\nالخصم: ${d}` : ''}\n${bank ? 'الصافي (تحويل بنكي)' : 'الصافي المدفوع'}: ${a}`,
     grpConn:'الاتصال والبيانات', grpAcc:'حسابات QuickBooks', saved:'محفوظ', rejected:'يحتاج إلى تغيير', saveTest:'احفظ وجرّب الاتصال', testOk:x => `${x}: الاتصال يعمل`, testBad:(x,f) => `${x}: ${f}`, testingC:'تم الحفظ. جارٍ اختبار الاتصال... (نحو 20 ثانية)',
     connBad:n => `مشكلة في الاتصال: ${n}`, openConn:'افتح الاتصالات', autoCheck:'افحص تلقائيًا كل يوم الساعة 8 صباحًا', oldRec:n => ` · مستلَمة قبل تاريخ البدء (دون Bill): ${n}`, metaChg:n => ` · أيام تغيّر مصروفها بعد ترحيلها: ${n} (انظر السجل)`,
     navPayroll:'الرواتب', navAlex:'إسكندرية', navMore:'المزيد', today:'اليوم', yesterday:'أمس', am:'ص', pm:'م',
     schedN:n => `المواعيد المفعّلة: ${n}`, startsOn:d => `تاريخ البدء ${d}`, logAll:'الكل', logProblems:n => `مشكلات · ${n}`,
-    payLeft:'المتبقي للدفع', payDone:(a,b) => `دُفع ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لا توجد بنود بعد. اضغط "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
+    payLeft:'المتبقي للدفع', payDone:(a,b) => `سُجّل ${a} من ${b}`, salaries:'الرواتب', rents:'الإيجارات', payEmpty:'لا توجد بنود بعد. اضغط "إضافة بند".', fromX:x => `من ${x}`, dedOf:(k,a) => `خصم ${k} ${a}`,
+    recNow:'سجّل', recPill:'مسجّل', recFrom:'البنك، من كشف البنك', recNet:'الصافي المستحق من البنك', recDo:a => `سجّل ${a} مستحقًا في QuickBooks`, recQb:id => `سُجّل مستحقًا · قيد QuickBooks رقم ${id}`, recOk:'سُجّل مستحقًا',
+    recNote:'لا يُخصم شيء من حساب البنك الآن. يبقى المبلغ مستحقًا حتى تسجّل الحوالة من كشف البنك على حساب الرواتب والإيجارات المستحقة.',
     payGross:'المبلغ', payNet:x => `الصافي من ${x}`, payDo:a => `ادفع ${a} وسجّل في QuickBooks`, payDoDry:'جرّب دون تسجيل', paidQb:id => `تم الدفع · قيد QuickBooks رقم ${id}`, advAfter:a => `السلفة المتبقية بعد الدفع: ${a}`, advNow:a => `رصيد السلفة: ${a}`,
     edit:'تعديل', editTitle:'تعديل البند', needName:'اكتب الاسم', needAmount:'اكتب مبلغًا أكبر من صفر', unsavedEdit:'لم يُحفظ هذا التعديل بعد. هل تريد تركه؟', pDed1:'خصم المرة القادمة',
     fixS:'أصلح', openS:'افتح', reviewS:'راجع', more:'خيارات', nextTitle:'التالي', tomorrow:'غدًا', retry:'أعد المحاولة', itemsN:n => n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? `${n} بنود` : `${n} بندًا`,
     payOf:p => `رواتب وإيجارات ${p}`, payDueNow:'رواتب وإيجارات مستحقة الآن', sinceD:d => `من ${d}`,
     mLog:'التفاصيل في السجل', mDone:'يُخفى حتى التشغيل القادم', mForget:'يُخفى حتى لو تكرر، إلى أن يتغير أو يُحل',
-    dueBtn:n => `ادفع المستحق مرة واحدة (${n})`, dueTitle:'ادفع المستحق مرة واحدة', dueDo:(n,a) => `ادفع ${n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? n + ' بنود' : n + ' بند'} (${a}) وسجّل`, dueDry:'جرّب دون تسجيل', dueNone:'اختر بندًا واحدًا على الأقل',
-    dueHint:'أزل العلامة عن أي بند لا تريد دفعه الآن.', dueLive:d => `يبدأ الدفع الفعلي من تاريخ البدء ${d}.`, dueRun:(a,b) => `جارٍ دفع ${a} من ${b}...`, dueKeep:'إذا أغلقت النافذة، فسيستمر الدفع.', dueStop:'توقف بعد هذا البند',
-    dueAll:n => n === 1 ? 'تم الدفع والتسجيل' : 'تم دفع كل البنود وتسجيلها', dueSome:(a,b) => `دُفع ${a} من ${b}`, dueDryDone:'تجربة: لم يُسجَّل شيء', dueSkip:'لم يُدفع', dueAlready:id => `مسجّل من قبل · قيد ${id}`, dueLost:'انقطع الرد ولم يتأكد التسجيل. اضغط تحديث وتحقق من حالته قبل أن تدفعه مرة أخرى.', dueRest:'أكمل الباقي', dueTotal:'ما تم دفعه',
+    dueBtn:n => `ادفع المستحق مرة واحدة (${n})`, dueTitle:'ادفع المستحق مرة واحدة', dueDo:(n,a) => `سجّل ${n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? n + ' بنود' : n + ' بند'} (${a}) في QuickBooks`, dueDry:'جرّب دون تسجيل', dueNone:'اختر بندًا واحدًا على الأقل',
+    dueHint:'أزل العلامة عن أي بند لا تريد دفعه الآن.', dueLive:d => `يبدأ الدفع الفعلي من تاريخ البدء ${d}.`, dueRun:(a,b) => `جارٍ تسجيل ${a} من ${b}...`, dueKeep:'إذا أغلقت النافذة، فسيستمر الدفع.', dueStop:'توقف بعد هذا البند',
+    dueAll:n => n === 1 ? 'تم التسجيل' : 'سُجّلت كل البنود', dueSome:(a,b) => `سُجّل ${a} من ${b}`, dueDryDone:'تجربة: لم يُسجَّل شيء', dueSkip:'لم يُدفع', dueAlready:id => `مسجّل من قبل · قيد ${id}`, dueLost:'انقطع الرد ولم يتأكد التسجيل. اضغط تحديث وتحقق من حالته قبل أن تدفعه مرة أخرى.', dueRest:'أكمل الباقي', dueTotal:'ما تم تسجيله',
     alexIn:'سيدخل الصندوق', alexInDone:'دخل الصندوق', alexOrders:'طلبات الدفعة', alexStop:'تحتاج إلى تصحيح', alexNoBatch:'لا توجد دفعة جاهزة', alexDo:a => `رحّل ${a} إلى الصندوق`, alexTry:'جرّب', alexC:x => `تحصيل ${x}`, alexS:x => `شحن المندوب ${x}`, ordersN:n => n === 1 ? 'طلب واحد' : n === 2 ? 'طلبان' : n <= 10 ? `${n} طلبات` : `${n} طلبًا`, entryN:q => `قيد ${q}`,
     setQ:'ابحث عن إعداد: رمز، بنك، بوسطة', setNone:'لا يوجد إعداد بهذا الاسم.', setConnT:'الاتصالات والحسابات', toolsT:'أدوات', dryHow:'ما معنى وضع التجربة؟', dryOnS:'تجربة: لا يكتب في QuickBooks', setOk:'كل شيء محفوظ', setMiss:n => n === 1 ? 'ينقص إعداد واحد' : n === 2 ? 'ينقص إعدادان' : `الإعدادات الناقصة: ${n}`, setBad:k => `${k}: يحتاج إلى تغيير`,
     dockPh:'اختر من القائمة لتظهر التفاصيل هنا.',
@@ -760,7 +762,7 @@ const I18N = {
     alexConfirmDry:n => `Dry run is on: shows the journal without posting (${n} orders).`, alexHistMax:n => `Shows the last ${n} batches.`, alexTitle:'Alexandria rider batch', openPaySettings:'Open in Settings',
     payMissingN:n => `${n} QuickBooks account${n===1?' is':'s are'} missing, so posting won’t work. Fill them in the box below.`, missingN:n => `${n} missing`,
     accTitle:'QuickBooks accounts for payroll & rent', accDesc:'The ID of each account in QuickBooks. If the connection works, press “Load QBO accounts” and pick by name.',
-    accSave:'Save accounts', accRent:'Rent expense', accSalary:'Salaries expense', accCash:'Cash box', accBank:'Bank', accPenalty:'Penalties', accAdvance:'Employee advances', payPreview:'Preview this month',
+    accSave:'Save accounts', accRent:'Rent expense', accSalary:'Salaries expense', accCash:'Cash box', accDue:'Salaries & rent due (clearing)', accPenalty:'Penalties', accAdvance:'Employee advances', payPreview:'Preview this month',
     advHint:'Advance balance. You can enter the opening balance here. Record new advances with the Advance button so a journal is posted.', payAdd:'Add line', payQuickBtn:'Add several lines', payQuickAdd:'Add lines',
     payQuickDesc:'One line each: "rent" or "salary" (or إيجار / راتب), then the name, then the amount. Example: salary Ahmed Ali 3000. They’re added as cash, monthly on day 1; edit them after.',
     pType:'Type', pName:'Name', pAmount:'Amount', pFrom:'Paid from', pRec:'Repeat', pDay:'Day', 
@@ -777,20 +779,22 @@ const I18N = {
     savedOk:'Saved',
     themeTitle:'Appearance', th_auto:'Auto', th_light:'Light', th_dark:'Dark', okOf:(a,b) => `${a} of ${b} running fine`, allFine:'Everything is running fine', needN:n => `${n} need${n === 1 ? 's' : ''} a step from you`, neverN:n => `${n} not run yet`,
     needTitle:'Needs a step from you', okTitle:'Running fine', restTitle:'Other scripts',
-    payOk:'Paid and posted', nextPay:n => `Next: ${n}`, sendRcpt:'Send receipt', backList:'Back to list', qbEntry:'QuickBooks entry', rcpt:(n,p,g,d,a) => `${n} - ${p}\nAmount: ${g}${d ? `\nDeduction: ${d}` : ''}\nNet paid: ${a}`,
+    payOk:'Paid and posted', nextPay:n => `Next: ${n}`, sendRcpt:'Send receipt', backList:'Back to list', qbEntry:'QuickBooks entry', rcpt:(n,p,g,d,a,bank) => `${n} - ${p}\nAmount: ${g}${d ? `\nDeduction: ${d}` : ''}\n${bank ? 'Net (bank transfer)' : 'Net paid'}: ${a}`,
     grpConn:'Connection and data', grpAcc:'QuickBooks accounts', saved:'Saved', rejected:'Needs changing', saveTest:'Save and test connection', testOk:x => `${x}: connected`, testBad:(x,f) => `${x}: ${f}`, testingC:'Saved. Testing the connection… (about 20 seconds)',
     connBad:n => `Connection problem: ${n}`, openConn:'Open connections', autoCheck:'Check by itself every day at 8 AM', oldRec:n => ` · ${n} received before go-live (no bill)`, metaChg:n => ` · ${n} day(s) changed after posting (see log)`,
     navPayroll:'Payroll', navAlex:'Alex', navMore:'More', today:'Today', yesterday:'Yesterday', am:'AM', pm:'PM',
     schedN:n => `${n} active schedules`, startsOn:d => `Go-live ${d}`, logAll:'All', logProblems:n => `Problems · ${n}`,
-    payLeft:'Left to pay', payDone:(a,b) => `${a} of ${b} paid`, salaries:'Salaries', rents:'Rent', payEmpty:'No lines yet. Press “Add line”.', fromX:x => `From ${x}`, dedOf:(k,a) => `Deduction (${k}) ${a}`,
+    payLeft:'Left to pay', payDone:(a,b) => `${a} of ${b} recorded`, salaries:'Salaries', rents:'Rent', payEmpty:'No lines yet. Press “Add line”.', fromX:x => `From ${x}`, dedOf:(k,a) => `Deduction (${k}) ${a}`,
+    recNow:'Record', recPill:'Recorded', recFrom:'Bank, from the statement', recNet:'Net due from the bank', recDo:a => `Record ${a} as due in QuickBooks`, recQb:id => `Recorded as due · QuickBooks entry ${id}`, recOk:'Recorded as due',
+    recNote:'Nothing leaves the bank account now. The amount stays due until you record the transfer from the bank statement against the salaries and rent due account.',
     payGross:'Amount', payNet:x => `Net from ${x}`, payDo:a => `Pay ${a} and post to QuickBooks`, payDoDry:'Test without posting', paidQb:id => `Paid · QuickBooks entry ${id}`, advAfter:a => `Advance left after this payment: ${a}`, advNow:a => `Advance balance: ${a}`,
     edit:'Edit', editTitle:'Edit line', needName:'Enter the name', needAmount:'Enter an amount above zero', unsavedEdit:'This edit isn’t saved yet. Leave it?', pDed1:'Next-payment deduction',
     fixS:'Fix', openS:'Open', reviewS:'Review', more:'Options', nextTitle:'Coming up', tomorrow:'Tomorrow', retry:'Try again', itemsN:n => `${n} line${n === 1 ? '' : 's'}`,
     payOf:p => `Payroll & rent, ${p}`, payDueNow:'Payroll & rent due', sinceD:d => `since ${d}`,
     mLog:'Details in the log', mDone:'Hides it until the next run', mForget:'Hides it even if it repeats, until it changes or is fixed',
-    dueBtn:n => `Pay everything due (${n})`, dueTitle:'Pay everything due', dueDo:(n,a) => `Pay ${n} line${n === 1 ? '' : 's'} (${a}) and post`, dueDry:'Test without posting', dueNone:'Pick at least one line',
-    dueHint:'Untick any line you don’t want to pay now.', dueLive:d => `Real payments start on the go-live date, ${d}.`, dueRun:(a,b) => `Paying ${a} of ${b}…`, dueKeep:'If you close this window, the payments continue.', dueStop:'Stop after this one',
-    dueAll:n => n === 1 ? 'Paid and posted' : 'All paid and posted', dueSome:(a,b) => `${a} of ${b} paid`, dueDryDone:'Dry run: nothing posted', dueSkip:'Not paid', dueAlready:id => `Already posted · entry ${id}`, dueLost:'The reply was lost, so this may or may not be posted. Refresh and check it before paying again.', dueRest:'Pay the rest', dueTotal:'Paid now',
+    dueBtn:n => `Pay everything due (${n})`, dueTitle:'Pay everything due', dueDo:(n,a) => `Post ${n} line${n === 1 ? '' : 's'} (${a}) to QuickBooks`, dueDry:'Test without posting', dueNone:'Pick at least one line',
+    dueHint:'Untick any line you don’t want to pay now.', dueLive:d => `Real payments start on the go-live date, ${d}.`, dueRun:(a,b) => `Posting ${a} of ${b}…`, dueKeep:'If you close this window, the payments continue.', dueStop:'Stop after this one',
+    dueAll:n => n === 1 ? 'Paid and posted' : 'All paid and posted', dueSome:(a,b) => `${a} of ${b} posted`, dueDryDone:'Dry run: nothing posted', dueSkip:'Not paid', dueAlready:id => `Already posted · entry ${id}`, dueLost:'The reply was lost, so this may or may not be posted. Refresh and check it before paying again.', dueRest:'Pay the rest', dueTotal:'Posted now',
     alexIn:'Going into the cash box', alexInDone:'Went into the cash box', alexOrders:'Orders in this batch', alexStop:'Needs fixing', alexNoBatch:'No batch ready', alexDo:a => `Post ${a} to cash box`, alexTry:'Test', alexC:x => `Collected ${x}`, alexS:x => `Rider shipping ${x}`, ordersN:n => `${n} order${n === 1 ? '' : 's'}`, entryN:q => `Entry ${q}`,
     setQ:'Find a setting: token, bank, Bosta', setNone:'No setting matches.', setConnT:'Connections and accounts', toolsT:'Tools', dryHow:'What is dry run?', dryOnS:'Dry run: writes nothing to QuickBooks', setOk:'All saved', setMiss:n => `${n} setting${n === 1 ? '' : 's'} missing`, setBad:k => `${k}: needs changing`,
     dockPh:'Pick a line and its details show here.',
@@ -1568,7 +1572,8 @@ const HELP = {
   QBO_RENT_EXPENSE_ACCOUNT_ID:['حساب مصروف الإيجار.','Rent expense account.'],
   QBO_SALARY_EXPENSE_ACCOUNT_ID:['حساب مصروف الرواتب (يُسجَّل فيه الإجمالي قبل الخصم).','Salaries expense account (gross, before deductions).'],
   QBO_CASH_ACCOUNT_ID:['حساب الصندوق (Cash on hand).','Cash box account (cash on hand).'],
-  QBO_BANK_ACCOUNT_ID:['حساب البنك الذي يُدفع منه.','Bank account payments are made from.'],
+  QBO_BANK_ACCOUNT_ID:['حساب البنك. يقرؤه التطبيق لمتابعة حوالات نون، ولا يُرحّل عليه شيئًا.','Bank account. The app reads it to follow Noon payouts and posts nothing to it.'],
+  QBO_PAYROLL_PAYABLE_ACCOUNT_ID:['حساب وسيط لما يُدفع من البنك: Payroll Clearing (رقمه 221204). يعود إلى صفر عند تسجيل الحوالة من كشف البنك. لا تختر حساب البنك.','In-between account for bank-paid lines: Payroll Clearing (221204). Recording the transfer from the bank statement brings it back to zero. Do not pick the bank account.'],
   QBO_PENALTIES_ACCOUNT_ID:['حساب الجزاءات (إيرادات أخرى عادةً).','Penalties account (usually other income).'],
   QBO_ADVANCES_ACCOUNT_ID:['حساب سلف الموظفين (أصل متداول).','Employee advances account (current asset).'],
   ALEX_SHEET_ID:['جدول "Orders Flow" الذي يحوي مستند صرف المندوب (الـ ID من الرابط).','The "Orders Flow" sheet with the rider’s cash-out document (ID from its URL).'],
@@ -1637,6 +1642,7 @@ const LABEL = {
   QBO_SALARY_EXPENSE_ACCOUNT_ID:['مصروف الرواتب','Salaries expense'],
   QBO_CASH_ACCOUNT_ID:['الصندوق','Cash box'],
   QBO_BANK_ACCOUNT_ID:['البنك','Bank'],
+  QBO_PAYROLL_PAYABLE_ACCOUNT_ID:['رواتب وإيجارات مستحقة (وسيط)','Salaries & rent due (clearing)'],
   QBO_PENALTIES_ACCOUNT_ID:['الجزاءات','Penalties'],
   QBO_ADVANCES_ACCOUNT_ID:['سلف الموظفين','Employee advances'],
   QBO_CASH_DIFF_ACCOUNT_ID:['فروق الخزنة','Cash over/short'],
@@ -1845,6 +1851,7 @@ function payDed(it){
   const d = it.deduction || {}; if (it.type !== 'salary' || !d.kind || d.kind === 'none') return 0;
   const x = Math.min(d.amount || 0, it.amount || 0); return d.kind === 'advance' ? Math.min(x, it.advanceBalance || 0) : x;
 }
+const isBank = it => it.payFrom === 'bank', payFromT = it => isBank(it) ? t('recFrom') : t('fromX', t('accCash'));   // المدفوع من البنك يُسجَّل مستحقًا، وحوالته من كشف البنك
 const fmt = n => Number(n||0).toLocaleString('en-US', {maximumFractionDigits:2});
 async function loadPayroll(){
   if (!PAYROLL) $('payBody').innerHTML = skList(5);
@@ -1872,10 +1879,10 @@ function renderPayroll(){
     const list = items.map((it, i) => [it, i]).filter(([it]) => it.type === type); if (!list.length) return;
     h += `<h2 class="sub-h">${t(title)}</h2><div class="list">` + list.map(([it, i]) => {
       const d = payDed(it), isPaid = paid[it.id];
-      const sub = [d && !isPaid ? t('dedOf', t(it.deduction.kind === 'advance' ? 'dedAdvance' : 'dedPenalty'), fmt(d)) : t('fromX', t(it.payFrom === 'bank' ? 'accBank' : 'accCash')),
+      const sub = [d && !isPaid ? t('dedOf', t(it.deduction.kind === 'advance' ? 'dedAdvance' : 'dedPenalty'), fmt(d)) : payFromT(it),
         isPaid ? '' : it.recurrence === 'monthly' ? t('dueOn', it.day) : t('manualOnly')].filter(Boolean).join(' · ');
       return `<div class="li" data-sel="${esc(it.id)}"><button class="li" style="padding:0;flex:1;width:auto;min-width:0;min-height:44px" onclick="paySheet(${i})">${type === 'rent' ? tile('rent') : tile([...String(it.name).trim()][0] || '؟')}<span class="tx"><b dir="auto">${esc(it.name)}</b><small>${esc(sub)}</small></span><span class="amt">${fmt(isPaid ? it.amount : it.amount - d)}</span></button>` +
-        (isPaid ? `<span class="pill ok">${t('paid')}</span>` : `<button class="pri go ${P.dry ? '' : 'qbpost'}" onclick="paySheet(${i})" aria-label="${esc(t('payNow') + ' ' + it.name)}">${t('payNow')}</button>`) + `</div>`;
+        (isPaid ? `<span class="pill ok">${t(isBank(it) ? 'recPill' : 'paid')}</span>` : `<button class="pri go ${P.dry ? '' : 'qbpost'}" onclick="paySheet(${i})" aria-label="${esc(t(isBank(it) ? 'recNow' : 'payNow') + ' ' + it.name)}">${t(isBank(it) ? 'recNow' : 'payNow')}</button>`) + `</div>`;
     }).join('') + `</div>`;
   });
   $('payBody').innerHTML = h; markSel(SEL);
@@ -1884,13 +1891,14 @@ function renderPayroll(){
 async function paySheet(i){
   if (!await canSwap()) return;
   const P = PAYROLL, it = P.items[i], period = payPeriodSel(), id = payPaid()[it.id], d = payDed(it), sal = it.type === 'salary';
-  const adv = Number(it.advanceBalance || 0), fromAdv = d && it.deduction.kind === 'advance', from = t(it.payFrom === 'bank' ? 'accBank' : 'accCash');
-  let h = id ? `<div><span class="pill ok">${esc(t('paidQb', id))}</span></div>` :
+  const adv = Number(it.advanceBalance || 0), fromAdv = d && it.deduction.kind === 'advance', bank = isBank(it);
+  let h = id ? `<div><span class="pill ok">${esc(t(bank ? 'recQb' : 'paidQb', id))}</span></div>` :
     `<div class="card" style="gap:8px;padding:14px;box-shadow:none"><div class="kv"><span>${t('payGross')}</span><b>${fmt(it.amount)}</b></div>` +
     (d ? `<div class="kv"><span>${esc(t('dedOf', t(fromAdv ? 'dedAdvance' : 'dedPenalty'), ''))}${it.deduction.note ? ` <span class="badge" dir="auto">${esc(it.deduction.note)}</span>` : ''}</span><b><bdi dir="ltr">−${fmt(d)}</bdi></b></div>` : '') +
-    `<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${esc(t('payNet', from))}</b><b style="font-size:22px">${fmt(it.amount - d)}</b></div></div>`;
+    `<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${esc(bank ? t('recNet') : t('payNet', t('accCash')))}</b><b style="font-size:22px">${fmt(it.amount - d)}</b></div></div>`;
   if (sal && adv) h += `<div class="badge">${fromAdv && !id ? t('advAfter', fmt(adv - d)) : t('advNow', fmt(adv))}</div>`;
-  if (!id) h += `<button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" ${it.amount > 0 ? '' : 'disabled'} onclick="payNow('${esc(it.id)}','${esc(period)}',${!!P.dry})">${P.dry ? t('payDoDry') : t('payDo', fmt(it.amount - d))}</button>`;
+  if (bank) h += `<div class="badge">${t('recNote')}</div>`;
+  if (!id) h += `<button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" ${it.amount > 0 ? '' : 'disabled'} onclick="payNow('${esc(it.id)}','${esc(period)}',${!!P.dry})">${P.dry ? t('payDoDry') : t(bank ? 'recDo' : 'payDo', fmt(it.amount - d))}</button>`;
   h += `<div class="sheet-acts">${sal ? `<button onclick="closeModal();newAdvance('${esc(it.id)}')">${t('newAdv')}</button><button onclick="advStatement('${esc(it.id)}')">${t('stmt')}</button>` : ''}<button onclick="editPay(${i})">${t('edit')}</button></div>`;
   openModal(it.name + ' · ' + monthName(period), '', '', h); SHEET = it.id; markSel(it.id);
 }
@@ -1907,13 +1915,13 @@ async function dueSheet(){
   const P = PAYROLL, list = dueItems(), period = payPeriodSel(), early = !P.dry && P.goLive && P.today < P.goLive;
   if (!list.length){ closeModal(); return; }
   openModal(t('dueTitle') + ' · ' + monthName(period), '', '', `<div id="dueList">${list.map(it => { const d = payDed(it);
-      return dueRow(it, `<input type="checkbox" checked data-id="${esc(it.id)}">`, [d ? t('dedOf', t(it.deduction.kind === 'advance' ? 'dedAdvance' : 'dedPenalty'), fmt(d)) : '', t('fromX', t(it.payFrom === 'bank' ? 'accBank' : 'accCash'))].filter(Boolean).join(' · '), fmt(it.amount - d)); }).join('')}</div>
+      return dueRow(it, `<input type="checkbox" checked data-id="${esc(it.id)}">`, [d ? t('dedOf', t(it.deduction.kind === 'advance' ? 'dedAdvance' : 'dedPenalty'), fmt(d)) : '', payFromT(it)].filter(Boolean).join(' · '), fmt(it.amount - d)); }).join('')}</div>
     <div class="card" style="box-shadow:none;padding:14px;gap:8px" id="dueSum" aria-live="polite"></div>${early ? `<div class="warnbox">${esc(t('dueLive', P.goLive))}</div>` : ''}
-    <button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" id="dueGo"></button><div class="badge">${t('dueHint')}</div>`);
+    <button class="pri bigbtn ${P.dry ? '' : 'qbpost'}" id="dueGo"></button><div class="badge">${t('dueHint')}${list.some(isBank) ? '<br>' + t('recNote') : ''}</div>`);
   const picked = () => list.filter(it => $('dueList').querySelector(`[data-id="${it.id}"]`).checked);
   const sync = () => {
     const on = picked(), sum = f => on.filter(f).reduce((n, it) => n + it.amount - payDed(it), 0), kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`, all = sum(() => true);
-    $('dueSum').innerHTML = kv(t('fromX', t('accCash')), fmt(sum(x => x.payFrom !== 'bank'))) + kv(t('fromX', t('accBank')), fmt(sum(x => x.payFrom === 'bank'))) +
+    $('dueSum').innerHTML = kv(t('fromX', t('accCash')), fmt(sum(x => !isBank(x)))) + (list.some(isBank) ? kv(t('recNet'), fmt(sum(isBank))) : '') +
       `<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('total')}</b><b style="font-size:24px">${fmt(all)}</b></div>`;
     $('dueGo').disabled = !on.length || early; $('dueGo').textContent = !on.length ? t('dueNone') : P.dry ? t('dueDry') : t('dueDo', on.length, fmt(all));
   };
@@ -2004,7 +2012,7 @@ async function delPay(i){
   if (await savePayItems(PAYROLL.items.filter((x, k) => k !== i))){ EDIT = null; closeModal(); }
 }
 const PAY_ACC = [['QBO_RENT_EXPENSE_ACCOUNT_ID','accRent'],['QBO_SALARY_EXPENSE_ACCOUNT_ID','accSalary'],['QBO_CASH_ACCOUNT_ID','accCash'],
-  ['QBO_BANK_ACCOUNT_ID','accBank'],['QBO_PENALTIES_ACCOUNT_ID','accPenalty'],['QBO_ADVANCES_ACCOUNT_ID','accAdvance']];
+  ['QBO_PAYROLL_PAYABLE_ACCOUNT_ID','accDue'],['QBO_PENALTIES_ACCOUNT_ID','accPenalty'],['QBO_ADVANCES_ACCOUNT_ID','accAdvance']];
 function renderPayAccounts(){
   const A = PAYROLL.accounts || {};
   const field = ([k, lab]) => {
@@ -2067,16 +2075,16 @@ async function payPreview(){
 function paidResult(r){
   if (r.status !== 'ok') return null;
   let o; try{ o = JSON.parse(r.summary); }catch(e){ return null; }
-  return o && o.qboId && Number(o.net) >= 0 ? { id: String(o.qboId), net: Number(o.net), ded: Number(o.deduction) || 0 } : null;
+  return o && o.qboId && Number(o.net) >= 0 ? { id: String(o.qboId), net: Number(o.net), ded: Number(o.deduction) || 0, bank: o.bank === true } : null;
 }
 let RCPT = '';
 function payReceipt(it, period, o){
   const paid = payPaid(), P = PAYROLL.items;
   const next = period === payPeriodSel() ? ['salary','rent'].flatMap(k => P.filter(x => x.type === k)).find(x => x.recurrence === 'monthly' && x.amount > 0 && !paid[x.id]) : null;
-  RCPT = t('rcpt', it.name, monthName(period), fmt(o.net + o.ded), o.ded ? fmt(o.ded) : '', fmt(o.net));
-  openModal(t('payOk'), '', '', `<div class="done"><div class="tick">${svg('check')}</div><div class="badge" dir="auto">${esc(it.name)} · ${esc(monthName(period))}</div>
+  RCPT = t('rcpt', it.name, monthName(period), fmt(o.net + o.ded), o.ded ? fmt(o.ded) : '', fmt(o.net), o.bank);
+  openModal(t(o.bank ? 'recOk' : 'payOk'), '', '', `<div class="done"><div class="tick">${svg('check')}</div><div class="badge" dir="auto">${esc(it.name)} · ${esc(monthName(period))}</div>
     <div class="card" style="gap:8px;padding:14px;box-shadow:none"><div class="kv"><span>${t('payGross')}</span><b>${fmt(o.net + o.ded)}</b></div>${o.ded ? `<div class="kv"><span>${t('stmtDed')}</span><b><bdi dir="ltr">−${fmt(o.ded)}</bdi></b></div>` : ''}
-      <div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('net')}</b><b style="font-size:24px">${fmt(o.net)}</b></div><div class="kv badge"><span>${t('qbEntry')}</span><span>${esc(o.id)}</span></div></div>
+      <div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('net')}</b><b style="font-size:24px">${fmt(o.net)}</b></div><div class="kv badge"><span>${t('qbEntry')}</span><span>${esc(o.id)}</span></div></div>${o.bank ? `<div class="badge">${t('recNote')}</div>` : ''}
     ${next ? `<button class="pri bigbtn" onclick="paySheet(${P.indexOf(next)})">${esc(t('nextPay', next.name))}</button>` : ''}<div class="sheet-acts"><button onclick="sendReceipt()">${t('sendRcpt')}</button><button onclick="closeModal()">${t('backList')}</button></div></div>`);
 }
 // قايمة المشاركة بتاعة الموبايل، ولو مش موجودة بيتنسخ
@@ -2354,7 +2362,7 @@ function advReqDone(id, amount){
 async function newAdvance(id){
   if (RUNNING){ toast(t('busy')); return; }
   const it = PAYROLL.items.find(x => x.id === id), dry = PAYROLL.dry; if (!it) return;
-  const v = await ask(t('advPrompt', it.name), {kind:'money', title:t('newAdv') + ' — ' + it.name, ok:t('dlgOk'), input:true, placeholder:'0'}); if (v === null) return;
+  const v = await ask(t('advPrompt', it.name) + (isBank(it) ? '\n\n' + t('recNote') : ''), {kind:'money', title:t('newAdv') + ' — ' + it.name, ok:t('dlgOk'), input:true, placeholder:'0'}); if (v === null) return;
   const amount = Number(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, ''));
   if (!(amount > 0)) return;
   RUNNING = true; toast(t('runningToast', t('newAdv') + ' ' + it.name), 0);

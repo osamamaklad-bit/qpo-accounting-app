@@ -4,10 +4,13 @@
  * البنود (الأسماء والمبالغ) متخزنة في Script Property اسمها PAYROLL_ITEMS، مش في الكود،
  * عشان الريبو عام. بتتعدل من تاب "الرواتب والإيجارات" في الواجهة.
  *
- * قيد الإيجار:  مدين مصروف الإيجار            / دائن الصندوق أو البنك
- * قيد الراتب:   مدين مصروف الرواتب (الإجمالي) / دائن الصندوق أو البنك (الصافي)
+ * قيد الإيجار:  مدين مصروف الإيجار            / دائن الصندوق أو المستحق
+ * قيد الراتب:   مدين مصروف الرواتب (الإجمالي) / دائن الصندوق أو المستحق (الصافي)
  *                                              / دائن الجزاءات أو سلف الموظفين (الخصم)
- * سلفة جديدة:   مدين سلف الموظفين             / دائن الصندوق أو البنك  (ورصيد السلفة بيزيد)
+ * سلفة جديدة:   مدين سلف الموظفين             / دائن الصندوق أو المستحق  (ورصيد السلفة بيزيد)
+ *
+ * المدفوع من البنك لا يُرحَّل على حساب البنك أبدًا، لأن حوالات البنك تُسجَّل من كشف البنك فقط.
+ * صافيه يذهب إلى الحساب الوسيط QBO_PAYROLL_PAYABLE_ACCOUNT_ID، وحوالة الكشف تُسجَّل عليه (مدين الوسيط / دائن البنك) فيعود إلى صفر.
  *
  * الأمان: وضع التجربة PAYROLL_DRY_RUN (أي قيمة غير false = تجربة)، GO_LIVE_DATE،
  * ونفس البند مينفعش يتدفع مرتين في نفس الشهر (PAYROLL_POSTED).
@@ -92,11 +95,19 @@ function payClean_(it) {
 function payAccounts_() {
   return {
     rent: req_('QBO_RENT_EXPENSE_ACCOUNT_ID'),
-    salary: req_('QBO_SALARY_EXPENSE_ACCOUNT_ID'),
-    cash: req_('QBO_CASH_ACCOUNT_ID'),
-    bank: req_('QBO_BANK_ACCOUNT_ID')
+    salary: req_('QBO_SALARY_EXPENSE_ACCOUNT_ID')
   };
 }
+// الطرف الدائن: الصندوق، أو الحساب الوسيط للمدفوع من البنك (وليس البنك نفسه، حتى لا يتكرر مع كشف البنك)
+function payFromAcct_(it) {
+  if (it.payFrom !== 'bank') return req_('QBO_CASH_ACCOUNT_ID');
+  const P = PropertiesService.getScriptProperties(), id = req_(PAY_PAYABLE);
+  if (id === P.getProperty('QBO_BANK_ACCOUNT_ID') || id === P.getProperty('QBO_CASH_ACCOUNT_ID')) {
+    throw new Error('حساب الرواتب والإيجارات المستحقة هو نفسه حساب البنك أو الصندوق. اختر حسابًا وسيطًا من إعدادات الرواتب. / The payroll payable account must not be the bank or cash account (' + PAY_PAYABLE + ')');
+  }
+  return id;
+}
+const payFromText_ = function (it) { return it.payFrom === 'bank' ? ' (مستحق، يُسدَّد من البنك)' : ' (صندوق)'; };
 
 function payLine_(type, acct, amount, desc) {
   return { DetailType: 'JournalEntryLineDetail', Amount: payR2_(amount), Description: String(desc).substring(0, 400),
@@ -112,24 +123,29 @@ function payCalc_(it) {
   ded = payR2_(ded);
   return { ded: ded, kind: ded > 0 ? kind : 'none', net: payR2_(it.amount - ded) };
 }
-const PAY_ACCOUNT_KEYS = ['QBO_RENT_EXPENSE_ACCOUNT_ID', 'QBO_SALARY_EXPENSE_ACCOUNT_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID',
+const PAY_PAYABLE = 'QBO_PAYROLL_PAYABLE_ACCOUNT_ID';
+const PAY_ACCOUNT_KEYS = ['QBO_RENT_EXPENSE_ACCOUNT_ID', 'QBO_SALARY_EXPENSE_ACCOUNT_ID', 'QBO_CASH_ACCOUNT_ID', PAY_PAYABLE,
   'QBO_PENALTIES_ACCOUNT_ID', 'QBO_ADVANCES_ACCOUNT_ID'];
+// الحسابات الناقصة. الحساب الوسيط لا يلزم إلا إذا كان هناك بند يُدفع من البنك
+function payMissing_(all, items) {
+  const bank = items.some(function (x) { return x.payFrom === 'bank'; });
+  return PAY_ACCOUNT_KEYS.filter(function (k) { return !all[k] && (k !== PAY_PAYABLE || bank); });
+}
 
 // قيد بند واحد عن شهر معيّن
 function payBuildJournal_(it, period) {
-  const A = payAccounts_();
-  const from = it.payFrom === 'bank' ? A.bank : A.cash;
+  const A = payAccounts_(), from = payFromAcct_(it);
   const label = (it.type === 'rent' ? 'إيجار ' : 'راتب ') + it.name + ' ' + period;
   const lines = [];
   const c = payCalc_(it), ded = c.ded, kind = c.kind;
 
   if (it.type === 'rent') {
     lines.push(payLine_('Debit', A.rent, it.amount, label));
-    lines.push(payLine_('Credit', from, it.amount, label + (it.payFrom === 'bank' ? ' (بنك)' : ' (صندوق)')));
+    lines.push(payLine_('Credit', from, it.amount, label + payFromText_(it)));
   } else {
     const net = c.net;
     lines.push(payLine_('Debit', A.salary, it.amount, label));
-    if (net > 0) lines.push(payLine_('Credit', from, net, 'صافي ' + label + (it.payFrom === 'bank' ? ' (بنك)' : ' (صندوق)')));
+    if (net > 0) lines.push(payLine_('Credit', from, net, 'صافي ' + label + payFromText_(it)));
     if (ded > 0) {
       const acct = kind === 'penalty' ? req_('QBO_PENALTIES_ACCOUNT_ID') : req_('QBO_ADVANCES_ACCOUNT_ID');
       lines.push(payLine_('Credit', acct, ded, (kind === 'penalty' ? 'جزاء ' : 'خصم سلفة ') + it.name +
@@ -151,7 +167,7 @@ function payPostOne_(it, period, posted) {
   const b = payBuildJournal_(it, period);
   if (payDry_()) {
     out_('', 'DRY ' + key + ' ' + JSON.stringify(b.je));
-    return { id: it.id, name: it.name, dry: true, net: payR2_(it.amount - b.ded), deduction: b.ded };
+    return { id: it.id, name: it.name, dry: true, net: payR2_(it.amount - b.ded), deduction: b.ded, bank: it.payFrom === 'bank' };
   }
   needGoLive_(false);
   if (beforeGoLive_(todayCairo_())) return { id: it.id, name: it.name, skipped: 'before GO_LIVE_DATE ' + goLive_() };
@@ -166,7 +182,7 @@ function payPostOne_(it, period, posted) {
     }
     cur.deduction = { kind: 'none', amount: 0, note: '' };
   });
-  return { id: it.id, name: it.name, qboId: posted[key], net: payR2_(it.amount - b.ded), deduction: b.ded };
+  return { id: it.id, name: it.name, qboId: posted[key], net: payR2_(it.amount - b.ded), deduction: b.ded, bank: it.payFrom === 'bank' };
 }
 
 /* ---------- اللي بيتشغّل من الكارت والموعد ---------- */
@@ -195,14 +211,13 @@ function payrollRemind() {
 // تجربة لكل البنود (الشهري واليدوي) من غير ترحيل: المبالغ بتظهر حتى لو الحسابات ناقصة
 function payrollPreview() {
   const period = payPeriod_(), posted = payPosted_(), all = PropertiesService.getScriptProperties().getProperties();
-  const missing = PAY_ACCOUNT_KEYS.filter(function (k) { return !all[k]; });
   const tot = { rent: 0, salaries: 0, deductions: 0, net: 0, cash: 0, bank: 0 };
-  const items = payItems_();
+  const items = payItems_(), missing = payMissing_(all, items);
   items.forEach(function (it) {
     const c = payCalc_(it), paid = posted[period + ':' + it.id];
     tot[it.type === 'rent' ? 'rent' : 'salaries'] += it.amount; tot.deductions += c.ded; tot.net += c.net; tot[it.payFrom === 'bank' ? 'bank' : 'cash'] += c.net;
     out_('', (paid ? '[PAID QBO ' + paid + '] ' : '') + (it.type === 'rent' ? 'إيجار ' : 'راتب ') + it.name + ' | ' + it.amount +
-      (c.ded ? ' - ' + (c.kind === 'penalty' ? 'جزاء ' : 'سلفة ') + c.ded : '') + ' = ' + c.net + ' | ' + (it.payFrom === 'bank' ? 'بنك' : 'صندوق') +
+      (c.ded ? ' - ' + (c.kind === 'penalty' ? 'جزاء ' : 'سلفة ') + c.ded : '') + ' = ' + c.net + ' | ' + (it.payFrom === 'bank' ? 'مستحق من البنك' : 'صندوق') +
       ' | ' + (it.recurrence === 'monthly' ? 'شهري يوم ' + it.day : 'يدوي'));
   });
   if (missing.length) out_('WARN', 'حسابات ناقصة في الإعدادات (التجربة تعمل، لكن الترحيل يحتاجها): ' + missing.join(', '));
@@ -255,8 +270,9 @@ function api_payroll(t) {
     return Object.keys(posted).filter(function (k) { return k.indexOf(p + ':') === 0; })
       .reduce(function (m, k) { m[k.split(':')[1]] = posted[k]; return m; }, {});
   };
+  const items = payItems_();
   return {
-    items: payItems_(),
+    items: items,
     rev: payRev_(),
     period: period,
     today: todayCairo_(),
@@ -265,7 +281,7 @@ function api_payroll(t) {
     prevPaid: paidIn(prev),
     dry: payDry_(),
     goLive: all.GO_LIVE_DATE || '',
-    missing: need.filter(function (k) { return !all[k]; }),
+    missing: payMissing_(all, items),
     accounts: need.reduce(function (m, k) { m[k] = all[k] || ''; return m; }, {})
   };
 }
@@ -320,12 +336,12 @@ function api_payrollAdvance(t, id, amount, req) {
   req = String(req || Utilities.getUuid()).toLowerCase().replace(/[^0-9a-f]/g, '').substring(0, 16);
   if (req.length < 16) throw new Error('رقم الطلب غير صحيح');
   const r = runLogged_('payroll', 'manual', 'payrollAdvance:' + it.name, function () {
-    const A = payAccounts_(), from = it.payFrom === 'bank' ? A.bank : A.cash;
+    const from = payFromAcct_(it);
     const day = Utilities.formatDate(new Date(), APP.TZ, 'yyyy-MM-dd');
     const je = { DocNumber: 'ADV-' + req, TxnDate: day,
       PrivateNote: 'PetFriend advance ' + it.id + ' | سلفة ' + it.name,
       Line: [payLine_('Debit', req_('QBO_ADVANCES_ACCOUNT_ID'), amount, 'سلفة ' + it.name),
-             payLine_('Credit', from, amount, 'سلفة ' + it.name + (it.payFrom === 'bank' ? ' (بنك)' : ' (صندوق)'))] };
+             payLine_('Credit', from, amount, 'سلفة ' + it.name + payFromText_(it))] };
     if (payDry_()) { out_('', 'DRY advance ' + JSON.stringify(je)); return { dry: true, amount: amount }; }
     needGoLive_(false);
     if (beforeGoLive_(day)) throw new Error('before GO_LIVE_DATE ' + goLive_());
