@@ -11,6 +11,9 @@
  *   مدين مصروف شحن المندوب        = الشحن
  *   دائن التحصيلات (Undeposited)   = قيمة كل أوردر (سطر لكل أوردر)
  *
+ * الترحيل الجزئي: المستخدم يختار طلبات الدفعة ويعدّل رسوم المندوب (رقم واحد للدفعة، لأن الجدول فيه إجمالي واحد
+ * مكتوب باليد وعمود الشحن لكل طلب صفر). الطلبات غير المختارة تبقى متاحة، والسيرفر يعيد الحساب من الجدول قبل الترحيل.
+ *
  * الأمان: ALEX_DRY_RUN (أي قيمة غير false = تجربة)، GO_LIVE_DATE، ونفس الدفعة مينفعش تترحّل مرتين (ALEX_POSTED).
  *********************************************************/
 
@@ -20,15 +23,11 @@ const ALEX = { POSTED: 'ALEX_POSTED', DRY: 'ALEX_DRY_RUN', HIST: 'ALEX_HIST', HI
 function alexHist_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(ALEX.HIST) || '[]'); } catch (e) { return []; }
 }
-// أوردرات اترحّلت في دفعات قبل كده (عشان نفس الأوردر ميتحسبش مرتين)
-function alexDupOrders_(b) {
+// الطلبات التي رُحّلت من قبل: {رقم الطلب: تاريخ الترحيل}
+function alexPostedOrders_() {
   const seen = {};
   alexHist_().forEach(function (h) { String(h.o || '').split(' ').forEach(function (o) { if (o) seen[o] = h.d; }); });
-  return b.orders.filter(function (o) { return seen[o.order]; }).map(function (o) { return o.order + ' (' + seen[o.order] + ')'; });
-}
-function alexProblems_(b, c) {
-  const dup = alexDupOrders_(b);
-  return dup.length ? c.problems.concat(['طلبات رُحّلت في دفعة سابقة: ' + dup.join('، ')]) : c.problems;
+  return seen;
 }
 
 function alexDry_() { return dryRun_(ALEX.DRY); }
@@ -72,21 +71,54 @@ function alexKey_(batch) {
   return d.slice(0, 5).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
 
-function alexCheck_(b) {
-  const problems = [];
-  if (!b.orders.length) problems.push('لا توجد طلبات في الورقة');
-  const seen = {};
+const alexR2_ = function (n) { return Math.round(n * 100) / 100; };
+const alexSum_ = function (orders) { return alexR2_(orders.reduce(function (s, o) { return s + o.value; }, 0)); };
+
+// مشكلات كل طلب على حدة: {رقم الطلب: النص}. لا توقف الدفعة إلا إذا كان الطلب مختارًا
+function alexOrderErrors_(b) {
+  const err = {}, seen = {};
   b.orders.forEach(function (o) {
-    if (o.bad) problems.push('قيمة الطلب ' + o.order + ' ليست رقمًا: "' + o.bad + '" (الصف ' + o.row + ')');
-    if (seen[o.order]) problems.push('الطلب ' + o.order + ' مكرر في الورقة (الصفان ' + seen[o.order] + ' و' + o.row + ')');
+    if (o.bad) err[o.order] = 'قيمة الطلب ' + o.order + ' ليست رقمًا: "' + o.bad + '" (الصف ' + o.row + ')';
+    if (seen[o.order]) err[o.order] = 'الطلب ' + o.order + ' مكرر في الورقة (الصفان ' + seen[o.order] + ' و' + o.row + ')';
     else seen[o.order] = o.row;
   });
-  const sum = Math.round(b.orders.reduce(function (s, o) { return s + o.value; }, 0) * 100) / 100;
-  if (!isNaN(b.total) && Math.abs(sum - b.total) > 0.01) problems.push('مجموع الطلبات ' + sum + ' لا يساوي إجمالي التحصيل ' + b.total);
-  if (isNaN(b.shipping)) problems.push('إجمالي الشحن ليس رقمًا');
-  const total = isNaN(b.total) ? sum : b.total, ship = isNaN(b.shipping) ? 0 : b.shipping;
-  if (!isNaN(b.net) && Math.abs((total - ship) - b.net) > 0.01) problems.push('الصافي ' + b.net + ' لا يساوي الإجمالي ناقص الشحن (' + (total - ship) + ')');
-  return { problems: problems, sum: sum, total: total, ship: ship, net: Math.round((total - ship) * 100) / 100 };
+  return err;
+}
+// مشكلات الورقة كلها: توقف أي دفعة منها، لأن معناها أن صفًا لم يُقرأ
+function alexSheetErrors_(b) {
+  const sum = alexSum_(b.orders);
+  if (!b.orders.length) return ['لا توجد طلبات في الورقة'];
+  return !isNaN(b.total) && Math.abs(sum - b.total) > 0.01 ? ['مجموع الطلبات ' + sum + ' لا يساوي إجمالي التحصيل ' + b.total] : [];
+}
+
+// الدفعة التي ستُرحَّل. pick = {orders: [أرقام الطلبات], fee: رسوم المندوب, net: الصافي الذي ظهر في الصفحة}.
+// من غير pick = كل طلبات الورقة برسومها. المبالغ تُقرأ من الورقة دائمًا، لا من الصفحة.
+function alexPlan_(pick) {
+  const b = alexReadBatch_(), problems = alexSheetErrors_(b), err = alexOrderErrors_(b), done = alexPostedOrders_();
+  let fee = b.shipping;
+  if (pick) {
+    const want = {}, have = {};
+    (Array.isArray(pick.orders) ? pick.orders : []).forEach(function (o) { want[String(o)] = true; });
+    b.orders = b.orders.filter(function (o) { have[o.order] = true; return want[o.order]; });
+    const gone = Object.keys(want).filter(function (o) { return !have[o]; });
+    if (gone.length) problems.push('طلبات لم تعد في الورقة: ' + gone.join('، ') + '. حدّث الصفحة');
+    if (!b.orders.length && !gone.length) problems.push('لم تختر أي طلب');
+    fee = String(pick.fee == null ? '' : pick.fee).trim() === '' ? NaN : alexNum_(pick.fee);
+  }
+  b.orders.forEach(function (o) { if (err[o.order] && problems.indexOf(err[o.order]) < 0) problems.push(err[o.order]); });
+  const dup = b.orders.filter(function (o) { return done[o.order]; }).map(function (o) { return o.order + ' (' + done[o.order] + ')'; });
+  if (dup.length) problems.push('طلبات رُحّلت في دفعة سابقة: ' + dup.join('، '));
+
+  const total = alexSum_(b.orders);
+  if (isNaN(fee)) problems.push(pick ? 'رسوم المندوب فارغة أو ليست رقمًا' : 'إجمالي الشحن ليس رقمًا');
+  else if (fee < 0) problems.push('رسوم المندوب لا تكون أقل من صفر');
+  else if (fee > total) problems.push('رسوم المندوب ' + fee + ' أكبر من التحصيل ' + total);
+  const ship = isNaN(fee) ? 0 : fee, net = alexR2_(total - ship);
+  if (!pick && !isNaN(b.net) && Math.abs(net - b.net) > 0.01) problems.push('الصافي ' + b.net + ' لا يساوي الإجمالي ناقص الشحن (' + net + ')');
+  if (pick && !problems.length && !(Math.abs(Number(pick.net) - net) < 0.005)) {
+    problems.push('تغيّرت المبالغ في الورقة منذ أن فتحت الصفحة (الصافي الآن ' + net + '). حدّث الصفحة وراجعها');
+  }
+  return { b: b, c: { problems: problems, total: total, ship: ship, net: net }, key: alexKey_(b) };
 }
 
 function alexBuildJournal_(b, c, key) {
@@ -110,34 +142,32 @@ function alexBuildJournal_(b, c, key) {
 
 /* ---------- اللي بيتشغّل من الكارت ---------- */
 
-function alexPreview() {
-  const b = alexReadBatch_(), c = alexCheck_(b), key = alexKey_(b), posted = JSON.parse(PropertiesService.getScriptProperties().getProperty(ALEX.POSTED) || '{}');
+function alexPreview(pick) {
+  const p = alexPlan_(pick), b = p.b, c = p.c, posted = jsonProp_(ALEX.POSTED, {});
   b.orders.forEach(function (o) { out_('', o.order + ' | ' + o.value + ' | ' + o.service + ' | ' + o.address.substring(0, 40)); });
   out_('', 'إجمالي ' + c.total + ' - شحن ' + c.ship + ' = صافي للصندوق ' + c.net);
-  if (posted[key]) out_('WARN', 'رُحّلت هذه الدفعة من قبل (QBO ' + posted[key] + ')');
-  const probs = posted[key] ? c.problems : alexProblems_(b, c);
-  probs.forEach(function (p) { out_('WARN', p); });
-  return { ok: !probs.length, orders: b.orders.length, total: c.total, shipping: c.ship, net: c.net, alreadyPosted: !!posted[key] };
+  if (posted[p.key]) out_('WARN', 'رُحّلت هذه الدفعة من قبل (QBO ' + posted[p.key] + ')');
+  c.problems.forEach(function (x) { out_('WARN', x); });
+  return { ok: !c.problems.length && !posted[p.key], orders: b.orders.length, total: c.total, shipping: c.ship, net: c.net, alreadyPosted: !!posted[p.key] };
 }
 
-function alexPost() {
+function alexPost(pick) {
   const P = PropertiesService.getScriptProperties();
-  const b = alexReadBatch_(), c = alexCheck_(b), key = alexKey_(b);
-  const posted = JSON.parse(P.getProperty(ALEX.POSTED) || '{}');
+  const p = alexPlan_(pick), b = p.b, c = p.c, key = p.key, posted = jsonProp_(ALEX.POSTED, {});
   if (posted[key]) throw new Error('رُحّلت هذه الدفعة من قبل (QBO ' + posted[key] + '). احذف الطلبات من الورقة وأدخل الدفعة الجديدة.');
-  const probs = alexProblems_(b, c);
-  if (probs.length) throw new Error('لن تُرحَّل حتى يُصحَّح الآتي: ' + probs.join(' · '));
+  if (c.problems.length) throw new Error('لن تُرحَّل حتى يُصحَّح الآتي: ' + c.problems.join(' · '));
   const je = alexBuildJournal_(b, c, key);
   if (alexDry_()) { out_('', 'DRY ' + JSON.stringify(je)); return { dry: true, orders: b.orders.length, net: c.net, shipping: c.ship }; }
   needGoLive_(false);
   if (beforeGoLive_(todayCairo_())) throw new Error('قبل تاريخ البدء ' + goLive_());
   const res = qboPost_('journalentry', je);
   posted[key] = String(res.JournalEntry.Id);
-  P.setProperty(ALEX.POSTED, fitJson_(posted));
   const hist = alexHist_(), prev = hist.length ? Number(hist[hist.length - 1].cum) || 0 : 0;
   hist.push({ d: je.TxnDate, key: key, n: b.orders.length, total: c.total, ship: c.ship, net: c.net,
     cum: Math.round((prev + c.net) * 100) / 100, q: posted[key], o: b.orders.map(function (o) { return o.order; }).join(' ') });
-  try { P.setProperty(ALEX.HIST, fitJson_(hist.slice(-ALEX.HIST_MAX))); } catch (err) { out_('WARN', 'WARN: لم يُحفظ سجل الصندوق: ' + err); }
+  // معًا في حفظ واحد: السجل هو الذي يمنع ترحيل الطلب نفسه ضمن دفعة أخرى
+  const save = {}; save[ALEX.POSTED] = fitJson_(posted); save[ALEX.HIST] = fitJson_(hist.slice(-ALEX.HIST_MAX));
+  P.setProperties(save, false);
   return { qboId: res.JournalEntry.Id, orders: b.orders.length, net: c.net, shipping: c.ship };
 }
 
@@ -151,9 +181,20 @@ function api_alexBox(t) {
     hist: alexHist_().reverse(), histMax: ALEX.HIST_MAX
   };
   try {
-    const b = alexReadBatch_(), c = alexCheck_(b), key = alexKey_(b), posted = JSON.parse(all[ALEX.POSTED] || '{}');
-    out.batch = { key: key, orders: b.orders, total: c.total, shipping: c.ship, net: c.net, postedId: posted[key] || '',
-      problems: posted[key] ? c.problems : alexProblems_(b, c) };
+    const b = alexReadBatch_(), err = alexOrderErrors_(b), done = alexPostedOrders_();
+    b.orders.forEach(function (o) { o.err = err[o.order] || ''; o.posted = done[o.order] || ''; });
+    // رسوم الورقة تخص كل طلباتها، فلا تصلح اقتراحًا بعد ترحيل جزء منها
+    out.batch = { orders: b.orders, problems: alexSheetErrors_(b), postedId: jsonProp_(ALEX.POSTED, {})[alexKey_(b)] || '',
+      shipping: isNaN(b.shipping) ? '' : b.shipping, total: alexSum_(b.orders), net: alexR2_(alexSum_(b.orders) - (b.shipping || 0)) };
   } catch (e) { out.batchError = e.message; }
   return out;
 }
+
+function alexRunPick_(t, fn, pick) {
+  auth_(t);
+  if (!pick || typeof pick !== 'object') throw new Error('لم تصل الطلبات المختارة. حدّث الصفحة وأعد المحاولة.');
+  const r = runLogged_('alex', 'manual', fn.name, function () { return fn(pick); });
+  return { id: r.id, status: r.status, error: r.error, summary: r.summary, secs: r.secs, log: r.log, result: resultText_(r.result).substring(0, 20000) };
+}
+function api_alexPreview(t, pick) { return alexRunPick_(t, alexPreview, pick); }
+function api_alexPost(t, pick) { return alexRunPick_(t, alexPost, pick); }
