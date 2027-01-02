@@ -35,7 +35,7 @@ function checkProps() {
   const need = ['BOSTA_WEBHOOK_TOKEN','BOSTA_API_KEY','BOSTA_AUTH_HEADER_NAME','BOSTA_FEES_URL',
     'BOSTA_PAYOUT_ORDERS_URL','BOSTA_PAYOUT_START_DATE','BOSTA_DRY_RUN','QBO_CLIENT_ID','QBO_CLIENT_SECRET',
     'QBO_REFRESH_TOKEN','QBO_REALM_ID','QBO_BOSTA_CLEARING_ACCOUNT_ID','QBO_BOSTA_FEES_ACCOUNT_ID',
-    'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID'];
+    'QBO_COD_ACCOUNT_ID'];
   need.forEach(k => out_('', (P.getProperty(k) ? 'OK       ' : 'MISSING  ') + k));
 }
 
@@ -152,7 +152,7 @@ function buildBostaPayoutJournal_(po, extras, orders) {
   const P = PropertiesService.getScriptProperties();
   const CLEARING = req_('QBO_BOSTA_CLEARING_ACCOUNT_ID');
   const FEES     = req_('QBO_BOSTA_FEES_ACCOUNT_ID');
-  const UNDEP    = req_('QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID');
+  const COD      = req_('QBO_COD_ACCOUNT_ID');
   const CREDITS  = (P.getProperty('QBO_BOSTA_CREDITS_ACCOUNT_ID') || FEES).trim();
   const r2 = x => Math.round(Number(x) * 100) / 100;
 
@@ -175,7 +175,7 @@ function buildBostaPayoutJournal_(po, extras, orders) {
   let credits = 0;
   orders.forEach(o => {
     const cash = Number(o.cash_collected) + Number(o.online_payment_amount || 0);
-    add('Credit', UNDEP, cash, 'Cash collection of order ' + o.tracking_number);
+    add('Credit', COD, cash, 'Cash collection of order ' + o.tracking_number);
     add('Debit', FEES, o.bosta_fees, 'Bosta fee of order ' + o.tracking_number);
     credits += Number(o.bosta_credits_consumed || 0);
   });

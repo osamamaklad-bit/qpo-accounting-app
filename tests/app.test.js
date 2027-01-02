@@ -366,10 +366,15 @@ test('purchase orders: goods received before go-live but read after it get no bi
 });
 
 /* ---------- بوسطة وكاشير وميتا ---------- */
-const BOSTA = { QBO_BOSTA_CLEARING_ACCOUNT_ID: 'C', QBO_BOSTA_FEES_ACCOUNT_ID: 'F', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: 'U', BOSTA_DRY_RUN: 'false', BOSTA_PAYOUT_START_DATE: '2027-01-01' };
+const BOSTA = { QBO_BOSTA_CLEARING_ACCOUNT_ID: 'C', QBO_BOSTA_FEES_ACCOUNT_ID: 'F', QBO_COD_ACCOUNT_ID: 'D', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: 'U', BOSTA_DRY_RUN: 'false', BOSTA_PAYOUT_START_DATE: '2027-01-01' };
 const bostaJe = (amount, extras) => { const a = app({ props: BOSTA });
   a.g.x = [{ transaction_id: 'P1', transaction_date: '2027-01-05T10', amount }, extras, [{ tracking_number: 'T', cash_collected: 500, bosta_fees: 50 }]];
   return a.run('buildBostaPayoutJournal_(x[0], x[1], x[2])').Line.map(l => [l.JournalEntryLineDetail.PostingType, l.JournalEntryLineDetail.AccountRef.value, l.Amount]); };
+test('cash on delivery clears from its own account, card payments stay in undeposited funds, and a missing account stops the job', () => {
+  assert.ok(bostaJe(450, []).some(l => l[0] === 'Credit' && l[1] === 'D' && l[2] === 500)); assert.ok(!bostaJe(450, []).some(l => l[1] === 'U'));
+  const a = app({ props: Object.assign({}, BOSTA, { QBO_COD_ACCOUNT_ID: '' }) }); assert.throws(() => a.run("buildBostaPayoutJournal_({}, [], [])"), /Missing script property: QBO_COD_ACCOUNT_ID/);
+  assert.ok(a.run("SHARED_PROPS").indexOf('QBO_COD_ACCOUNT_ID') > -1); assert.match(p_(ui(), 'Missing script property: QBO_COD_ACCOUNT_ID'), /حساب الطلبات النقدية/);
+});
 test('Bosta: a pickup fee is posted only when it explains the payout exactly', () => {
   const fee = amount => [{ transaction_id: 'X', category: 13, amount }];
   assert.equal(bostaJe(450, []).length, 3);
@@ -826,24 +831,24 @@ test('Bosta and Kashier say so when the first payout date is missing', () => {
   assert.throws(() => app({ props: Object.assign({}, BOSTA, { BOSTA_PAYOUT_START_DATE: '' }) }).g.bostaDry(), /Missing script property: BOSTA_PAYOUT_START_DATE/);
   assert.throws(() => app().g.kashierDry(), /Missing script property: KASHIER_PAYOUT_START_DATE/);
 });
-const alexApp = (tot, orders) => { const a = app({ props: { ALEX_SHEET_ID: 'S', ALEX_DRY_RUN: 'false', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: '72', QBO_ALEX_SHIPPING_ACCOUNT_ID: '177' } });
+const alexApp = (tot, orders) => { const a = app({ props: { ALEX_SHEET_ID: 'S', ALEX_DRY_RUN: 'false', QBO_COD_ACCOUNT_ID: '109', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: '72', QBO_ALEX_SHIPPING_ACCOUNT_ID: '177' } });
   a.g.Utilities.DigestAlgorithm.MD5 = 'md5'; const row = (e, f, g, h) => ['', '', '', '', e, f, g, h, ''];
   a.g.SpreadsheetApp = sheet([row(...tot, ''), row('', 'شحن اجمالي', '', ''), ...orders.map(o => row(o[1], '', '', o[0]))]); return a; };
 test('Alexandria: a value that is not a number, or a repeated order, stops the batch', () => {
   assert.throws(() => alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '250 ج']]).g.alexPost(), /#2 ليست رقمًا: "250 ج"/);
   assert.throws(() => alexApp(['1000', '50', '950'], [['#1', '500'], ['1', '500']]).g.alexPost(), /#1 مكرر/);
-  const a = alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '']]); a.g.alexPost(); assert.equal(sides(a.journals[0]), 'D 3 450 | D 177 50 | C 72 500');
+  const a = alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '']]); a.g.alexPost(); assert.equal(sides(a.journals[0]), 'D 3 450 | D 177 50 | C 109 500');
 });
 const ALEX3 = [['1519.56', '113.56', '1406'], [['#14685', '673.56'], ['#14690', '665'], ['#14705', '181']]];
 test('Alexandria: only the chosen orders are posted with the edited fee, the rest stay for a later batch', () => {
   const a = alexApp(...ALEX3), post = p => a.g.api_alexPost('tok', p);
   let r = post({ orders: ['#14705', '#14690'], fee: 70.5, net: 775.5 }); assert.equal(r.error, '');
-  assert.equal(sides(a.journals[0]), 'D 3 775.5 | D 177 70.5 | C 72 665 | C 72 181');
+  assert.equal(sides(a.journals[0]), 'D 3 775.5 | D 177 70.5 | C 109 665 | C 109 181');
   assert.deepEqual(Array.from(a.g.api_alexBox('tok').batch.orders, o => !!o.posted), [false, true, true]);
   assert.match(post({ orders: ['#14685', '#14690'], fee: 10, net: 1328.56 }).error, /رُحّلت في دفعة سابقة: #14690/);
   assert.match(post({ orders: ['#14690', '#14705'], fee: 70.5, net: 775.5 }).error, /رُحّلت هذه الدفعة من قبل/);
   r = post({ orders: ['#14685'], fee: 0, net: 673.56 }); assert.equal(r.error, '');
-  assert.equal(sides(a.journals[1]), 'D 3 673.56 | C 72 673.56'); assert.equal(a.journals.length, 2);
+  assert.equal(sides(a.journals[1]), 'D 3 673.56 | C 109 673.56'); assert.equal(a.journals.length, 2);
   assert.equal(a.g.api_alexBox('tok').hist[0].cum, 1449.06);
 });
 test('Alexandria: the server refuses a bad fee, a missing choice, or amounts that differ from the page', () => {
@@ -941,7 +946,7 @@ const npay = (d, amt) => [nrow(d + ' Bank Transfer', '', '', d, 'payment', { pay
 const ncsv = (...rows) => '\uFEFF' + [NH, ...rows.flat()].join('\r\n') + '\r\n';
 const nord = (nr, total, day, o) => Object.assign({ name: '#' + nr.slice(-3), createdAt: (day || '2027-01-03') + 'T10:00:00Z', poNumber: nr, note: '', displayFinancialStatus: 'PAID', total, back: 0 }, o);
 function noonApp(orders, props) {
-  const a = app({ now: '2027-01-20T10:00:00Z', props: Object.assign({ NOON_DRY_RUN: 'false', GO_LIVE_DATE: '2027-01-01', QBO_NOON_CLEARING_ACCOUNT_ID: '225', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: '72', QBO_NOON_FEES_ACCOUNT_ID: '171', QBO_NOON_ADS_ACCOUNT_ID: '168', QBO_BANK_ACCOUNT_ID: '31' }, props),
+  const a = app({ now: '2027-01-20T10:00:00Z', props: Object.assign({ NOON_DRY_RUN: 'false', GO_LIVE_DATE: '2027-01-01', QBO_NOON_CLEARING_ACCOUNT_ID: '225', QBO_COD_ACCOUNT_ID: '109', QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: '72', QBO_NOON_FEES_ACCOUNT_ID: '171', QBO_NOON_ADS_ACCOUNT_ID: '168', QBO_BANK_ACCOUNT_ID: '31' }, props),
     shopify: q => { assert.match(q, /^query/); return { orders: { pageInfo: { hasNextPage: false }, nodes: a.orders.map(o => ({ ...o, totalPriceSet: { shopMoney: { amount: String(o.total) } }, totalRefundedSet: { shopMoney: { amount: String(o.back) } } })) } }; } });
   a.orders = orders; a.run("pqShopifyToken_ = () => 't'");
   a.bal = acc => Math.round(a.journals.concat(a.qbo.JournalEntry || []).flatMap(j => j.Line).reduce((s, l) => { const x = l.JournalEntryLineDetail; return s + (x.AccountRef.value === acc ? (x.PostingType === 'Debit' ? 1 : -1) * l.Amount : 0); }, 0) * 100) / 100;
@@ -959,7 +964,7 @@ test('Noon: one entry per payout gathers the orders, fees and ads of all its sta
   const r = a.post(csv); assert.equal(r.status, 'ok', r.log); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /حوالات: 1/);
   assert.deepEqual(a.journals.map(j => [j.DocNumber, j.TxnDate]), [['NP-270113-120002', '2027-01-13']]);
   assert.deepEqual(plain(a.journals[0].Line.map(l => [l.JournalEntryLineDetail.PostingType, l.JournalEntryLineDetail.AccountRef.value, l.Amount])),
-    [['Debit', '225', 1200.02], ['Debit', '171', 150], ['Debit', '171', 100], ['Debit', '168', 50], ['Credit', '171', 0.02], ['Credit', '72', 1000], ['Credit', '72', 500]]);
+    [['Debit', '225', 1200.02], ['Debit', '171', 150], ['Debit', '171', 100], ['Debit', '168', 50], ['Credit', '171', 0.02], ['Credit', '109', 1000], ['Credit', '109', 500]]);
   a.post(csv); assert.equal(a.journals.length, 1); assert.deepEqual(a.preview(csv).payouts.map(x => [x.post, x.status, x.covers]), [['posted', 'wait', 2]]);
   a.props.NOON_POSTED = '{}'; const again = a.preview(csv); assert.equal(again.todo, 0); assert.equal(again.payouts[0].post, 'found'); a.post(csv); assert.equal(a.journals.length, 1); assert.deepEqual(a.held(), []); assert.equal(Object.keys(JSON.parse(a.props.NOON_POSTED)).length, 3);   // ضاعت العلامات
 });
@@ -970,7 +975,7 @@ test('Noon: overlapping files add only what is new, and a payout without its sta
   const f = ncsv(s('2027-01-06', 1), npay('2027-01-07', 850), s('2027-01-09', 2), npay('2027-01-13', 850), s('2027-01-13', 3)), v = a.preview(f); assert.equal(v.todo, 1); assert.equal(v.owed, 850); assert.equal(v.unpaid, 1700); assert.equal(v.diff, 0);
   a.post(f); assert.equal(a.journals.length, 2); assert.equal(a.bal('225'), 1700);
   const p = a.preview(ncsv(npay('2027-01-20', 850))); assert.equal(p.todo, 0); assert.equal(p.payouts.find(x => x.date === '2027-01-20').post, 'stop'); assert.equal(p.problems.length, 1); assert.equal(p.unpaid, 1700);
-  a.post(ncsv(s('2027-01-13', 3), npay('2027-01-20', 850))); assert.equal(a.journals.length, 3); assert.equal(a.bal('72'), -3000);
+  a.post(ncsv(s('2027-01-13', 3), npay('2027-01-20', 850))); assert.equal(a.journals.length, 3); assert.equal(a.bal('109'), -3000);
   const two = noonApp([nord('NEGA0000000001', 1000), nord('NEGA0000000002', 1000)]), g = ncsv(s('2027-01-06', 1), s('2027-01-09', 2), npay('2027-01-13', 850), npay('2027-01-13', 850)); two.post(g); assert.deepEqual(two.journals.map(j => j.DocNumber), ['NP-270113-85000', 'NP-270113-85000-2']); assert.equal(two.bal('225'), 1700);
   const skip = a.preview(ncsv(nsale('2027-01-16', 'NEGA0000000008', 300), nsale('2027-01-18', 'NEGA0000000009', 500), npay('2027-01-19', 400))); assert.ok(skip.problems.some(x => /لم تغطه/.test(x)));
 });
@@ -980,10 +985,10 @@ test('Noon: missing, different, unpaid and repeated orders wait without stopping
   const csv = ncsv(nsale('2027-01-06', A, 100), nsale('2027-01-06', B, 850), nsale('2027-01-06', C, 300), nsale('2027-01-06', D, 400), npay('2027-01-07', 1285)), v = a.preview(csv);
   assert.deepEqual(v.held.map(h => h.w), ['missing', 'amount', 'unpaid', 'dupe']); assert.equal(v.heldSum, 1650); assert.equal(v.diff, 0);
   const r = a.post(csv); assert.equal(r.status, 'warn'); assert.match(ui()(`human(${JSON.stringify(r.summary)})`), /حوالات: 1.*تنتظر مراجعتكم: 4/);
-  assert.equal(a.bal('72'), 0); assert.equal(a.bal('225'), -(165 + 200)); assert.equal(a.held().length, 4);
+  assert.equal(a.bal('109'), 0); assert.equal(a.bal('225'), -(165 + 200)); assert.equal(a.held().length, 4);
   a.post(csv); assert.equal(a.journals.length, 1); assert.equal(a.held().length, 4);
   a.orders = [nord(A, 100), nord(B, 850), nord(C, 300, '', { displayFinancialStatus: 'VOIDED' }), nord(D, 400)];
-  assert.equal(a.preview('').late.length, 3); a.post(''); assert.deepEqual(a.held(), [C + ':unpaid']); assert.equal(a.bal('72'), -1350); assert.ok(a.journals.every(j => j.DocNumber.length <= 21));
+  assert.equal(a.preview('').late.length, 3); a.post(''); assert.deepEqual(a.held(), [C + ':unpaid']); assert.equal(a.bal('109'), -1350); assert.ok(a.journals.every(j => j.DocNumber.length <= 21));
   a.post(''); a.post(csv); assert.equal(a.journals.length, 4);
   const lost = noonApp([nord(B, 850)]), one = ncsv(nsale('2027-01-06', A, 100), nsale('2027-01-06', B, 850), npay('2027-01-07', 755)); lost.post(one); lost.props.NOON_POSTED = '{}'; lost.props.NOON_HELD = '[]'; lost.post(one); assert.equal(lost.journals.length, 1); assert.deepEqual(lost.held(), [A + ':missing']);
   const box = a.g.api_noonSettle('tok', JSON.parse(a.props.NOON_HELD)[0].id); assert.equal(box.held.length, 0); assert.equal(a.journals.length, 4); assert.throws(() => a.g.api_noonSettle('tok', 'x'));
@@ -991,22 +996,22 @@ test('Noon: missing, different, unpaid and repeated orders wait without stopping
 test('Noon: an order split over two payouts waits, then both parts move together', () => {
   const O = 'NEGA0000000021', a = noonApp([nord(O, 900)]), one = [nsale('2027-01-06', O, 500), npay('2027-01-07', 400)].flat();
   a.post(ncsv(one)); assert.deepEqual(a.held(), [O + ':amount']);
-  a.post(ncsv(one, nsale('2027-01-13', O, 400), npay('2027-01-14', 310))); assert.deepEqual(a.held(), []); assert.equal(a.bal('72'), -900); assert.equal(a.bal('225'), 710);
+  a.post(ncsv(one, nsale('2027-01-13', O, 400), npay('2027-01-14', 310))); assert.deepEqual(a.held(), []); assert.equal(a.bal('109'), -900); assert.equal(a.bal('225'), 710);
 });
 test('Noon: a return moves only against one Shopify refund of the same amount', () => {
   const O = 'NEGA0000000031', X = 'NEGA0000000032', a = noonApp([nord(O, 1000), nord(X, 2000)]), csv = ncsv(nsale('2027-01-06', O, 1000), npay('2027-01-07', 850), nret('2027-01-13', O, 1000, '2027-01-06'), nsale('2027-01-13', X, 2000), npay('2027-01-14', 835));
-  a.post(csv); assert.deepEqual(a.held(), [O + ':norefund']); assert.equal(a.bal('72'), -3000);
+  a.post(csv); assert.deepEqual(a.held(), [O + ':norefund']); assert.equal(a.bal('109'), -3000);
   a.orders[0].back = 400; a.post(''); assert.deepEqual(a.held(), [O + ':refund']);
   a.orders[0].back = 1000; a.orders[0].displayFinancialStatus = 'REFUNDED'; a.post(''); assert.deepEqual(a.held(), []);
-  assert.equal(a.bal('72'), -2000); assert.equal(a.bal('225'), 850 + 835);
+  assert.equal(a.bal('109'), -2000); assert.equal(a.bal('225'), 850 + 835);
   a.post(csv); assert.equal(a.journals.length, 3);
-  const b = noonApp([nord(O, 1000, '', { back: 1000 }), nord(X, 2000)]); b.post(csv); assert.deepEqual(b.held(), []); assert.equal(b.journals.length, 2); assert.equal(b.bal('72'), -2000);
+  const b = noonApp([nord(O, 1000, '', { back: 1000 }), nord(X, 2000)]); b.post(csv); assert.deepEqual(b.held(), []); assert.equal(b.journals.length, 2); assert.equal(b.bal('109'), -2000);
 });
 test('Noon: statements and orders from before go-live stay in the opening balance even when paid after it', () => {
   const [A, B, C, W] = ['NEGA0000000041', 'NEGA0000000042', 'NEGA0000000043', 'NEGA0000000044'], a = noonApp([nord(B, 1000, '2026-12-31'), nord(C, 200, '2027-01-02'), nord(W, 70, '2026-12-30')]);
   const csv = ncsv(nsale('2026-12-30', A, 1000, '2026-12-25'), nsale('2027-01-06', B, 1000, '2026-12-31'), nsale('2027-01-06', C, 200, '2026-12-31'), npay('2027-01-13', 1830));
   const v = a.preview(csv); assert.deepEqual(v.opening, { owed: 850, orders: 2, sales: 1070 }); assert.equal(v.openSales, 1000); assert.equal(v.held.length, 0); assert.equal(v.payouts[0].covers, 2);
-  a.open = 1920; a.post(csv); assert.equal(a.journals.length, 1); assert.equal(a.bal('72'), -200);
+  a.open = 1920; a.post(csv); assert.equal(a.journals.length, 1); assert.equal(a.bal('109'), -200);
   const w = a.preview(csv); assert.equal(w.bal, 1830 + 70); assert.equal(w.unpaid, 1830); assert.equal(w.diff, 70); assert.equal(w.opening.owed, 850);
   const first = noonApp([]), only = ncsv(nsale('2026-12-30', A, 1000, '2026-12-25'), npay('2027-01-05', 850)); first.open = 850; assert.equal(first.preview(ncsv(nsale('2026-12-30', A, 1000, '2026-12-25'))).diff, 0);
   assert.equal(first.preview(only).todo, 0); assert.equal(first.preview(only).diff, 0); first.post(only); assert.equal(first.journals.length, 0); assert.equal(first.preview(only).marks, 0); assert.equal(first.preview(only).unpaid, 850);

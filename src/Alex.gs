@@ -9,7 +9,7 @@
  * القيد (الفلوس بتروح الصندوق):
  *   مدين الصندوق                  = إجمالي التحصيل - الشحن
  *   مدين مصروف شحن المندوب        = الشحن
- *   دائن التحصيلات (Undeposited)   = قيمة كل أوردر (سطر لكل أوردر)
+ *   دائن حساب الطلبات النقدية     = قيمة كل أوردر (سطر لكل أوردر). الحساب الذي يودع فيه موصل شوبيفاي الدفع عند الاستلام
  *
  * الترحيل الجزئي: المستخدم يختار طلبات الدفعة ويعدّل رسوم المندوب (رقم واحد للدفعة، لأن الجدول فيه إجمالي واحد
  * مكتوب باليد وعمود الشحن لكل طلب صفر). الطلبات غير المختارة تبقى متاحة، والسيرفر يعيد الحساب من الجدول قبل الترحيل.
@@ -122,7 +122,7 @@ function alexPlan_(pick) {
 }
 
 function alexBuildJournal_(b, c, key) {
-  const cash = req_('QBO_CASH_ACCOUNT_ID'), undep = req_('QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID');
+  const cash = req_('QBO_CASH_ACCOUNT_ID'), cod = req_('QBO_COD_ACCOUNT_ID');
   const shipAcc = req_('QBO_ALEX_SHIPPING_ACCOUNT_ID');
   const day = Utilities.formatDate(new Date(), APP.TZ, 'yyyy-MM-dd');
   const label = 'مندوب إسكندرية ' + day + ' (' + b.orders.length + ' طلب)';
@@ -135,7 +135,7 @@ function alexBuildJournal_(b, c, key) {
   };
   add('Debit', cash, c.net, 'صافي ' + label + ' (صندوق)');
   add('Debit', shipAcc, c.ship, 'شحن ' + label);
-  b.orders.forEach(function (o) { add('Credit', undep, o.value, 'تحصيل طلب ' + o.order + ' - مندوب إسكندرية'); });
+  b.orders.forEach(function (o) { add('Credit', cod, o.value, 'تحصيل طلب ' + o.order + ' - مندوب إسكندرية'); });
   return { DocNumber: ('ALX' + day.replace(/-/g, '') + '-' + key).substring(0, 21), TxnDate: day,
     PrivateNote: 'PetFriend Alex rider batch ' + key + ' | ' + b.orders.map(function (o) { return o.order; }).join(' '), Line: lines };
 }
@@ -177,7 +177,7 @@ function api_alexBox(t) {
   const all = PropertiesService.getScriptProperties().getProperties();
   const out = {
     dry: alexDry_(), goLive: all.GO_LIVE_DATE || '', sheetId: all.ALEX_SHEET_ID || '', tab: (all.ALEX_TAB || 'Alex orders').trim(),
-    missing: ['ALEX_SHEET_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID', 'QBO_ALEX_SHIPPING_ACCOUNT_ID'].filter(function (k) { return !all[k]; }),
+    missing: ['ALEX_SHEET_ID', 'QBO_CASH_ACCOUNT_ID', 'QBO_COD_ACCOUNT_ID', 'QBO_ALEX_SHIPPING_ACCOUNT_ID'].filter(function (k) { return !all[k]; }),
     hist: alexHist_().reverse(), histMax: ALEX.HIST_MAX
   };
   try {

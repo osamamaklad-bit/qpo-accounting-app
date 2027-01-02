@@ -208,7 +208,7 @@ const JOBS = [
 ];
 
 const SHARED_PROPS = ['GO_LIVE_DATE', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REFRESH_TOKEN', 'QBO_REALM_ID',
-  'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID', 'SHOP', 'CLIENT_ID', 'CLIENT_SECRET', 'WEBAPP_URL'];
+  'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID', 'QBO_COD_ACCOUNT_ID', 'SHOP', 'CLIENT_ID', 'CLIENT_SECRET', 'WEBAPP_URL'];
 
 const SECRET_KEYS = ['QBO_CLIENT_SECRET', 'QBO_REFRESH_TOKEN', 'CLIENT_SECRET', 'CLIENT_SECRET_QBO', 'META_TOKEN',
   'BOSTA_API_KEY', 'BOSTA_WEBHOOK_TOKEN', 'KASHIER_API_KEY', 'KASHIER_LOGIN_BODY', 'KASHIER_TEST_KEY', 'WEBHOOK_KEY'];
@@ -1033,7 +1033,7 @@ function healthRun_() {
     if (payMissing.length) return { status: 'warn', msg: msg + ' · payroll accounts missing: ' + payMissing.length,
       fix: 'ناقص ' + payMissing.length + ' من حسابات الرواتب والإيجارات: أدخلها من صفحة الرواتب ← "حسابات كويك بوكس".',
       fix_en: payMissing.length + ' payroll & rent accounts missing: fill them in the Payroll tab → “QuickBooks accounts”.' };
-    const alexMissing = all.ALEX_SHEET_ID ? ['QBO_CASH_ACCOUNT_ID', 'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID', 'QBO_ALEX_SHIPPING_ACCOUNT_ID'].filter(function (k) { return !all[k]; }) : [];
+    const alexMissing = all.ALEX_SHEET_ID ? ['QBO_CASH_ACCOUNT_ID', 'QBO_COD_ACCOUNT_ID', 'QBO_ALEX_SHIPPING_ACCOUNT_ID'].filter(function (k) { return !all[k]; }) : [];
     if (alexMissing.length) return { status: 'warn', msg: msg + ' · Alex accounts missing: ' + alexMissing.join(', '),
       fix: 'ينقص صندوق إسكندرية: ' + alexMissing.join('، ') + '. أدخلها من الإعدادات ← مندوب إسكندرية.',
       fix_en: 'Alex cash box is missing: ' + alexMissing.join(', ') + '. Set them in Settings → Alexandria rider.' };
@@ -1051,7 +1051,7 @@ function healthRun_() {
 const ACC_EXP = ['Expense', 'Other Expense', 'Cost of Goods Sold'];
 const ACC_TYPES = {
   QBO_CASH_ACCOUNT_ID: ['Bank'], QBO_BANK_ACCOUNT_ID: ['Bank'], QBO_META_PAYMENT_ACCOUNT_ID: ['Bank', 'Credit Card', 'Equity', 'Other Current Liability'],
-  QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: ['Other Current Asset'], QBO_INVENTORY_ASSET_ACCOUNT_ID: ['Other Current Asset'], QBO_ASSET_ACCOUNT_ID: ['Other Current Asset'],
+  QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID: ['Other Current Asset'], QBO_COD_ACCOUNT_ID: ['Bank', 'Other Current Asset'], QBO_INVENTORY_ASSET_ACCOUNT_ID: ['Other Current Asset'], QBO_ASSET_ACCOUNT_ID: ['Other Current Asset'],
   QBO_PAYROLL_PAYABLE_ACCOUNT_ID: ['Other Current Liability'],
   QBO_ADVANCES_ACCOUNT_ID: ['Other Current Asset', 'Other Asset'], QBO_INCOME_ACCOUNT_ID: ['Income', 'Other Income'],
   QBO_GADS_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_META_EXPENSE_ACCOUNT_ID: ACC_EXP, QBO_BOSTA_FEES_ACCOUNT_ID: ACC_EXP, KASHIER_FEES_ACC_ID: ACC_EXP,

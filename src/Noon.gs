@@ -22,7 +22,7 @@
  *********************************************************/
 
 const NOON = { POSTED: 'NOON_POSTED', HELD: 'NOON_HELD', RETURNS: 'NOON_RETURNS', DRY: 'NOON_DRY_RUN', MAX_MS: 270000, TOL: 0.05,
-  ACCOUNTS: ['QBO_NOON_CLEARING_ACCOUNT_ID', 'QBO_UNDEPOSITED_FUNDS_ACCOUNT_ID', 'QBO_NOON_FEES_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID'] };
+  ACCOUNTS: ['QBO_NOON_CLEARING_ACCOUNT_ID', 'QBO_COD_ACCOUNT_ID', 'QBO_NOON_FEES_ACCOUNT_ID', 'QBO_BANK_ACCOUNT_ID'] };
 // أعمدة المبالغ في ملف نون ← مكانها في القيد
 const NOON_COLS = {
   'Net Proceeds': 'sale', 'Referral Fee including VAT': 'comm', 'Fullfilment & Logistics Fees including VAT': 'ship', 'Shipping Credits including VAT': 'ship',
@@ -192,7 +192,7 @@ function noonLines_(acc, from, to, amount, desc) {   // amount سالب = الا
   return [payLine_('Debit', d, a, desc), payLine_('Credit', c, a, desc)];
 }
 function noonMoveLines_(acc, r) {
-  return noonLines_(acc, acc.undep, acc.noon, r.a, noonDesc_(r));
+  return noonLines_(acc, acc.cod, acc.noon, r.a, noonDesc_(r));
 }
 function noonDesc_(r) { return (r.k === 'S' ? 'بيع' : 'مرتجع') + ' نون ' + r.o + (r.n ? ' (' + r.n + ')' : '') + ' | ' + r.s; }
 function noonDelta_(acc, lines) {   // أثر السطور على حساب نون
@@ -213,7 +213,7 @@ function noonPayoutJe_(acc, p, st, moves, old) {
   add(acc.fees, cost.other, 'رسوم نون الأخرى');
   add(acc.ads, cost.ads, 'إعلانات نون بعد خصم الدعم');
   add(acc.fees, -diff, 'فرق تقريب نون');
-  moves.forEach(function (r) { add(acc.undep, -r.a, noonDesc_(r)); });
+  moves.forEach(function (r) { add(acc.cod, -r.a, noonDesc_(r)); });
   return { DocNumber: 'NP-' + p.date.slice(2).replace(/-/g, '') + '-' + Math.round(p.amount * 100) + (p.n > 1 ? '-' + p.n : ''), TxnDate: p.date,
     PrivateNote: 'PetFriend Noon payout ' + p.key + ' | ' + st.map(function (s) { return s.id; }).join(' '), Line: L };
 }
@@ -256,7 +256,7 @@ function noonBank_(acc, payouts, used) {
 /* ---------- الخطة: تُحسب كاملة قبل أي ترحيل. قراءة فقط ---------- */
 function noonPlan_(text) {
   const P = PropertiesService.getScriptProperties(), go = goLive_();
-  const acc = { noon: req_(NOON.ACCOUNTS[0]), undep: req_(NOON.ACCOUNTS[1]), fees: req_(NOON.ACCOUNTS[2]), bank: req_(NOON.ACCOUNTS[3]) };
+  const acc = { noon: req_(NOON.ACCOUNTS[0]), cod: req_(NOON.ACCOUNTS[1]), fees: req_(NOON.ACCOUNTS[2]), bank: req_(NOON.ACCOUNTS[3]) };
   acc.ads = String(P.getProperty('QBO_NOON_ADS_ACCOUNT_ID') || '').trim() || acc.fees;
   const file = text ? noonParse_(text) : { statements: [], payouts: [], problems: [] };
   const posted = jsonProp_(NOON.POSTED, {}), held = jsonProp_(NOON.HELD, []), returned = jsonProp_(NOON.RETURNS, {});
