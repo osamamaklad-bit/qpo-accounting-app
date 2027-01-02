@@ -796,7 +796,7 @@ test('a posting button is refused when the dry-run mode is not the one the scree
 });
 test('every posting call in the dashboard sends the mode it showed', () => {
   const h = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8');
-  ['api_payrollPay', 'api_payrollAdvance', 'api_cashAdjust', 'api_noonPost'].forEach(f => { assert.ok(h.includes(`callSeen(dry, '${f}'`), f); assert.ok(!h.includes(`call('${f}'`), f); });
+  ['api_payrollPay', 'api_payrollAdvance', 'api_cashAdjust', 'api_noonPost', 'api_alexPost'].forEach(f => { assert.ok(h.includes(`callSeen(dry, '${f}'`), f); assert.ok(!h.includes(`call('${f}'`), f); });
   assert.deepEqual([...h.matchAll(/[^n]\bcall\('api_runAction', TOKEN, ([^)]*)\)/g)].map(m => m[1]), ['j.id, a.preview', 'id, ex ? ex.fn : s.test', "'payroll', 'payrollPreview'", "'backup', 'backupNow'"]);
 });
 test('cash count: no difference is posted while the books have no opening balance', () => {
@@ -833,6 +833,32 @@ test('Alexandria: a value that is not a number, or a repeated order, stops the b
   assert.throws(() => alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '250 ج']]).g.alexPost(), /#2 ليست رقمًا: "250 ج"/);
   assert.throws(() => alexApp(['1000', '50', '950'], [['#1', '500'], ['1', '500']]).g.alexPost(), /#1 مكرر/);
   const a = alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '']]); a.g.alexPost(); assert.equal(sides(a.journals[0]), 'D 3 450 | D 177 50 | C 72 500');
+});
+const ALEX3 = [['1519.56', '113.56', '1406'], [['#14685', '673.56'], ['#14690', '665'], ['#14705', '181']]];
+test('Alexandria: only the chosen orders are posted with the edited fee, the rest stay for a later batch', () => {
+  const a = alexApp(...ALEX3), post = p => a.g.api_alexPost('tok', p);
+  let r = post({ orders: ['#14705', '#14690'], fee: 70.5, net: 775.5 }); assert.equal(r.error, '');
+  assert.equal(sides(a.journals[0]), 'D 3 775.5 | D 177 70.5 | C 72 665 | C 72 181');
+  assert.deepEqual(Array.from(a.g.api_alexBox('tok').batch.orders, o => !!o.posted), [false, true, true]);
+  assert.match(post({ orders: ['#14685', '#14690'], fee: 10, net: 1328.56 }).error, /رُحّلت في دفعة سابقة: #14690/);
+  assert.match(post({ orders: ['#14690', '#14705'], fee: 70.5, net: 775.5 }).error, /رُحّلت هذه الدفعة من قبل/);
+  r = post({ orders: ['#14685'], fee: 0, net: 673.56 }); assert.equal(r.error, '');
+  assert.equal(sides(a.journals[1]), 'D 3 673.56 | C 72 673.56'); assert.equal(a.journals.length, 2);
+  assert.equal(a.g.api_alexBox('tok').hist[0].cum, 1449.06);
+});
+test('Alexandria: the server refuses a bad fee, a missing choice, or amounts that differ from the page', () => {
+  const a = alexApp(...ALEX3), no = (p, re) => assert.match(a.g.api_alexPost('tok', p).error, re), one = { orders: ['#14705'], fee: 20, net: 161 }, w = x => Object.assign({}, one, x);
+  no(w({ fee: '' }), /فارغة/); no(w({ fee: null }), /فارغة/); no(w({ fee: 'x' }), /ليست رقمًا/); no(w({ fee: -5 }), /أقل من صفر/); no(w({ fee: 200 }), /أكبر من التحصيل/);
+  no(w({ orders: [] }), /لم تختر/); no(w({ orders: ['#9'] }), /لم تعد في الورقة: #9/); no(w({ net: 181 }), /تغيّرت المبالغ/); no(w({ net: undefined }), /تغيّرت المبالغ/);
+  assert.throws(() => a.g.api_alexPost('tok'), /لم تصل/); assert.throws(() => a.g.api_alexPost('bad', one)); assert.equal(a.journals.length, 0);
+  a.props.ALEX_DRY_RUN = 'true'; const d = a.g.api_alexPost('tok', one); assert.match(d.log, /DRY .*"Amount":161/); assert.equal(a.journals.length, 0);
+  assert.match(a.g.api_alexPreview('tok', one).result, /"net":161/);
+  assert.throws(() => a.run("modeCheck_('api_alexPost', ['tok'], false)"), /وضع التجربة تغيّر/);
+});
+test('Alexandria: a bad row blocks only a batch that includes it', () => {
+  const a = alexApp(['500', '50', '450'], [['#1', '500'], ['#2', '250 ج']]);
+  assert.match(a.g.api_alexPost('tok', { orders: ['#1', '#2'], fee: 50, net: 450 }).error, /#2 ليست رقمًا/);
+  assert.equal(a.g.api_alexPost('tok', { orders: ['#1'], fee: 50, net: 450 }).error, ''); assert.equal(a.journals.length, 1);
 });
 const gadsApp = (rows, props) => { const a = app({ props: Object.assign({ QBO_GADS_EXPENSE_ACCOUNT_ID: 'E', QBO_GADS_CLEARING_ACCOUNT_ID: 'C', QBO_META_PAYMENT_ACCOUNT_ID: 'P' }, props) });
   a.set = (tx, spend) => { a.g.SpreadsheetApp = adsSheet(spend || [], tx); }; a.set(rows); return a; };

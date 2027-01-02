@@ -322,7 +322,7 @@ function doPost(e) {
 const UI_API = ['api_login', 'api_logout', 'api_changePassword', 'api_state', 'api_runAction', 'api_setTrigger',
   'api_deleteTrigger', 'api_logs', 'api_logDetail', 'api_hideAlert', 'api_settings', 'api_saveSettings', 'api_qboAccounts',
   'api_testConnections', 'api_importProps', 'api_cleanupProps', 'api_healthCheck',
-  'api_payroll', 'api_payrollSave', 'api_payrollPay', 'api_payrollAdvance', 'api_payrollStatement', 'api_alexBox',
+  'api_payroll', 'api_payrollSave', 'api_payrollPay', 'api_payrollAdvance', 'api_payrollStatement', 'api_alexBox', 'api_alexPreview', 'api_alexPost',
   'api_accountsCheck', 'api_cashBox', 'api_cashCount', 'api_cashAdjust', 'api_suppliers',
   'api_noonBox', 'api_noonPreview', 'api_noonPost', 'api_noonSettle',
   'api_backups', 'api_backupPreview', 'api_backupRestore'];
@@ -330,7 +330,7 @@ const UI_API = ['api_login', 'api_logout', 'api_changePassword', 'api_state', 'a
 // ترسل الواجهة وضع التجربة الذي رآه المستخدم (dry). إذا تغيّر الوضع بعد فتح الصفحة فلا يُنفَّذ شيء،
 // حتى لا يرحّل زر مكتوب عليه "تجربة" قيدًا فعليًا، أو العكس.
 function modeCheck_(fn, args, seen) {
-  let key = fn === 'api_payrollPay' || fn === 'api_payrollAdvance' ? 'PAYROLL_DRY_RUN' : fn === 'api_cashAdjust' ? 'CASH_DRY_RUN' : fn === 'api_noonPost' ? 'NOON_DRY_RUN' : '';
+  let key = fn === 'api_payrollPay' || fn === 'api_payrollAdvance' ? 'PAYROLL_DRY_RUN' : fn === 'api_cashAdjust' ? 'CASH_DRY_RUN' : fn === 'api_noonPost' ? 'NOON_DRY_RUN' : fn === 'api_alexPost' ? 'ALEX_DRY_RUN' : '';
   if (fn === 'api_runAction') {
     const job = JOBS.filter(function (j) { return j.id === args[1]; })[0];
     const act = job && job.actions.filter(function (a) { return a.fn === args[2]; })[0];
