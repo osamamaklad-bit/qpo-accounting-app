@@ -304,6 +304,9 @@ button.li:focus-visible,.job>summary:focus-visible{outline-offset:-3px}
 .due{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 2px;cursor:pointer}.due+.due{border-top:1px solid var(--line)}
 .due input{width:26px;height:26px;flex:none;accent-color:var(--qb);margin:0}.due .tx{flex:1;min-width:0;display:grid}.due small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 .due .amt{font-weight:700;font-variant-numeric:tabular-nums}.due .ic{width:32px;height:32px;border-radius:10px}.due .ic.error{color:var(--red-dark)}.due .ic svg{width:18px;height:18px}
+/* اختيار طلبات إسكندرية */
+#alexOrders label.li{cursor:pointer}#alexOrders .li input{width:26px;height:26px;flex:none;accent-color:var(--qb);margin:0}#alexOrders .li.off .tx,#alexOrders .li.off .amt{opacity:.55}
+.feebox{display:flex;align-items:center;gap:12px;padding:14px}.feebox label{flex:1;min-width:0;display:grid;gap:2px}.feebox small{color:var(--mute);font-size:13px}.feebox input{width:124px;flex:none;font-size:20px;font-weight:700;text-align:center;min-height:50px}
 .bigin{font-size:28px!important;font-weight:700;text-align:center;min-height:60px}
 .stick{display:flex;gap:10px;max-width:860px}.stick .pri{flex:1;min-height:50px;border-radius:14px;font-size:16px}.stick button:not(.pri){border-radius:14px}
 #dockPh{display:none}
@@ -643,7 +646,9 @@ const I18N = {
     alexTotal:'إجمالي التحصيل', alexShip:'شحن المندوب', alexCount:'عدد الطلبات', alexCum:'إجمالي ما دخل الصندوق',
     alexBatch:'الدفعة الحالية في الجدول', alexHist:'الدفعات المُرحَّلة', alexHistNone:'لم تُرحَّل أي دفعة بعد.', alexPosted:id => `رُحّلت هذه الدفعة من قبل (QBO ${id}). احذف طلباتها من الجدول وأدخل الدفعة الجديدة.`,
     alexMissing:k => `ناقص في الإعدادات: ${k}`, alexReady:'جاهزة للترحيل', alexNotReady:'لن تُرحَّل حتى تُحل هذه المشكلات:',
-    alexConfirm:(n,net) => `سيُرحَّل قيد في كويك بوكس: عدد الطلبات ${n}، ويدخل الصندوق ${net}.\n\nهل تؤكد؟`,
+    alexConfirm:(n,tot,fee,net,left) => `سيُرحَّل قيد في كويك بوكس:\nعدد الطلبات: ${n}\nالتحصيل: ${tot}\nرسوم المندوب: ${fee}\nيدخل الصندوق: ${net}${left ? `\n\nالطلبات غير المختارة (${left}) تبقى لدفعة لاحقة.` : ''}\n\nهل تؤكد؟`,
+    alexPick:'اختر الطلبات التي سدّد المندوب قيمتها. غير المختارة تبقى لدفعة لاحقة.', alexAll:'اختيار الكل', alexNone:'إلغاء الكل', alexFee:'رسوم المندوب لهذه الدفعة', alexFeeSheet:x => `المكتوب في الجدول: ${x}`,
+    alexFeePart:x => `في الجدول ${x} لكل الطلبات. اكتب رسوم الطلبات المختارة وحدها.`, alexNeedFee:'اكتب رسوم المندوب', alexNeedPick:'اختر طلبًا واحدًا على الأقل', alexFeeBad:'الرسوم يجب أن تكون بين صفر وقيمة التحصيل', alexOf:(a,b) => `${a} من ${b}`, alexWas:d => `رُحّل ${d}`, alexAllDone:'رُحّلت كل طلبات الجدول. احذفها من الجدول عند إدخال الدفعة التالية.',
     alexConfirmDry:n => `وضع التجربة مفعّل: سيُعرض القيد فقط دون ترحيل (عدد الطلبات: ${n}).`, alexHistMax:n => `الحد الأقصى للدفعات المعروضة: ${n}.`, alexTitle:'دفعة مندوب إسكندرية', openPaySettings:'افتح في الإعدادات',
     payMissingN:n => `الحسابات الناقصة من كويك بوكس: ${n}، لذلك لن يعمل الترحيل. أدخلها في المربع أدناه.`, missingN:n => `ناقص ${n}`,
     accTitle:'حسابات كويك بوكس للرواتب والإيجارات', accDesc:'رقم (ID) كل حساب في كويك بوكس. إذا كان الربط يعمل، فاضغط "تحميل حسابات QBO" واختر بالاسم.',
@@ -758,7 +763,9 @@ const I18N = {
     alexTotal:'Total collected', alexShip:'Rider shipping', alexCount:'Orders', alexCum:'Total into cash box',
     alexBatch:'Current batch in the sheet', alexHist:'Posted batches', alexHistNone:'No batches posted yet.', alexPosted:id => `This batch was already posted (QBO ${id}). Clear its orders from the sheet and add the next batch.`,
     alexMissing:k => `Missing in Settings: ${k}`, alexReady:'Ready to post', alexNotReady:'Won’t post until these are fixed:',
-    alexConfirm:(n,net) => `This posts a journal to QuickBooks: ${n} orders, ${net} into the cash box.\n\nContinue?`,
+    alexConfirm:(n,tot,fee,net,left) => `This posts a journal to QuickBooks:\nOrders: ${n}\nCollected: ${tot}\nRider fee: ${fee}\nInto the cash box: ${net}${left ? `\n\nOrders not selected (${left}) stay for a later batch.` : ''}\n\nContinue?`,
+    alexPick:'Select the orders the rider has paid for. The others stay for a later batch.', alexAll:'Select all', alexNone:'Clear all', alexFee:'Rider fee for this batch', alexFeeSheet:x => `In the sheet: ${x}`,
+    alexFeePart:x => `The sheet’s ${x} covers all its orders. Enter the fee for the selected ones only.`, alexNeedFee:'Enter the rider fee', alexNeedPick:'Select at least one order', alexFeeBad:'The fee must be between zero and the collected amount', alexOf:(a,b) => `${a} of ${b}`, alexWas:d => `Posted ${d}`, alexAllDone:'Every order in the sheet is posted. Remove them from the sheet when you add the next batch.',
     alexConfirmDry:n => `Dry run is on: shows the journal without posting (${n} orders).`, alexHistMax:n => `Shows the last ${n} batches.`, alexTitle:'Alexandria rider batch', openPaySettings:'Open in Settings',
     payMissingN:n => `${n} QuickBooks account${n===1?' is':'s are'} missing, so posting won’t work. Fill them in the box below.`, missingN:n => `${n} missing`,
     accTitle:'QuickBooks accounts for payroll & rent', accDesc:'The ID of each account in QuickBooks. If the connection works, press “Load QBO accounts” and pick by name.',
@@ -2110,43 +2117,85 @@ async function loadAlex(){
   try{ ALEX = await call('api_alexBox', TOKEN); renderAlex(); }
   catch(e){ if (errMsg(e) !== 'AUTH') $('alexBody').innerHTML = `<div class="card"><div class="err" role="alert">${esc(errMsg(e))}</div><div class="row"><button class="pri" onclick="loadAlex()">${t('retry')}</button></div></div>`; }
 }
+/* اختيار المستخدم: off = طلبات ألغى اختيارها، fee = ما كتبه في خانة الرسوم (null = لم يكتب، فتُستخدم رسوم الجدول إذا اختار كل الطلبات) */
+let ALEX_PICK = { off:{}, fee:null };
+function alexSel(){
+  const b = ALEX && ALEX.batch; if (!b) return null;
+  const open = b.postedId ? [] : b.orders.filter(o => !o.posted), on = open.filter(o => !ALEX_PICK.off[o.order]), r2 = n => Math.round(n * 100) / 100;
+  const whole = on.length === b.orders.length, raw = ALEX_PICK.fee != null ? ALEX_PICK.fee : whole ? String(b.shipping) : '';
+  const fee = toNum(raw), total = r2(on.reduce((n, o) => n + o.value, 0)), problems = [...new Set([...b.problems, ...on.map(o => o.err).filter(Boolean)])];
+  const need = !on.length ? 'alexNeedPick' : !String(raw).trim() ? 'alexNeedFee' : !(fee >= 0 && fee <= total) ? 'alexFeeBad' : '';
+  return { open, on, whole, raw, fee, total, net: r2(total - (fee || 0)), problems, need, ready: !need && !problems.length && !ALEX.missing.length };
+}
 function renderAlex(){
-  const A = ALEX, b = A.batch, H = A.hist, ready = b && !b.postedId && !b.problems.length && !A.missing.length;
-  const st1 = !b ? `<span class="pill warn">${t('alexNoBatch')}</span>` : b.postedId ? `<span class="pill ok">${esc(t('entryN', b.postedId))}</span>` : ready ? `<span class="pill ok">${t('alexReady')}</span>` : `<span class="pill error">${t('alexStop')}</span>`;
-  let h = `<div class="hero"><div class="kv" style="align-items:center"><small>${t(b && b.postedId ? 'alexInDone' : 'alexIn')} ${modeTag(A.dry)}</small>${st1}</div><div class="paysum"><div class="big">${b ? fmt(b.net) : '—'}</div></div>
-    ${b ? `<div class="kv" style="flex-wrap:wrap"><small>${esc(t('alexC', fmt(b.total)))}</small><small>${t('alexS', `<bdi dir="ltr">−${fmt(b.shipping)}</bdi>`)}</small><small>${t('ordersN', b.orders.length)}</small></div>` : ''}</div>`;
+  const A = ALEX, b = A.batch, H = A.hist, s = alexSel(), todo = s && s.open.length;
+  let h = `<div class="hero" id="alexHero" aria-live="polite"></div>`;
   if (A.missing.length) h += `<div class="warnbox">${esc(t('alexMissing', A.missing.map(keyLabel).join('، ')))} <button class="sm" onclick="goSettings('alex','${esc(A.missing[0])}')">${t('openPaySettings')}</button></div>`;
   if (A.batchError) h += `<div class="card"><div class="err">${esc(A.batchError)}</div></div>`;
-  if (b && b.postedId) h += `<div class="warnbox">${esc(t('alexPosted', b.postedId))}</div>`;
-  else if (b && b.problems.length) h += `<div class="warnbox">${t('alexNotReady')}<ul style="margin:6px 0 0;padding-inline-start:18px">${b.problems.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul></div>`;
-  if (b && !b.postedId) h += `<div class="stick"><button id="alexPostBtn" class="pri ${A.dry ? '' : 'qbpost'}" ${ready ? '' : 'disabled'} onclick="alexPostUi()">${t('alexDo', fmt(b.net))}</button><button onclick="alexPreviewUi()">${t('alexTry')}</button></div>`;
+  if (b && b.orders.length && !todo) h += `<div class="warnbox">${esc(b.postedId ? t('alexPosted', b.postedId) : t('alexAllDone'))}</div>`;
+  h += `<div id="alexProb"></div>`;
+  if (todo) h += `<div class="stick"><button id="alexPostBtn" class="pri ${A.dry ? '' : 'qbpost'}" onclick="alexPostUi()"></button><button id="alexTryBtn" onclick="alexPreviewUi()">${t('alexTry')}</button></div>`;
+  const text = o => `<span class="tx wrap"><b><bdi>${esc(o.order)}</bdi></b><small dir="auto">${esc([o.posted && t('alexWas', dayName(o.posted)), o.address, o.service].filter(Boolean).join(' · '))}</small></span>`;
+  const row = o => b.postedId || o.posted ? `<div class="li off">${tile('check', 'ok')}${text(o)}<span class="amt">${fmt(o.value)}</span></div>`
+    : `<label class="li"><input type="checkbox" data-o="${esc(o.order)}" ${ALEX_PICK.off[o.order] ? '' : 'checked'}>${text(o)}<span class="amt">${fmt(o.value)}</span></label>`;
   h += `<div class="hcols"><div><div class="kv" style="align-items:center"><h2 class="sub-h">${t('alexOrders')}</h2><span class="row">${A.sheetId ? `<a class="badge" target="_blank" rel="noopener" title="${esc(A.tab)}" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(A.sheetId)}/edit">${t('alexOpenSheet')}</a>` : ''}<button class="ghost sm" onclick="loadAlex()">${t('refresh')}</button></span></div>` +
-    (b && b.orders.length ? `<div class="list" id="alexOrders">${b.orders.map(o => `<div class="li">${tile('alex')}<span class="tx wrap"><b><bdi>${esc(o.order)}</bdi></b><small dir="auto">${esc([o.address, o.service].filter(Boolean).join(' · '))}</small></span><span class="amt">${fmt(o.value)}</span></div>`).join('')}</div>` : `<div class="card">${t('alexNoBatch')}</div>`) + `</div>
+    (todo ? `<div class="kv" style="align-items:center"><small class="badge">${t('alexPick')}</small>${todo > 1 ? `<button class="ghost sm" id="alexAllBtn" style="flex:none" onclick="alexAll()"></button>` : ''}</div>` : '') +
+    (b && b.orders.length ? `<div class="list" id="alexOrders">${b.orders.map(row).join('')}</div>` : `<div class="card">${t('alexNoBatch')}</div>`) +
+    (todo ? `<div class="card feebox"><label for="alexFee"><b>${t('alexFee')}</b><small id="alexFeeTip"></small></label><input id="alexFee" inputmode="decimal" autocomplete="off" dir="ltr" aria-describedby="alexFeeTip"></div>` : '') + `</div>
     <div><div class="kv"><h2 class="sub-h">${t('alexHist')}</h2>${H.length ? `<span class="badge">${t('alexCum')}: <b>${fmt(H[0].cum)}</b></span>` : ''}</div>` +
     (H.length ? `<div class="list" id="alexHist">${H.map((x, i) => `<button class="li" onclick="alexHistSheet(${i})">${tile('check', 'ok')}<span class="tx"><b>${esc(dayName(x.d))}</b><small>${esc(t('ordersN', x.n) + ' · ' + t('entryN', x.q))}</small></span><span class="amt">${fmt(x.net)}</span><span class="chev"></span></button>`).join('')}</div>` + (H.length >= A.histMax ? `<div class="badge">${t('alexHistMax', A.histMax)}</div>` : '') : `<div class="card">${t('alexHistNone')}</div>`) + `</div></div>`;
   $('alexBody').innerHTML = h;
+  if (todo){
+    $('alexOrders').addEventListener('change', e => { const o = e.target.dataset.o; if (!o) return; if (e.target.checked) delete ALEX_PICK.off[o]; else ALEX_PICK.off[o] = true; alexSync(); });
+    $('alexFee').addEventListener('input', e => { ALEX_PICK.fee = e.target.value.trim() ? e.target.value : ''; alexSync(); });
+  }
+  alexSync();
+}
+// يحدّث الأرقام والزر فقط، فلا تضيع خانة الرسوم أثناء الكتابة
+function alexSync(){
+  const A = ALEX, b = A.batch, s = alexSel(), todo = s && s.open.length, last = b && b.orders.length && !todo ? A.hist[0] : null;
+  const st1 = !b || !b.orders.length ? `<span class="pill warn">${t('alexNoBatch')}</span>` : !todo ? `<span class="pill ok">${esc(t('entryN', b.postedId || (last ? last.q : '')))}</span>`
+    : s.ready ? `<span class="pill ok">${t('alexReady')}</span>` : s.need ? `<span class="pill warn">${t(s.need)}</span>` : `<span class="pill error">${t('alexStop')}</span>`;
+  const v = todo ? { net: s.net, total: s.total, ship: s.fee || 0, n: s.on.length } : last, known = v && (!todo || (s.on.length && s.need !== 'alexNeedFee' && s.need !== 'alexFeeBad'));
+  $('alexHero').innerHTML = `<div class="kv" style="align-items:center"><small>${t(last ? 'alexInDone' : 'alexIn')} ${modeTag(A.dry)}</small>${st1}</div><div class="paysum"><div class="big">${known ? fmt(v.net) : '—'}</div></div>
+    ${v ? `<div class="kv" style="flex-wrap:wrap"><small>${esc(t('alexC', fmt(v.total)))}</small><small>${t('alexS', known ? `<bdi dir="ltr">−${fmt(v.ship)}</bdi>` : '—')}</small><small>${todo && v.n < s.open.length ? esc(t('alexOf', v.n, t('ordersN', s.open.length))) : t('ordersN', v.n)}</small></div>` : ''}`;
+  $('alexProb').innerHTML = (todo || (b && !b.orders.length)) && s.problems.length ? `<div class="warnbox">${t('alexNotReady')}<ul style="margin:6px 0 0;padding-inline-start:18px">${s.problems.map(p => `<li dir="auto">${esc(p)}</li>`).join('')}</ul></div>` : '';
+  $('alexProb').classList.toggle('hidden', !$('alexProb').innerHTML);
+  if (!todo) return;
+  $('alexPostBtn').textContent = s.need ? t(s.need) : t('alexDo', fmt(s.net)); $('alexPostBtn').disabled = !s.ready; $('alexTryBtn').disabled = !!s.need;
+  if ($('alexAllBtn')) $('alexAllBtn').textContent = t(s.on.length === s.open.length ? 'alexNone' : 'alexAll');
+  $('alexOrders').querySelectorAll('[data-o]').forEach(x => x.closest('.li').classList.toggle('off', !x.checked));
+  const f = $('alexFee'); if (document.activeElement !== f) f.value = s.raw;
+  $('alexFeeTip').textContent = b.shipping === '' ? '' : t(s.whole ? 'alexFeeSheet' : 'alexFeePart', fmt(b.shipping));
+}
+function alexAll(){
+  const s = alexSel(), clear = s.on.length === s.open.length;
+  s.open.forEach(o => { if (clear) ALEX_PICK.off[o.order] = true; else delete ALEX_PICK.off[o.order]; });
+  $('alexOrders').querySelectorAll('[data-o]').forEach(x => { x.checked = !clear; }); alexSync();
 }
 function alexHistSheet(i){
   const x = ALEX.hist[i], kv = (k, v) => `<div class="kv"><span>${t(k)}</span><b>${v}</b></div>`;
   openModal(t('alexTitle') + ' · ' + dayName(x.d), '', '', `<div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv('alexTotal', fmt(x.total))}${kv('alexShip', `<bdi dir="ltr">−${fmt(x.ship)}</bdi>`)}<div class="kv" style="border-top:1px solid var(--line);padding-top:8px"><b>${t('alexInDone')}</b><b style="font-size:24px">${fmt(x.net)}</b></div></div>
     <div class="card" style="gap:8px;padding:14px;box-shadow:none">${kv('alexCount', esc(x.n))}${kv('qbEntry', esc(x.q))}${kv('alexCum', fmt(x.cum))}</div>${x.o ? `<div class="badge" dir="auto">${esc(x.o)}</div>` : ''}`);
 }
-async function alexRun(fn, title, dry){
+async function alexRun(title, dry, test){
   if (RUNNING){ toast(t('busy')); return; }
+  const s = alexSel(), pick = { orders: s.on.map(o => o.order), fee: s.fee, net: s.net };
   RUNNING = true; toast(t('runningToast', title), 0);
   try{
-    const r = await callSeen(dry, 'api_runAction', TOKEN, 'alex', fn);
+    const r = test ? await call('api_alexPreview', TOKEN, pick) : await callSeen(dry, 'api_alexPost', TOKEN, pick);
+    if (!test && !dry && r.status !== 'error' && /"qboId"/.test(r.result || '')) ALEX_PICK = { off: ALEX_PICK.off, fee:null };   // الرسوم تخص الدفعة التي رُحّلت
     toast(st(r.status) + ' · ' + r.secs + ' ' + t('secs'), 3500, r.status === 'error' ? 'err' : 'ok');
-    showResult(t('alexTitle') + ': ' + title, r, { job:'alex', dry: fn === 'alexPreview' || dry });
+    showResult(t('alexTitle') + ': ' + title, r, { job:'alex', dry: test || dry });
   }catch(e){ if (errMsg(e) !== 'AUTH') toast(errMsg(e), 8000, 'err'); }
   finally{ RUNNING = false; loadAlex(); }
 }
-function alexPreviewUi(){ alexRun('alexPreview', t('alexPreview')); }
+function alexPreviewUi(){ const s = alexSel(); if (s && !s.need) alexRun(t('alexPreview'), true, true); }
 async function alexPostUi(){
-  const b = ALEX && ALEX.batch; if (!b) return;
-  const dry = ALEX.dry, ok = dry ? await ask(t('alexConfirmDry', b.orders.length), {title:t('alexPost')})
-                      : await ask(t('alexConfirm', b.orders.length, fmt(b.net)), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')});
-  if (ok) alexRun('alexPost', t('alexPost'), dry);
+  const s = alexSel(); if (!s || !s.ready) return;
+  const dry = ALEX.dry, ok = dry ? await ask(t('alexConfirmDry', s.on.length), {title:t('alexPost')})
+                      : await ask(t('alexConfirm', s.on.length, fmt(s.total), fmt(s.fee), fmt(s.net), s.open.length - s.on.length), {kind:'qbo', title:t('dlgPost'), ok:t('dlgPostOk')});
+  if (ok) alexRun(t('alexPost'), dry);
 }
 
 /* ---------- الخزنة اليومية والشركاء / Cash box ---------- */
